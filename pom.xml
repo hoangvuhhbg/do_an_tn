@@ -20,6 +20,7 @@
         <module>gateway</module>
         <module>services/user-service</module>
         <module>services/videoservice</module>
+        <module>services/TranscodingWorkerService</module>
     </modules>
 
     <properties>

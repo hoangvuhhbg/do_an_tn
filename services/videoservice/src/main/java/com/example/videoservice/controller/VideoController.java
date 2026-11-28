@@ -1,5 +1,6 @@
 package com.example.videoservice.controller;
 
+import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.service.VideoService;
 import lombok.extern.slf4j.Slf4j;
@@ -51,5 +52,13 @@ public class VideoController {
     public ResponseEntity<?> watchVideo(@RequestParam("v") String videoId){
         VideoResponseDTO videoResponseDTO = videoService.findByVideoId(videoId);
         return ResponseEntity.ok(videoResponseDTO);
+    }
+
+    @PatchMapping("/{videoId}/transcode-result")
+    public ResponseEntity<Void> updateTranscodeResult(
+            @PathVariable String videoId,
+            @RequestBody TranscodeResultDTO result) {
+        videoService.updateTranscodeResult(videoId, result);
+        return ResponseEntity.ok().build();
     }
 }
