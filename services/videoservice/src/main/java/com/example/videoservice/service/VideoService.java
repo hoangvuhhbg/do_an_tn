@@ -35,6 +35,9 @@ public class VideoService {
     @Value("${minio.bucket.hls}")
     private String hlsBucket;
 
+    @Value("${minio.endpoint}")
+    private String minioEndpoint;
+
     private static final String TRANSCODING_QUEUE = "transcoding:queue";
 
     @Transactional(rollbackOn = Exception.class)
@@ -96,18 +99,16 @@ public class VideoService {
 
     public VideoResponseDTO findByVideoId(String videoId) {
         VideoResponseDTO videoResponseDTO = new VideoResponseDTO();
-        try {
-            Video video = videoRepository.findById(videoId)
-                    .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
-            videoResponseDTO.setVideo(video);
+        Video video = videoRepository.findById(videoId)
+                .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
 
-            // Chỉ tạo link xem HLS khi video đã chuyển mã xong
-            if ("COMPLETED".equals(video.getStatus())) {
-                videoResponseDTO.setUrl(getPresignedUrl(hlsBucket, video.getObjectKey()));
-            }
-        } catch (Exception e) {
-            throw new RuntimeException(e.getMessage());
+        videoResponseDTO.setVideo(video);
+
+        if ("COMPLETED".equals(video.getStatus())) {
+            String publicUrl = String.format("%s/%s/%s/playlist.m3u8", minioEndpoint, hlsBucket, video.getId());
+            videoResponseDTO.setUrl(publicUrl);
         }
+
         return videoResponseDTO;
     }
 
@@ -124,19 +125,5 @@ public class VideoService {
 
         videoRepository.save(video);
         log.info("Đã cập nhật trạng thái video {} thành {}", videoId, result.getStatus());
-    }
-    private String getPresignedUrl(String targetBucket, String objectKey) {
-        try {
-            return minioClient.getPresignedObjectUrl(
-                    GetPresignedObjectUrlArgs.builder()
-                            .method(Method.GET)
-                            .bucket(targetBucket)
-                            .object(objectKey)
-                            .expiry(1, TimeUnit.HOURS)
-                            .build()
-            );
-        } catch (Exception e) {
-            throw new RuntimeException(e.getMessage());
-        }
     }
 }

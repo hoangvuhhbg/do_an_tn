@@ -10,7 +10,7 @@
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
-    <artifactId>transcoding-worker-service</artifactId>
+    <artifactId>TranscodingWorkerService</artifactId>
     <name>Transcoding Worker Service</name>
     <description>Background worker chuyển mã video sang định dạng HLS bằng FFmpeg</description>
 
