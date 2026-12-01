@@ -111,3 +111,5 @@ coverage/
 htmlcov/
 test-results/
 docs/baocao-full.md
+.env
+data/
