@@ -1,0 +1,61 @@
+# Quyết định thiết kế khi code (bổ sung cho Chương 3)
+
+> Chương 3 trong báo cáo giữ nguyên. File này ghi những chỗ code làm KHÁC hoặc CHI TIẾT HƠN thiết kế.
+> Mỗi điểm khác sẽ được giải thích ngắn trong phần cài đặt của Chương 3.
+> Ký hiệu: ✅ đã chốt · ⏳ tôi đã đồng ý, chờ bạn cùng nhóm xác nhận vì đụng tới code chung hoặc module của bạn ấy (chưa code phần liên quan)
+
+## A. Quyết định chung (ảnh hưởng mọi module)
+
+1. ⏳ **CSDL:** chuyển toàn bộ sang PostgreSQL + pgvector (đề xuất phương án a).
+2. ⏳ **Kiểu ID:**
+   - `Video.id` giữ **String 11 ký tự** như code hiện tại (đã dùng làm tên file trên MinIO).
+   - Mọi ID khác (User, Playlist, PlaylistItem, Violation, WatchHistory, Like, Comment.userId) dùng **Long**.
+   - Phía FastAPI: video_id là `str`, user_id là `int`.
+3. ⏳ **Người dùng và quản trị viên:** một bảng `users`, có thêm cột `role` (USER / ADMIN), thay cho kế thừa Member → User / Admin trong sơ đồ lớp. Phân quyền bằng Spring Security theo role.
+4. ⏳ **Xác thực:** JWT do user-service cấp. Các service khác đọc userId và role từ JWT. Phải sửa lỗi trong `AuthTokenFilter` trước khi làm Playlist và Vi phạm.
+5. ⏳ **Trạng thái Video:** giữ PENDING / PROCESSING / COMPLETED / FAILED, thêm **BLOCKED** (bị khóa do vi phạm). Danh sách hiển thị, tìm kiếm và gợi ý chỉ lấy video có trạng thái COMPLETED.
+6. ✅ **DAO → Repository/Service:** mỗi lớp XxxDAO trong thiết kế tương ứng với XxxRepository (truy vấn) + XxxService (nghiệp vụ). Ví dụ PlaylistDAO + PlaylistItemDAO → PlaylistRepository, PlaylistItemRepository, PlaylistService.
+
+7. ⏳ **Video có người đăng:** thêm cột `uploader_id` (FK → users.id) vào bảng Video. Lớp Video trong thiết kế có `uploader : User` nhưng ERD thiếu cột này. Cần nó để hiện tên kênh và để admin biết chủ video vi phạm.
+8. ✅ **Thời gian:** mọi cột thời gian dùng `timestamp` (ERD ghi `date`).
+9. ✅ **Tên thuộc tính:** theo sơ đồ lớp thực thể (`Playlist.user`, `Video.uploader`, `Playlist.playlistItems`, `Violation.resolvedAt`), không theo phần chữ khi hai bên lệch nhau.
+10. ✅ **Ngoài phạm vi 3 module của tôi, không tự làm:** Subscription (thiếu khóa chính trên ERD), chế độ hiển thị của Video, Comment, UserStat/VideoStat. Gặp thì hỏi tôi.
+
+## B. Module Playlist
+
+1. ✅ Code đủ các thao tác trong nghiệp vụ và kịch bản: xem danh sách, xem chi tiết, tạo, xóa playlist, thêm/bỏ video ("Lưu vào Playlist"). Thiết kế chỉ có sơ đồ tuần tự cho xem danh sách và chi tiết, nhưng các thao tác còn lại đã có phương thức trong lớp DAO.
+2. ✅ Thuộc tính Playlist giữ theo ERD: id, name, createdAt, user. Số lượng video được đếm khi truy vấn. Mô tả, Công khai/Riêng tư, ảnh đại diện: chưa làm, ghi vào hướng phát triển.
+3. ✅ Thêm ràng buộc unique (playlist_id, video_id): một video chỉ có một lần trong một playlist.
+4. ✅ Chỉ chủ sở hữu mới xem, sửa, xóa được playlist của mình.
+
+## C. Module Quản lý vi phạm
+
+1. ✅ **Thêm chức năng người dùng gửi báo cáo** (chọn lý do, mô tả). Thiết kế chưa có phần này nhưng thiếu nó thì không có dữ liệu cho admin xử lý.
+2. ✅ **Lý do vi phạm** (cố định): Vi phạm bản quyền, Không phù hợp với trẻ em, Nội dung bạo lực, Spam, Khác.
+3. ✅ **Trạng thái báo cáo:** PENDING (chờ xử lý) / RESOLVED (đã xử lý) / REJECTED (đã bác bỏ). `resolvedAt` ghi thời điểm admin xử lý.
+4. ✅ **"Xóa video" = xóa mềm:** chuyển Video sang BLOCKED, báo cáo sang RESOLVED, không xóa bản ghi. Nhờ vậy giữ được lịch sử vi phạm (thiết kế để Video–Violation là composition, xóa cứng sẽ mất luôn báo cáo). Khớp với nghiệp vụ "ẩn video" và "chuyển video sang trạng thái Bị khóa".
+5. ✅ **"Không vi phạm"** → báo cáo sang REJECTED, video giữ nguyên.
+6. ✅ Chưa làm: lọc theo lý do/trạng thái, cảnh cáo/khóa tài khoản, gửi email, nhật ký hành động → ghi vào hướng phát triển.
+7. ✅ Cột lưu thời điểm xử lý tên là `resolved_at` (ERD ghi `resolved`).
+
+## D. Module Gợi ý
+
+1. ✅ **Nội dung sinh embedding:** title + genre + description. Với dữ liệu MovieLens, `description` lấy từ phần tóm tắt nội dung (overview) của TMDb, nên khớp với cả báo cáo lẫn CLAUDE.md.
+2. ✅ **Sinh embedding cho video:**
+   - Dữ liệu mẫu (MovieLens + TMDb): một script Python chạy một lần.
+   - Video mới: khi transcode xong (COMPLETED), backend gọi `POST` sang FastAPI `create_embedding(video_id)`.
+3. ✅ **Fallback** (đã chốt trước): RecommendationClient trả về danh sách rỗng khi lỗi hoặc user chưa có lịch sử → RestController lấy video phổ biến.
+4. ✅ **Video phổ biến:** không có cột lượt xem. Xếp hạng theo (số lượt xem từ WatchHistory + số lượt thích) trong 30 ngày gần nhất.
+5. ✅ **Like:** unique (user_id, video_id). Bấm lần nữa thì bỏ thích (toggle). Mỗi lần thích/bỏ thích thì xóa cache gợi ý của user.
+6. ⏳ **Ghi lịch sử xem:** dùng chung một API ghi tiến độ xem với module Xem video (của bạn cùng nhóm), không làm hai chỗ. Module gợi ý chỉ đọc WatchHistory. Không có cột lượt xem: `updateView()` của module xem video được hiểu là ghi một bản ghi WatchHistory, lượt xem = đếm WatchHistory.
+7. ✅ **RedisCache:** lưu danh sách gợi ý theo userId, hết hạn sau 10 phút, xóa khi có lượt xem hoặc lượt thích mới.
+8. ✅ Lọc video BLOCKED trong `find_similar` (chỉ lấy video COMPLETED).
+9. ✅ Chỉ có Like, không có Dislike (UC tổng quan có nhắc dislike nhưng bảng Like không phân biệt). Dislike ghi vào hướng phát triển.
+
+## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
+
+- ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.
+- ERD bảng Video: thêm cột `Userid` (FK → User.id) cho người đăng.
+- ERD: cột thời gian `date` → `timestamp`; Violation `resolved` → `resolvedAt`.
+- ERD Comment: `parentId` đánh dấu N (bình luận gốc không có cha).
+- Thống nhất tên: `Playlist` (không viết `PlayList`), `PlaylistItem` (không viết `Playlist_Item`).
