@@ -1,0 +1,9 @@
+# Cài torch bản CPU trước (nhẹ hơn nhiều so với bản CUDA):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+requests
+python-dotenv
+pandas
+numpy
+rapidfuzz
+tqdm
+sentence-transformers
