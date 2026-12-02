@@ -52,6 +52,15 @@
 8. ✅ Lọc video BLOCKED trong `find_similar` (chỉ lấy video COMPLETED).
 9. ✅ Chỉ có Like, không có Dislike (UC tổng quan có nhắc dislike nhưng bảng Like không phân biệt). Dislike ghi vào hướng phát triển.
 
+10. ✅ **Dữ liệu mẫu** (script `services/recommendation-service/scripts/06_load_db.py`, chạy lại được):
+    - **Gộp phim trùng:** MovieLens có 19 cặp phim cùng `tmdb_id` (cùng một phim bị liệt kê hai lần) → giữ dòng `movie_id` nhỏ nhất, còn 1632 video. Đánh giá của một user cho cả hai bản gộp thành một lượt (điểm cao nhất).
+    - **Video.id** 11 ký tự base64-url như `generateKey()`, nhưng tất định: `base64url(sha256("movielens:" + tmdb_id)[:8])`. Ánh xạ `movie_id ↔ video_id` ở `data/processed/video_id_map.csv`.
+    - **Video phát chung:** MovieLens không có file video → mọi video mẫu có `objectKey = 0c_i7mZcyKY/playlist.m3u8` (file HLS của một video thật). Kéo theo: `object_key` bỏ unique, URL xem ghép từ `objectKey` (sửa code của Vũ, xem `docs/thay-doi-code-cua-vu.md`).
+    - **Thời lượng:** dữ liệu không có thời lượng phim → `durationSeconds = 6000` (100 phút) cho mọi video mẫu.
+    - **Lịch sử xem giả lập từ u.data:** mỗi đánh giá = một WatchHistory; tỉ lệ xem = 20% × số sao ± 5% (ngẫu nhiên, seed cố định), `completed` khi ≥ 90% (thực tế: các lượt 5 sao). Đánh giá ≥ 4 sao → thêm một Like. Thời gian dời sao cho lượt mới nhất là lúc chạy script, giữ nguyên khoảng cách giữa các lượt (~7 tháng).
+    - **Tài khoản mẫu:** `user1…user943` (từ u.user) và 5 kênh `kenh1…kenh5` (chia đều video làm uploader), role USER, cùng mật khẩu `DEMO_PASSWORD` trong `.env` (băm BCrypt cost 10 như user-service).
+    - **Nhận diện dữ liệu mẫu khi xóa:** username `^user[0-9]+$` hoặc `^kenh[1-5]$`, video do kênh mẫu đăng. Lưu ý: tài khoản thật đăng ký tên dạng `user123` sẽ bị coi là mẫu.
+
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
 - ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.

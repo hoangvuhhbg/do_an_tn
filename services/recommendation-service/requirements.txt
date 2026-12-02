@@ -7,3 +7,5 @@ numpy
 rapidfuzz
 tqdm
 sentence-transformers
+psycopg[binary]
+bcrypt
