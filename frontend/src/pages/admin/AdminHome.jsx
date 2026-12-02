@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -7,7 +8,7 @@ import Badge from '../../components/Badge.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import Thumbnail from '../../components/Thumbnail.jsx';
 import {
-  IconCheckCircle, IconChevronRight, IconClock, IconFlag, IconLogout, IconUsers, IconVideo, IconXCircle,
+  IconAlert, IconCheckCircle, IconChevronRight, IconClock, IconFlag, IconLogout, IconUsers, IconVideo, IconXCircle,
 } from '../../components/icons.jsx';
 import { timeAgo } from '../../utils/format';
 
@@ -17,12 +18,16 @@ import { timeAgo } from '../../utils/format';
  * Ẩn: admin → user trong AuthContext (giải mã từ JWT).
  */
 export default function AdminHome() {
+  usePageTitle('Quản trị');
   const { user, logout } = useAuth();
   const [reports, setReports] = useState(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    listViolations().then(setReports).catch(() => setReports([]));
-  }, []);
+    setError(false);
+    listViolations().then(setReports).catch(() => { setReports([]); setError(true); });
+  }, [retry]);
 
   const count = (s) => reports?.filter((r) => r.status === s).length ?? 0;
   const pending = reports?.filter((r) => r.status === 'PENDING').slice(0, 5) || [];
@@ -52,6 +57,13 @@ export default function AdminHome() {
           </div>
           {reports === null ? (
             <div className="p-6 space-y-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
+          ) : error ? (
+            <div className="p-10 text-center">
+              <IconAlert className="w-10 h-10 mx-auto text-danger" />
+              <p className="mt-3 font-semibold">Không tải được danh sách báo cáo</p>
+              <p className="text-sm text-muted mt-1">Kiểm tra kết nối rồi thử lại.</p>
+              <Button className="mt-4" variant="secondary" onClick={() => { setReports(null); setRetry((n) => n + 1); }}>Thử lại</Button>
+            </div>
           ) : pending.length === 0 ? (
             <div className="p-10 text-center">
               <IconCheckCircle className="w-10 h-10 mx-auto text-success" />

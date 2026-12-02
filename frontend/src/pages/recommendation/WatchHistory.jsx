@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext.jsx';
 import { getHistory, removeFromHistory } from '../../api/me';
@@ -26,6 +27,7 @@ function groupOf(value) {
  * Xóa khỏi lịch sử → gợi ý thay đổi (backend xóa cache gợi ý).
  */
 export default function WatchHistory() {
+  usePageTitle('Lịch sử xem');
   const toast = useToast();
   const [items, setItems] = useState(null);
   const [page, setPage] = useState(0);

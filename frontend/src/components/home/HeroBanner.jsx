@@ -115,7 +115,7 @@ export default function HeroBanner({ videos }) {
             className="group absolute inset-y-0 right-0 w-[7%] z-10 cursor-pointer outline-none focus:outline-none focus-visible:outline-none">
             <span className="absolute inset-0 bg-gradient-to-l from-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
           </button>
-          <div className="absolute right-6 bottom-5 flex items-center gap-2">
+          <div className="absolute right-6 bottom-5 z-20 flex items-center gap-2">
             {videos.map((v, i) => (
               <button key={v.id} type="button" onClick={() => go(i)} aria-label={`Chọn phim ${i + 1}: ${v.title}`} title={v.title}
                 className={`h-2 rounded-full transition-all duration-300 ${i === index ? 'w-7 bg-accent' : 'w-2 bg-white/40 hover:bg-white/70'}`} />

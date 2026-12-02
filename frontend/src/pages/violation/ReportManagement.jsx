@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -42,6 +43,7 @@ const VIDEO_STATUS = {
  * Xóa video (= khóa video, quyết định C4), Không vi phạm (C5).
  */
 export default function ReportManagement() {
+  usePageTitle('Quản lý báo cáo vi phạm');
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? 'PENDING';

@@ -1,3 +1,4 @@
+import ScrollRow from '../ScrollRow.jsx';
 import { genreLabel } from '../../utils/genres';
 
 /** Thanh chip thể loại (Tất cả + thể loại chính), dính dưới thanh trên khi cuộn. */
@@ -14,10 +15,10 @@ export default function GenreChips({ genres, value, onChange }) {
   };
   return (
     <div className="sticky top-14 z-20 -mx-8 px-8 py-3 bg-bg/90 backdrop-blur border-b border-line/40">
-      <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+      <ScrollRow className="gap-2 px-0" deps={[genres.length]} testId="genre-chips">
         {chip('', 'Tất cả')}
         {genres.map((g) => chip(g, genreLabel(g)))}
-      </div>
+      </ScrollRow>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -39,6 +40,7 @@ export default function WatchVideo() {
 
   const [data, setData] = useState(null); // { video, url }
   const [error, setError] = useState(null);
+  usePageTitle(data?.video?.title || (error ? 'Không xem được video' : 'Đang tải…'));
   const [related, setRelated] = useState(null);
   const [like, setLike] = useState({ liked: false, likeCount: 0 });
   const [liking, setLiking] = useState(false);

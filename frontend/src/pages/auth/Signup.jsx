@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { homeFor, useAuth } from '../../context/AuthContext.jsx';
@@ -10,6 +11,7 @@ import { IconAlert } from '../../components/icons.jsx';
 
 /** Đăng ký tài khoản (user-service). Thành công → về Login, điền sẵn tên đăng nhập. */
 export default function Signup() {
+  usePageTitle('Đăng ký');
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();

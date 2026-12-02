@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -22,6 +23,7 @@ export default function PlaylistDetail() {
   const navigate = useNavigate();
   const [playlist, setPlaylist] = useState(null);
   const [error, setError] = useState(null);
+  usePageTitle(playlist?.name || 'Danh sách phát');
   const [toRemove, setToRemove] = useState(null);
   const [removing, setRemoving] = useState(false);
 

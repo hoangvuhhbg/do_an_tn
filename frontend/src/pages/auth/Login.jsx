@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { homeFor, useAuth } from '../../context/AuthContext.jsx';
@@ -9,6 +10,7 @@ import { IconAlert, IconEye, IconEyeOff } from '../../components/icons.jsx';
 
 /** Login.jsx (sơ đồ tuần tự module vi phạm): đăng nhập → ADMIN về AdminHome, USER về UserHome. */
 export default function Login() {
+  usePageTitle('Đăng nhập');
   const { login, user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();

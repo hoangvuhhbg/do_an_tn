@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext.jsx';
 import { getLikedVideos } from '../../api/me';
@@ -12,6 +13,7 @@ import { timeAgo } from '../../utils/format';
 
 /** Video đã thích (D15, bổ sung so với báo cáo). Bỏ thích dùng lại API toggle của module gợi ý. */
 export default function LikedVideos() {
+  usePageTitle('Video đã thích');
   const toast = useToast();
   const [items, setItems] = useState(null);
   const [page, setPage] = useState(0);

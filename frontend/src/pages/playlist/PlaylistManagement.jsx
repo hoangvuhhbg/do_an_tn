@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -18,6 +19,7 @@ import { formatDate } from '../../utils/format';
  * btnCreatePlaylist → hộp tạo mới; btnBack → "Quay lại trang chủ".
  */
 export default function PlaylistManagement() {
+  usePageTitle('Danh sách phát');
   const toast = useToast();
   const navigate = useNavigate();
   const [playlists, setPlaylists] = useState(null);

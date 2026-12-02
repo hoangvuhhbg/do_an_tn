@@ -1,3 +1,4 @@
+import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -22,6 +23,7 @@ const HERO_COUNT = 5; // số phim trong băng chuyền đầu trang
  * btnLogin → banner mời đăng nhập cho khách.
  */
 export default function UserHome() {
+  usePageTitle('Trang chủ');
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const genre = params.get('genre') || '';
