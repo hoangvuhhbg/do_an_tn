@@ -47,7 +47,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/videos/upload").authenticated()
                         // Thích / ghi tiến độ xem cần biết user
                         .requestMatchers(HttpMethod.POST, "/api/v1/videos/*/like", "/api/v1/videos/*/progress").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/videos/*/playlists").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/me",
                                 "/api/v1/playlists/**",

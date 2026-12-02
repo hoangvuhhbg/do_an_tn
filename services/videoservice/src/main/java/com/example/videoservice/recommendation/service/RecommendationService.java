@@ -62,7 +62,7 @@ public class RecommendationService {
     }
 
     /** VideoDAO.getVideosByIds: giữ đúng thứ tự của ids, bỏ video không còn COMPLETED. */
-    public List<VideoCardDTO> getVideosByIds(List<String> ids) {
+    List<VideoCardDTO> getVideosByIds(List<String> ids) {
         if (ids == null || ids.isEmpty()) {
             return new ArrayList<>();
         }
