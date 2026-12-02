@@ -31,7 +31,8 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 - **Dữ liệu mẫu:** `services/recommendation-service/scripts/01…06` (venv pyenv `recsys`); `06_load_db.py` nạp 1632 video MovieLens (dùng chung file HLS của video `SAMPLE_SHARED_VIDEO_ID` trong `.env` = Big Buck Bunny 120 giây; video test cũ `0c_i7mZcyKY` đã BLOCKED; `durationSeconds` = thời lượng file chung), `user1…user943`, `kenh1…kenh5` (mật khẩu `DEMO_PASSWORD`), ~99k watch_history, ~55k likes. Phải chạy videoservice một lần trước để có bảng.
 - `services/recommendation-service/app` (FastAPI, cổng **8000**): Recommendation Service, đọc trực tiếp DB. API: `GET /recommendations/users/{user_id}?limit=`, `GET /recommendations/videos/{video_id}/related?limit=`, `POST /embeddings/{video_id}`, `GET /health`. Trả `{"video_ids": [...]}`.
 - Module gợi ý trong videoservice (`recommendation`): `GET /api/v1/recommendations?limit=` (JWT tùy chọn), `GET /api/v1/videos/{id}/related?limit=`, `POST|GET /api/v1/videos/{id}/like`, `POST /api/v1/videos/{id}/progress` `{watchedSeconds}`. Fallback video phổ biến khi FastAPI lỗi (timeout 2s); cache Redis `rec:user:{id}` 10 phút.
-- **Chưa có:** playlist, vi phạm, đăng ký kênh, VideoStat/UserStat, tìm kiếm.
+- Module vi phạm trong videoservice (`violation`): user `POST /api/v1/videos/{id}/violations` `{reason, description}` (JWT; trùng báo cáo PENDING → 409); admin (`/api/v1/admin/violations`): `GET ?status=`, `GET /{id}/video`, `POST /{id}/resolve|reject` `{adminNote}`. resolve = video BLOCKED + mọi báo cáo PENDING của video → RESOLVED. Video BLOCKED: `/watch` trả 404 cho mọi người.
+- **Chưa có:** đăng ký kênh, VideoStat/UserStat, tìm kiếm.
 
 ### Luồng giao tiếp hiện tại
 1. Client → videoservice `POST /upload` → lưu `Video(status=PENDING)` vào DB → đẩy file gốc lên MinIO bucket `raw-videos` (`{id}.mp4`) → `LPUSH` videoId vào Redis list `transcoding:queue`.

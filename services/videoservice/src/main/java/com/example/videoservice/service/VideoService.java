@@ -113,6 +113,12 @@ public class VideoService {
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
 
+        // Video bị khóa do vi phạm: người xem thường coi như không tồn tại (admin xem qua API vi phạm)
+        if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "Video not found: " + videoId);
+        }
+
         videoResponseDTO.setVideo(video);
 
         if ("COMPLETED".equals(video.getStatus())) {

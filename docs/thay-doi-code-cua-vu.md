@@ -40,3 +40,10 @@ recommendation (quyết định D6). Trình phát của module xem video gọi A
 
 **Dữ liệu:** video test `0c_i7mZcyKY` chuyển `BLOCKED`; file phát chung của video mẫu là `VM3b0HLgF10`
 (Big Buck Bunny, 120 giây, tài khoản `chieu`).
+
+## Module vi phạm (02/12/2026)
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| videoservice `service/VideoService.findByVideoId` | video `BLOCKED` → ném 404 (trước đây vẫn trả thông tin video, không có URL) | `GET /watch?v=` của video bị khóa trả 404 cho mọi người. Admin xem video để đối chiếu qua `GET /api/v1/admin/violations/{id}/video`. |
+| videoservice `security/SecurityConfig` | thêm `POST /api/v1/videos/*/violations` vào danh sách cần đăng nhập | Các API cũ giữ nguyên. |

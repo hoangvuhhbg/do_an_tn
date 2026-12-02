@@ -46,7 +46,7 @@ public class SecurityConfig {
                         // Upload cần biết người đăng (uploader_id)
                         .requestMatchers(HttpMethod.POST, "/api/v1/videos/upload").authenticated()
                         // Thích / ghi tiến độ xem cần biết user
-                        .requestMatchers(HttpMethod.POST, "/api/v1/videos/*/like", "/api/v1/videos/*/progress").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/videos/*/like", "/api/v1/videos/*/progress", "/api/v1/videos/*/violations").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/videos/*/playlists").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/me",
