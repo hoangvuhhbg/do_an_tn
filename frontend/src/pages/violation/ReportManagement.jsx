@@ -139,12 +139,12 @@ export default function ReportManagement() {
             <thead className="border-b border-line bg-surface-2/40">
               <tr>
                 <th className="table-head px-3 py-3 w-10 text-center">TT</th>
-                <th className="table-head px-2 py-3">Video</th>
-                <th className="table-head px-2 py-3 whitespace-nowrap">Người báo cáo</th>
-                <th className="table-head px-2 py-3 whitespace-nowrap">Nội dung vi phạm</th>
-                <th className="table-head px-2 py-3 whitespace-nowrap">Thời gian</th>
-                <th className="table-head px-2 py-3 whitespace-nowrap">Trạng thái</th>
-                <th className="table-head pl-2 pr-4 py-3 text-right whitespace-nowrap">Thao tác</th>
+                <th className="table-head px-2 py-3 text-center">Video</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap text-center">Người báo cáo</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap text-center">Nội dung vi phạm</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap text-center">Thời gian</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap text-center">Trạng thái</th>
+                <th className="table-head px-3 py-3  whitespace-nowrap text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -156,27 +156,32 @@ export default function ReportManagement() {
                   <tr key={r.id} className="border-b border-line/60 last:border-0 hover:bg-surface-2/50 align-middle">
                     <td className="px-3 py-3 text-center text-subtle">{i + 1}</td>
                     <td className="px-2 py-3">
-                      <div className="flex items-center gap-3 min-w-[200px]">
+                      <div className="flex items-center justify-center gap-3 min-w-[200px]">
                         <Thumbnail src={r.video.thumbnailUrl} title={r.video.title} className="w-20 shrink-0" rounded="rounded-md" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 text-left">
                           <p className="font-semibold line-clamp-2 max-w-[180px]">{r.video.title}</p>
                           <Badge tone={VIDEO_STATUS[r.video.status]?.tone} className="mt-1">{VIDEO_STATUS[r.video.status]?.label || r.video.status}</Badge>
                         </div>
                       </div>
                     </td>
-                    <td className="px-2 py-3 font-mono text-[13px] text-muted">{r.reporter}</td>
-                    <td className="px-2 py-3">
+                    <td className="px-2 py-3 text-center font-mono text-[13px] text-muted">{r.reporter}</td>
+                    <td className="px-2 py-3 text-center">
                       <Badge tone={REASON_TONE[r.reason]}>{r.reasonLabel}</Badge>
-                      {r.description && <p className="text-xs text-muted mt-1.5 line-clamp-2 max-w-[150px]">{r.description}</p>}
+                      {r.description && <p className="text-xs text-muted mt-1.5 line-clamp-2 max-w-[150px] mx-auto">{r.description}</p>}
                     </td>
-                    <td className="px-2 py-3 text-muted whitespace-nowrap" title={formatDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</td>
-                    <td className="px-2 py-3"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
-                    <td className="pl-2 pr-4 py-3">
-                      {/* Lưới 2 cột: hàng 1 = Chi tiết, Xem video; hàng 2 = Xóa video, Không vi phạm → luôn hiện đủ, không tràn bảng */}
-                      <div className="grid grid-cols-2 gap-2 w-[248px] ml-auto">
-                        <Button size="sm" variant="secondary" icon={IconInfo} onClick={() => setDetail(r)}>Chi tiết</Button>
-                        <Button size="sm" variant="info" icon={IconPlay} onClick={() => openVideo(r)}>Xem video</Button>
-                        {actions(r)}
+                    <td className="px-2 py-3 text-center text-muted whitespace-nowrap" title={formatDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</td>
+                    <td className="px-2 py-3 text-center"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
+                    <td className="px-3 py-3">
+                      {/* Nhóm nút căn giữa: hàng 1 xem xét (trung tính), hàng 2 quyết định (màu theo hành động) */}
+                      <div className="mx-auto grid grid-cols-2 gap-2 w-[240px]">
+                        <Button size="sm" variant="secondary" icon={IconInfo} onClick={() => setDetail(r)} className="w-full">Chi tiết</Button>
+                        <Button size="sm" variant="secondary" icon={IconPlay} onClick={() => openVideo(r)} className="w-full [&>svg]:text-blue-400">Xem video</Button>
+                        {r.status === 'PENDING' && (
+                          <>
+                            <Button size="sm" variant="danger" icon={IconTrash} onClick={() => startAction('resolve', r)} className="w-full">Xóa video</Button>
+                            <Button size="sm" variant="success" icon={IconCheck} onClick={() => startAction('reject', r)} className="w-full">Không vi phạm</Button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
