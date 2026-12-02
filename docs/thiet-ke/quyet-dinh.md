@@ -2,21 +2,21 @@
 
 > Chương 3 trong báo cáo giữ nguyên. File này ghi những chỗ code làm KHÁC hoặc CHI TIẾT HƠN thiết kế.
 > Mỗi điểm khác sẽ được giải thích ngắn trong phần cài đặt của Chương 3.
-> Ký hiệu: ✅ đã chốt · ⏳ tôi đã đồng ý, chờ bạn cùng nhóm xác nhận vì đụng tới code chung hoặc module của bạn ấy (chưa code phần liên quan)
+> Ký hiệu: ✅ đã chốt. (02/12/2026: Vũ đã xác nhận toàn bộ các mục trước đây còn chờ.)
 
 ## A. Quyết định chung (ảnh hưởng mọi module)
 
-1. ⏳ **CSDL:** chuyển toàn bộ sang PostgreSQL + pgvector (đề xuất phương án a).
-2. ⏳ **Kiểu ID:**
+1. ✅ **CSDL:** chuyển toàn bộ sang PostgreSQL + pgvector (đề xuất phương án a).
+2. ✅ **Kiểu ID:**
    - `Video.id` giữ **String 11 ký tự** như code hiện tại (đã dùng làm tên file trên MinIO).
    - Mọi ID khác (User, Playlist, PlaylistItem, Violation, WatchHistory, Like, Comment.userId) dùng **Long**.
    - Phía FastAPI: video_id là `str`, user_id là `int`.
-3. ⏳ **Người dùng và quản trị viên:** một bảng `users`, có thêm cột `role` (USER / ADMIN), thay cho kế thừa Member → User / Admin trong sơ đồ lớp. Phân quyền bằng Spring Security theo role.
-4. ⏳ **Xác thực:** JWT do user-service cấp. Các service khác đọc userId và role từ JWT. Phải sửa lỗi trong `AuthTokenFilter` trước khi làm Playlist và Vi phạm.
-5. ⏳ **Trạng thái Video:** giữ PENDING / PROCESSING / COMPLETED / FAILED, thêm **BLOCKED** (bị khóa do vi phạm). Danh sách hiển thị, tìm kiếm và gợi ý chỉ lấy video có trạng thái COMPLETED.
+3. ✅ **Người dùng và quản trị viên:** một bảng `users`, có thêm cột `role` (USER / ADMIN), thay cho kế thừa Member → User / Admin trong sơ đồ lớp. Phân quyền bằng Spring Security theo role.
+4. ✅ **Xác thực:** JWT do user-service cấp. Các service khác đọc userId và role từ JWT. Phải sửa lỗi trong `AuthTokenFilter` trước khi làm Playlist và Vi phạm.
+5. ✅ **Trạng thái Video:** giữ PENDING / PROCESSING / COMPLETED / FAILED, thêm **BLOCKED** (bị khóa do vi phạm). Danh sách hiển thị, tìm kiếm và gợi ý chỉ lấy video có trạng thái COMPLETED.
 6. ✅ **DAO → Repository/Service:** mỗi lớp XxxDAO trong thiết kế tương ứng với XxxRepository (truy vấn) + XxxService (nghiệp vụ). Ví dụ PlaylistDAO + PlaylistItemDAO → PlaylistRepository, PlaylistItemRepository, PlaylistService.
 
-7. ⏳ **Video có người đăng:** thêm cột `uploader_id` (FK → users.id) vào bảng Video. Lớp Video trong thiết kế có `uploader : User` nhưng ERD thiếu cột này. Cần nó để hiện tên kênh và để admin biết chủ video vi phạm.
+7. ✅ **Video có người đăng:** thêm cột `uploader_id` (FK → users.id) vào bảng Video. Lớp Video trong thiết kế có `uploader : User` nhưng ERD thiếu cột này. Cần nó để hiện tên kênh và để admin biết chủ video vi phạm.
 8. ✅ **Thời gian:** mọi cột thời gian dùng `timestamp` (ERD ghi `date`).
 9. ✅ **Tên thuộc tính:** theo sơ đồ lớp thực thể (`Playlist.user`, `Video.uploader`, `Playlist.playlistItems`, `Violation.resolvedAt`), không theo phần chữ khi hai bên lệch nhau.
 10. ✅ **Ngoài phạm vi 3 module của tôi, không tự làm:** Subscription (thiếu khóa chính trên ERD), chế độ hiển thị của Video, Comment, UserStat/VideoStat. Gặp thì hỏi tôi.
@@ -47,7 +47,7 @@
 3. ✅ **Fallback** (đã chốt trước): RecommendationClient trả về danh sách rỗng khi lỗi hoặc user chưa có lịch sử → RestController lấy video phổ biến.
 4. ✅ **Video phổ biến:** không có cột lượt xem. Xếp hạng theo (số lượt xem từ WatchHistory + số lượt thích) trong 30 ngày gần nhất.
 5. ✅ **Like:** unique (user_id, video_id). Bấm lần nữa thì bỏ thích (toggle). Mỗi lần thích/bỏ thích thì xóa cache gợi ý của user.
-6. ⏳ **Ghi lịch sử xem:** dùng chung một API ghi tiến độ xem với module Xem video (của bạn cùng nhóm), không làm hai chỗ. Module gợi ý chỉ đọc WatchHistory. Không có cột lượt xem: `updateView()` của module xem video được hiểu là ghi một bản ghi WatchHistory, lượt xem = đếm WatchHistory.
+6. ✅ **Ghi lịch sử xem:** dùng chung một API ghi tiến độ xem với module Xem video (của bạn cùng nhóm), không làm hai chỗ. Module gợi ý chỉ đọc WatchHistory. Không có cột lượt xem: `updateView()` của module xem video được hiểu là ghi một bản ghi WatchHistory, lượt xem = đếm WatchHistory.
 7. ✅ **RedisCache:** lưu danh sách gợi ý theo userId, hết hạn sau 10 phút, xóa khi có lượt xem hoặc lượt thích mới.
 8. ✅ Lọc video BLOCKED trong `find_similar` (chỉ lấy video COMPLETED).
 9. ✅ Chỉ có Like, không có Dislike (UC tổng quan có nhắc dislike nhưng bảng Like không phân biệt). Dislike ghi vào hướng phát triển.

@@ -13,15 +13,20 @@
 - Làm theo nhóm: bạn cùng nhóm làm **xem video** và **tìm kiếm video**. Tôi phụ trách **gợi ý (recommendation)**, **quản lý playlist**, **quản lý vi phạm nội dung**, và ghép thành hệ thống hoàn chỉnh.
 - Hạn nộp: đầu–giữa tháng 12/2026.
 
+## Nguyên tắc ưu tiên (từ 02/12/2026)
+- Mục tiêu: hoàn thành đồ án trong **2 ngày**. Ưu tiên tuyệt đối 3 module của tôi: **gợi ý, playlist, vi phạm**.
+- Code của Vũ (xem video, tìm kiếm, upload, comment, worker) **chỉ sửa khi nó chặn module của tôi**; sửa tối thiểu và ghi rõ trong commit/báo cáo.
+- Code 3 module đặt trong package riêng trong videoservice: `com.example.videoservice.{playlist,violation,recommendation}` (mỗi cái có `controller/service/repository/entity/dto`) để ít conflict với code của Vũ.
+
 ## Kiến trúc (microservices)
 Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, gợi ý, đăng ký kênh, like, playlist xem sau, quản lý vi phạm, thống kê video (VideoStat: lượt xem, thời gian xem) và thống kê người dùng/kênh (UserStat).
 
-### Cấu trúc repo (hiện trạng code, cập nhật 01/12/2026)
+### Cấu trúc repo (hiện trạng code, cập nhật 02/12/2026)
 - `pom.xml` gốc: Maven multi-module, cha là Spring Boot **3.2.5**, **Java 17**, Spring Cloud **2023.0.1**, Lombok dùng chung. Modules: `gateway`, `services/user-service`, `services/videoservice`, `services/TranscodingWorkerService`.
 - `frontend/`: **chưa có code** (chỉ `src/.gitkeep`, Dockerfile và readme là template `FROM scratch`). Dự định: React, component đuôi `.jsx` (KHÔNG dùng `.tsx`).
 - `gateway/`: **chưa có code** (chỉ `pom.xml` khai báo Spring Cloud Gateway + Eureka client + Security; chưa có Eureka server, chưa có route). Dockerfile/readme là template.
-- `services/user-service` (cổng **8081**): đăng ký/đăng nhập, cấp JWT (jjwt 0.12.5, BCrypt). Entity `User(id Long, username, password)`. API: `POST /api/v1/auth/signup`, `POST /api/v1/auth/signin` (trả JWT dạng chuỗi), `GET /api/v1/welcome`.
-- `services/videoservice` (cổng **8082**): upload video, xem video, bình luận. Entity `Video(id String 11 ký tự base64-url, objectKey, title, status)`, `Comment(id, content, level, parentId, userId String, video)`. API: `POST /api/v1/videos/upload` (multipart, chỉ mp4), `GET /api/v1/videos/watch?v={id}`, `PATCH /api/v1/videos/{id}/transcode-result` (worker gọi), `POST /api/v1/comments/upload`. Chưa có Spring Security (dù có cấu hình `jwt.*`).
+- `services/user-service` (cổng **8081**): đăng ký/đăng nhập, cấp JWT (jjwt 0.12.5, BCrypt). Entity `User(id Long, username, password, role USER/ADMIN)` → bảng `users`. JWT: subject=username, claim `userId`, `role`. API: `POST /api/v1/auth/signup`, `POST /api/v1/auth/signin` (trả JWT dạng chuỗi), `GET /api/v1/welcome` (cần JWT). Tài khoản ADMIN được tạo sẵn từ `ADMIN_USERNAME/ADMIN_PASSWORD` trong `.env`.
+- `services/videoservice` (cổng **8082**): upload video, xem video, bình luận + 3 module của tôi. Entity `Video(id String 11 ký tự base64-url, objectKey, title, status, uploader → users)`, `User` (chỉ đọc bảng `users`, không có password), `Comment(id Long, content, level, parentId Long, userId Long, video)`. API: `POST /api/v1/videos/upload` (multipart, chỉ mp4, **cần JWT**), `GET /api/v1/videos/watch?v={id}`, `PATCH /api/v1/videos/{id}/transcode-result` (worker gọi), `POST /api/v1/comments/upload`, `GET /api/v1/me`. Spring Security đọc JWT (secret chung) trong package `security`, không gọi DB; lấy user hiện tại bằng `CurrentUser`. Trạng thái video: enum `VideoStatus` (PENDING/PROCESSING/COMPLETED/FAILED/BLOCKED), cột `status` vẫn là String.
 - `services/TranscodingWorkerService` (cổng **8083**): worker nền, không có controller.
 - **Chưa có:** Recommendation Service (FastAPI), playlist, vi phạm, like, đăng ký kênh, VideoStat/UserStat, tìm kiếm.
 
@@ -33,16 +38,16 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 - `spring.config.import: optional:configserver:http://localhost:8888` có trong video/worker nhưng **không có Config Server** (optional nên không lỗi).
 
 ### Hạ tầng
-- **Database thực tế: MySQL** (`jdbc:mysql://localhost:3306/do_an`, `ddl-auto: update`), user-service và videoservice **dùng chung một DB** `do_an`.
-  ⚠️ Mâu thuẫn với thiết kế (PostgreSQL + pgvector cho hệ gợi ý). Đề xuất chuyển sang PostgreSQL, xem mục A1 trong `docs/thiet-ke/quyet-dinh.md` — khi mục đó còn ⏳ thì hỏi tôi trước khi code phần liên quan DB/embedding.
-- **Redis:** có trong `docker-compose.yml` (redis:7-alpine, cổng 6379) — đây là service DUY NHẤT trong compose.
-- **MinIO:** `http://127.0.0.1:9000`, `minioadmin/minioadmin`, buckets `raw-videos`, `hls-videos` — chạy thủ công, chưa có trong compose.
+- **Database: PostgreSQL 16 + pgvector** (image `pgvector/pgvector:pg16` trong compose), cổng máy **5433** (5432 đã bị PostgreSQL cài sẵn trên máy chiếm), DB `do_an`, `ddl-auto: update`. user-service và videoservice **dùng chung DB**; FastAPI cũng đọc trực tiếp DB này. Extension `vector` tạo sẵn bởi `docker/postgres/init.sql`.
+- **Redis:** redis:7-alpine, cổng 6379.
+- **MinIO:** trong compose, API `http://127.0.0.1:9000`, console `:9001`, mặc định `minioadmin/minioadmin`. Service `minio-init` tự tạo bucket `raw-videos`, `hls-videos` và đặt `hls-videos` public-read.
+- **Cấu hình bí mật:** `.env` ở gốc repo (không commit; mẫu ở `.env.example`). docker compose đọc tự động; Spring đọc qua `spring.config.import: optional:file:../../.env[.properties]` (nên phải chạy service từ thư mục của nó). Mọi biến đều có giá trị mặc định.
 - **FFmpeg:** phải cài trên máy chạy worker (gọi lệnh `ffmpeg` qua ProcessBuilder).
 
-### Cách chạy (local, chưa dockerize)
-1. `docker compose up -d` (Redis); tự chạy MySQL 8 (tạo DB `do_an`) và MinIO; cài `ffmpeg`, JDK 17, Maven.
+### Cách chạy (local)
+1. `cp .env.example .env` (lần đầu), `docker compose up -d` (Postgres, Redis, MinIO + tạo bucket). Cài `ffmpeg`, JDK 17, Maven.
 2. Chạy từng service: `cd services/<tên> && mvn spring-boot:run` (thứ tự: user-service, videoservice, TranscodingWorkerService).
-- Lưu ý: build từ gốc (`mvn package`) sẽ vướng module `gateway` rỗng; `videoservice` thiếu `.mvn/wrapper` nên `./mvnw` không chạy ở đó.
+- Lưu ý: build từ gốc (`mvn package`) sẽ vướng module `gateway` rỗng.
 
 ## Hệ gợi ý
 - Dữ liệu: MovieLens 100K + metadata TMDb (nối ID MovieLens với TMDb).
@@ -66,7 +71,7 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 @docs/thiet-ke/quyet-dinh.md
 
 - Khi file thiết kế module mâu thuẫn với `quyet-dinh.md`, làm theo `quyet-dinh.md`.
-- Mục đánh dấu ⏳ trong `quyet-dinh.md` là chưa chốt: KHÔNG code phần liên quan cho đến khi tôi đổi thành ✅.
+- Mục đánh dấu ⏳ trong `quyet-dinh.md` (nếu có mục mới) là chưa chốt: KHÔNG code phần liên quan cho đến khi tôi đổi thành ✅. Hiện tất cả đã ✅.
 
 Khi làm module nào, ĐỌC file thiết kế tương ứng trước khi lập kế hoạch hoặc code:
 - Playlist: docs/thiet-ke/playlist.md
