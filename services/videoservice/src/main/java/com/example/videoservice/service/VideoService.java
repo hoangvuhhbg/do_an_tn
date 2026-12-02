@@ -111,7 +111,8 @@ public class VideoService {
         videoResponseDTO.setVideo(video);
 
         if ("COMPLETED".equals(video.getStatus())) {
-            String publicUrl = String.format("%s/%s/%s/playlist.m3u8", minioEndpoint, hlsBucket, video.getId());
+            // Ghép từ objectKey (không phải từ id): video mẫu dùng chung file HLS của một video khác
+            String publicUrl = String.format("%s/%s/%s", minioEndpoint, hlsBucket, video.getObjectKey());
             videoResponseDTO.setUrl(publicUrl);
         }
 
