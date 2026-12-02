@@ -17,7 +17,7 @@ public class CommentService {
         Video video = new Video();
         video.setId(createRequest.videoId());
 
-        if(!commentRepository.existsById(createRequest.parentId())){
+        if(createRequest.parentId() != null && !commentRepository.existsById(createRequest.parentId())){
             throw new RuntimeException("parent comment not found");
         }
 

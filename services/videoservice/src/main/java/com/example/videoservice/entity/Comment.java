@@ -14,7 +14,7 @@ import lombok.Setter;
 public class Comment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
     @Column(name = "content", nullable = false)
     private String content;
@@ -22,11 +22,12 @@ public class Comment {
     @Column(name = "level", nullable = false)
     private int level;
 
+    /** null với bình luận gốc. */
     @Column(name = "parent_id")
-    private int parentId;
+    private Long parentId;
 
     @Column(name = "user_id", nullable = false)
-    private String userId;
+    private Long userId;
 
     @ManyToOne
     @JoinColumn(name = "video_id", nullable = false)

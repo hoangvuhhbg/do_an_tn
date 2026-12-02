@@ -5,18 +5,21 @@ spring:
   application:
     name: videoservice
   config:
-    import: "optional:configserver:http://localhost:8888"
+    import:
+      - "optional:configserver:http://localhost:8888"
+      # Đọc biến từ file .env ở gốc repo (chạy service từ thư mục services/videoservice)
+      - "optional:file:../../.env[.properties]"
 
   datasource:
-    url: jdbc:mysql://localhost:3306/do_an?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
-    password: nghvpbm28122004
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:do_an}
+    username: ${POSTGRES_USER:do_an}
+    password: ${POSTGRES_PASSWORD:do_an_pw}
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
@@ -40,12 +43,13 @@ logging:
 
 minio:
   endpoint: http://127.0.0.1:9000
-  accessKey: minioadmin
-  secretKey: minioadmin
+  accessKey: ${MINIO_ROOT_USER:minioadmin}
+  secretKey: ${MINIO_ROOT_PASSWORD:minioadmin}
   bucket:
     raw: raw-videos
     hls: hls-videos
 
+# JWT: phải cùng secret với user-service
 jwt:
   secret: ${JWT_SECRET_KEY:enhNPiN2TjlLKiJMcCE1UkBqVyYzZihCX21TNnQ/WVt1RTFxKUE0ZFhoN2dDekorVi1QMG9JOHdRL0x+eEcnew==}
-  expiration: 3600000
+  expiration: ${JWT_EXPIRATION:3600000}

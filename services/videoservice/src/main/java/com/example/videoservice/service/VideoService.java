@@ -3,6 +3,8 @@ package com.example.videoservice.service;
 import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.entity.Video;
+import com.example.videoservice.entity.VideoStatus;
+import com.example.videoservice.repository.UserRepository;
 import com.example.videoservice.repository.VideoRepository;
 import io.minio.*;
 import io.minio.http.Method;
@@ -24,6 +26,9 @@ public class VideoService {
     private VideoRepository videoRepository;
 
     @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private MinioClient minioClient;
 
     @Autowired
@@ -41,7 +46,7 @@ public class VideoService {
     private static final String TRANSCODING_QUEUE = "transcoding:queue";
 
     @Transactional(rollbackOn = Exception.class)
-    public String uploadVideo(MultipartFile file) throws Exception {
+    public String uploadVideo(MultipartFile file, Long uploaderId) throws Exception {
         // 1. Kiểm tra và tạo bucket raw nếu chưa tồn tại
         try {
             boolean bucketExists = minioClient.bucketExists(BucketExistsArgs.builder().bucket(rawBucket).build());
@@ -70,7 +75,8 @@ public class VideoService {
         video.setId(videoId);
         video.setObjectKey(rawObjectKey);
         video.setTitle(fileName);
-        video.setStatus("PENDING");
+        video.setStatus(VideoStatus.PENDING.name());
+        video.setUploader(userRepository.getReferenceById(uploaderId));
         videoRepository.save(video);
 
         // 3. Tải file video gốc

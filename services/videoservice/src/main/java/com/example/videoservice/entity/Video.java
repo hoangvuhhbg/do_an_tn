@@ -1,8 +1,6 @@
 package com.example.videoservice.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
@@ -21,6 +19,12 @@ public class Video {
     @Column(nullable = false)
     private String title;
 
+    /** Giá trị của enum VideoStatus (PENDING/PROCESSING/COMPLETED/FAILED/BLOCKED). */
     @Column(nullable = false)
     private String status;
+
+    /** Người đăng (quyết định A7: cột uploader_id FK → users.id). Nullable cho dữ liệu cũ/dữ liệu mẫu. */
+    @ManyToOne
+    @JoinColumn(name = "uploader_id")
+    private User uploader;
 }

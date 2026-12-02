@@ -2,6 +2,7 @@ package com.example.videoservice.controller;
 
 import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
+import com.example.videoservice.security.CurrentUser;
 import com.example.videoservice.service.VideoService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +38,7 @@ public class VideoController {
             ));
         }
         try{
-            String videoId = videoService.uploadVideo(file);
+            String videoId = videoService.uploadVideo(file, CurrentUser.requireId());
             return ResponseEntity.ok(Map.of(
                     "message", "Upload video thành công!",
                     "videoId", videoId
