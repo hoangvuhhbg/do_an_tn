@@ -58,7 +58,25 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 - Vite proxy (không qua gateway): `/api/v1/auth` → user-service 8081, còn lại `/api/v1` → videoservice 8082. Video HLS tải thẳng từ MinIO (`127.0.0.1:9000/hls-videos/...`, bucket public-read).
 
 ## 5. Hệ thống thiết kế
-- Nền tối kiểu YouTube/Netflix, một màu nhấn đỏ-hồng `#e5304a`; khai báo trong `tailwind.config.js` (`bg`, `surface`, `surface-2/3`, `line`, `fg`, `muted`, `subtle`, `accent`, `success/warning/danger/info`). Font Inter (hỗ trợ tiếng Việt).
+- **Giao diện nền sáng, màu chủ đạo Aqua Splash** (Pantone 14-4812 TCX, `#85CED1`). Mọi màu khai báo tập trung trong `tailwind.config.js`; không dùng màu cứng rải rác (trừ chữ/lớp phủ trên ảnh). Font Inter (hỗ trợ tiếng Việt).
+- **Dải màu Aqua** (`aqua-*`) và vai trò:
+
+  | Bậc | Mã | Dùng cho |
+  |---|---|---|
+  | 50 | `#f2fafa` | nền pha aqua rất nhạt (nền trang `bg` = `#f6fbfb`) |
+  | 100 | `#e8f6f7` | mục đang chọn (`accent-soft`: sidebar, ghi chú), nền trái trang đăng nhập |
+  | 200 | `#d0eef0` | nền nhấn nhẹ |
+  | 300 | `#b4e2e4` | nền gradient trang đăng nhập |
+  | **400** | **`#85CED1`** (`brand`) | điểm nhấn: viền hover thẻ, chip thể loại đang chọn, thanh tiến độ + chấm băng chuyền, nhãn "Phù hợp xx%", chữ "Phù hợp" trong banner (trên lớp phủ tối) |
+  | 500–600 | `#5fb8bc`, `#3a9ba0` | dự phòng |
+  | **700** | **`#1F7A80`** (`accent`) | nút chính, link, chữ nhấn, chữ "Hub" của logo, viền focus bàn phím |
+  | 800 | `#17696f` (`accent-hover`) | hover/nhấn của nút chính |
+
+- **Tương phản WCAG (đo bằng script):** chữ trắng trên `#1F7A80` = 5,06:1; `#1F7A80` trên trắng = 5,06:1, trên `#e8f6f7` = 4,56:1 (AA); chữ `#18181b` trên `#85CED1` = 9,9:1. **`#85CED1` trên trắng chỉ 1,79:1 nên không bao giờ làm màu chữ trên nền sáng** (chỉ làm viền, nền chip/nhãn, thanh tiến độ, hoặc chữ trên nền tối). Kiểm tự động toàn bộ trang ở 1280/1366/1920 px: không còn cặp chữ/nền dưới 4,5:1 ngoài vùng ảnh.
+- **Nền và chữ:** `bg #f6fbfb`, `surface #ffffff` (thẻ, thanh trên, thanh bên, modal, toast), `surface-2 #f1f1f4`, `surface-3 #e7e7ec`, `line #e4e4e9`; chữ `fg #18181b`, `muted #5b5b66`, `subtle #6b6b76` (≥ 4,6:1). Bóng nhẹ (`shadow-card`, `shadow-pop`, `shadow-lift`) thay cho viền tối; skeleton shimmer xám nhạt.
+- **Chữ trên ảnh = lớp phủ tối + chữ trắng** (chuẩn nền tảng video): banner trang chủ (lớp phủ `#0b1618`), thời lượng và nhãn trên thumbnail, lớp phủ "Xem danh sách" của playlist. Trình phát video giữ nền đen. Nhãn "Phù hợp xx%" trên thẻ: nền `#85CED1`, chữ `#18181b`.
+- **Màu trạng thái giữ hệ riêng, không theo accent:** thành công `#16a34a` (chữ `success-fg #166534`), cảnh báo `#d97706` (`#b45309`), lỗi/nguy hiểm `#dc2626` (`danger-fg #b91c1c`), thông tin `#2563eb` (`#1d4ed8`). Nút "Xóa video", "Xóa khỏi playlist" và thông báo lỗi luôn đỏ.
+- Logo/favicon: ô bo góc gradient `#85CED1 → #1F7A80` (favicon nền `#1F7A80`) với tam giác phát màu trắng; trang đăng nhập/đăng ký: nửa trái gradient aqua nhạt phủ lưới poster, nửa phải nền trắng.
 - Ảnh thu nhỏ khung 16:9; dữ liệu mẫu là poster TMDb (ảnh dọc) nên vẽ 2 lớp: nền là chính ảnh phóng to + làm mờ, trên là ảnh đầy đủ. Không có ảnh → nền gradient + chữ cái đầu.
 - Mọi trạng thái đều có giao diện: đang tải (Skeleton), trống (EmptyState), lỗi (EmptyState + "Thử lại"), thông báo (Toast), thao tác nguy hiểm (ConfirmModal).
 - Chuyển động (Bước 5b): thẻ video khi rê chuột nổi lên, viền màu nhấn, hiện nút phát; chuyển trang hiện dần (`animate-page-in`, key theo đường dẫn); banner trang chủ phóng chậm; trang đăng nhập/đăng ký có lưới ảnh phim mờ cuộn dọc rất chậm (`components/PosterWall.jsx`).
@@ -75,3 +93,4 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 - `AdminHome`: có trạng thái lỗi + nút "Thử lại" (trước đây nuốt lỗi, hiện như "không có báo cáo").
 - Sửa lỗi: chấm chọn phim ở góc phải băng chuyền bị dải bấm "Phim sau" che (thêm `z-20`).
 - Test E2E `frontend/e2e/*.spec.js` (auth, recommend, carousel, history-liked, playlist, violation, ui); ảnh chụp `e2e/shots.spec.js` → `docs/screenshots/`; lệnh ở CLAUDE.md.
+- Băng chuyền dùng `overflow-clip` (không phải `hidden`) để nội dung không bị trượt ngang khi focus/click vào chấm chọn phim.
