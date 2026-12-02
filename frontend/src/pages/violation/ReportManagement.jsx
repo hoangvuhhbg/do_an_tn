@@ -138,13 +138,13 @@ export default function ReportManagement() {
           <table className="w-full text-sm">
             <thead className="border-b border-line bg-surface-2/40">
               <tr>
-                <th className="table-head px-5 py-3 w-12 text-center">TT</th>
-                <th className="table-head px-3 py-3">Video</th>
-                <th className="table-head px-3 py-3 whitespace-nowrap">Người báo cáo</th>
-                <th className="table-head px-3 py-3 whitespace-nowrap">Nội dung vi phạm</th>
-                <th className="table-head px-3 py-3">Thời gian</th>
-                <th className="table-head px-3 py-3">Trạng thái</th>
-                <th className="table-head px-5 py-3 text-right whitespace-nowrap">Thao tác</th>
+                <th className="table-head px-3 py-3 w-10 text-center">TT</th>
+                <th className="table-head px-2 py-3">Video</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap">Người báo cáo</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap">Nội dung vi phạm</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap">Thời gian</th>
+                <th className="table-head px-2 py-3 whitespace-nowrap">Trạng thái</th>
+                <th className="table-head pl-2 pr-4 py-3 text-right whitespace-nowrap">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -154,25 +154,26 @@ export default function ReportManagement() {
                 ))
                 : reports.map((r, i) => (
                   <tr key={r.id} className="border-b border-line/60 last:border-0 hover:bg-surface-2/50 align-middle">
-                    <td className="px-5 py-3 text-center text-subtle">{i + 1}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-3 min-w-[260px]">
-                        <Thumbnail src={r.video.thumbnailUrl} title={r.video.title} className="w-24 shrink-0" rounded="rounded-md" />
+                    <td className="px-3 py-3 text-center text-subtle">{i + 1}</td>
+                    <td className="px-2 py-3">
+                      <div className="flex items-center gap-3 min-w-[200px]">
+                        <Thumbnail src={r.video.thumbnailUrl} title={r.video.title} className="w-20 shrink-0" rounded="rounded-md" />
                         <div className="min-w-0">
-                          <p className="font-semibold line-clamp-2 max-w-[280px]">{r.video.title}</p>
+                          <p className="font-semibold line-clamp-2 max-w-[180px]">{r.video.title}</p>
                           <Badge tone={VIDEO_STATUS[r.video.status]?.tone} className="mt-1">{VIDEO_STATUS[r.video.status]?.label || r.video.status}</Badge>
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3 font-mono text-[13px] text-muted">{r.reporter}</td>
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-3 font-mono text-[13px] text-muted">{r.reporter}</td>
+                    <td className="px-2 py-3">
                       <Badge tone={REASON_TONE[r.reason]}>{r.reasonLabel}</Badge>
-                      {r.description && <p className="text-xs text-muted mt-1.5 line-clamp-2 max-w-[200px]">{r.description}</p>}
+                      {r.description && <p className="text-xs text-muted mt-1.5 line-clamp-2 max-w-[150px]">{r.description}</p>}
                     </td>
-                    <td className="px-3 py-3 text-muted whitespace-nowrap" title={formatDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</td>
-                    <td className="px-3 py-3"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
-                    <td className="px-5 py-3">
-                      <div className="flex justify-end gap-2">
+                    <td className="px-2 py-3 text-muted whitespace-nowrap" title={formatDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</td>
+                    <td className="px-2 py-3"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
+                    <td className="pl-2 pr-4 py-3">
+                      {/* Lưới 2 cột: hàng 1 = Chi tiết, Xem video; hàng 2 = Xóa video, Không vi phạm → luôn hiện đủ, không tràn bảng */}
+                      <div className="grid grid-cols-2 gap-2 w-[248px] ml-auto">
                         <Button size="sm" variant="secondary" icon={IconInfo} onClick={() => setDetail(r)}>Chi tiết</Button>
                         <Button size="sm" variant="info" icon={IconPlay} onClick={() => openVideo(r)}>Xem video</Button>
                         {actions(r)}
