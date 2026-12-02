@@ -75,7 +75,7 @@
       Thuật toán gợi ý không dùng thông tin kênh nên không bị ảnh hưởng.
     - **Ảnh thu nhỏ ngang** *(Bước 5b)*: script `07_fetch_backdrops.py` lấy `backdrop_path` trên TMDb (`GET /movie/{tmdb_id}`, có cache `data/interim/tmdb_backdrop_cache.jsonl`, nghỉ 0,05 s giữa các lần gọi, tự đợi khi gặp 429); `thumbnail_url` = backdrop w780, phim không có backdrop giữ poster w342.
     - **Tài khoản mẫu:** `user1…user943` (từ u.user) và 5 kênh `kenh1…kenh5` làm uploader (chia đều, xem ý "Chia video cho kênh" ở trên), role USER, cùng mật khẩu `DEMO_PASSWORD` trong `.env` (băm BCrypt cost 10 như user-service).
-    - **Nhận diện dữ liệu mẫu khi xóa:** username `^user[0-9]+$` hoặc `^kenh[1-5]$`, video do kênh mẫu đăng. Lưu ý: tài khoản thật đăng ký tên dạng `user123` sẽ bị coi là mẫu.
+    - **Nhận diện dữ liệu mẫu khi xóa:** username `^user[0-9]+$` hoặc `^kenh[1-5]$`, video do kênh mẫu đăng. Lưu ý: tài khoản thật đăng ký tên dạng `user123` sẽ bị coi là mẫu. Tài khoản `demo` (ảnh chụp báo cáo, xem CLAUDE.md) không khớp hai mẫu này nên script 06 không động tới.
 
 11. ✅ **Thuật toán `recommend_for_user`:** trọng số mỗi video = `min(tổng giây đã xem / durationSeconds, 1) + α` nếu đã thích, **α = 0.5**; video chỉ thích mà chưa xem có trọng số α. Vector sở thích = trung bình có trọng số các embedding, chuẩn hóa độ dài 1. Loại mọi video đã xem hoặc đã thích. Chưa có tương tác → trả rỗng (backend lấy video phổ biến).
 12. ✅ **Video phổ biến:** điểm = lượt xem + lượt thích trong 30 ngày, bằng điểm thì video mới hơn đứng trước; "Video liên quan" khi fallback loại chính video đang xem. API trả `{ source: "personal" | "related" | "popular", videos: [...] }`, mỗi video gồm id, title, thumbnailUrl, channelName, viewCount (tổng WatchHistory), durationSeconds, createdAt.

@@ -67,3 +67,11 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 ## 6. Thay đổi backend đi kèm (module của tôi)
 - `videoservice/application.yaml`: `server.error.include-message: always` để frontend hiện câu lỗi tiếng Việt từ `ResponseStatusException` (frontend lọc bỏ câu lỗi kỹ thuật).
 - `RecommendationService.forUser`: luôn lấy 50 id từ FastAPI rồi cắt theo `limit`. Trước đó cache `rec:user:{id}` lưu theo `limit` của lần gọi đầu (gọi `limit=3` rồi `limit=24` vẫn chỉ ra 3 video).
+
+## 7. Hoàn thiện giao diện, test E2E, ảnh chụp (Bước 5d)
+
+- `hooks/usePageTitle.js`: tiêu đề tab "<trang> · VideoHub" ở mọi trang (WatchVideo dùng tên video, PlaylistDetail dùng tên playlist, 404 riêng). Favicon: `public/favicon.svg`.
+- `components/ScrollRow.jsx`: hàng cuộn ngang dùng chung (`VideoRow`, `GenreChips`): mờ dần ở mép còn nội dung ẩn (CSS mask), nút mũi tên trái/phải luôn hiện khi còn chỗ cuộn, đo lại khi đổi kích thước.
+- `AdminHome`: có trạng thái lỗi + nút "Thử lại" (trước đây nuốt lỗi, hiện như "không có báo cáo").
+- Sửa lỗi: chấm chọn phim ở góc phải băng chuyền bị dải bấm "Phim sau" che (thêm `z-20`).
+- Test E2E `frontend/e2e/*.spec.js` (auth, recommend, carousel, history-liked, playlist, violation, ui); ảnh chụp `e2e/shots.spec.js` → `docs/screenshots/`; lệnh ở CLAUDE.md.
