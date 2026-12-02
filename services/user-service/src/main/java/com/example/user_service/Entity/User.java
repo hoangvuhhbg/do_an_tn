@@ -25,4 +25,8 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role = Role.USER;
+
+    /** Tên hiển thị (Member.displayName trong thiết kế), ví dụ tên kênh "Phim Kinh Điển". Không bắt buộc. */
+    @Column(name = "display_name")
+    private String displayName;
 }

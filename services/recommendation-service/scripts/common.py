@@ -18,6 +18,7 @@ PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 MOVIES_CSV = INTERIM_DIR / "movies.csv"
 TMDB_CACHE = INTERIM_DIR / "tmdb_cache.jsonl"
 TMDB_SEARCH_CACHE = INTERIM_DIR / "tmdb_search_cache.jsonl"  # kết quả search thô, theo (query, year)
+TMDB_BACKDROP_CACHE = INTERIM_DIR / "tmdb_backdrop_cache.jsonl"  # ảnh ngang (backdrop_path) theo tmdb_id, script 07
 TMDB_NOT_FOUND_CSV = INTERIM_DIR / "tmdb_not_found.csv"
 TMDB_LOW_CONF_CSV = INTERIM_DIR / "tmdb_low_confidence.csv"
 MANUAL_OVERRIDES_CSV = INTERIM_DIR / "manual_overrides.csv"
@@ -28,6 +29,22 @@ EMBEDDINGS_NPY = PROCESSED_DIR / "embeddings.npy"
 EMBEDDINGS_META = PROCESSED_DIR / "embeddings_meta.json"
 
 MODEL_NAME = "all-MiniLM-L6-v2"
+
+POSTER_BASE = "https://image.tmdb.org/t/p/w342"    # poster dọc
+BACKDROP_BASE = "https://image.tmdb.org/t/p/w780"  # ảnh ngang 16:9
+
+
+def load_backdrops() -> dict[int, str | None]:
+    """tmdb_id -> backdrop_path (None = phim không có ảnh ngang) từ cache của script 07."""
+    out = {}
+    if TMDB_BACKDROP_CACHE.exists():
+        for line in TMDB_BACKDROP_CACHE.open(encoding="utf-8"):
+            try:
+                item = json.loads(line)
+                out[int(item["tmdb_id"])] = item.get("backdrop_path")
+            except (json.JSONDecodeError, KeyError, ValueError):
+                continue
+    return out
 
 
 def load_tmdb_token() -> str:

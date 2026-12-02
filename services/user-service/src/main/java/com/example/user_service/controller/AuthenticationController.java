@@ -59,6 +59,9 @@ public class AuthenticationController {
         final User newUser = new User();
         newUser.setUsername(user.getUsername());
         newUser.setPassword(passwordEncoder.encode(user.getPassword()));
+        // Tên hiển thị không bắt buộc; body cũ không có trường này vẫn đăng ký được
+        String displayName = user.getDisplayName() == null ? null : user.getDisplayName().trim();
+        newUser.setDisplayName(displayName == null || displayName.isEmpty() ? null : displayName);
         // Đăng ký công khai luôn là USER; ADMIN chỉ tạo bằng AdminSeeder
         newUser.setRole(Role.USER);
         userRepository.save(newUser);

@@ -34,13 +34,14 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
                                 @Param("limit") int limit);
 
     /**
-     * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh, tổng lượt xem, duration_seconds, created_at.
+     * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh (display_name, không có thì username),
+     * tổng lượt xem, duration_seconds, created_at, genre.
      * Không giữ thứ tự của :ids (service tự sắp lại).
      */
     @Query(value = """
-            SELECT v.id, v.title, v.thumbnail_url, u.username,
+            SELECT v.id, v.title, v.thumbnail_url, coalesce(nullif(u.display_name, ''), u.username),
                    (SELECT count(*) FROM watch_history w WHERE w.video_id = v.id) AS view_count,
-                   v.duration_seconds, v.created_at
+                   v.duration_seconds, v.created_at, v.genre
             FROM video v LEFT JOIN users u ON u.id = v.uploader_id
             WHERE v.id IN (:ids) AND v.status = 'COMPLETED'
             """, nativeQuery = true)

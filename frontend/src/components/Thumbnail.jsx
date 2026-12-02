@@ -7,11 +7,14 @@ const GRADIENTS = [
 ];
 
 /**
- * Ảnh thu nhỏ khung 16:9. Dữ liệu mẫu dùng poster TMDb (ảnh dọc) nên vẽ 2 lớp:
- * nền = chính ảnh đó phóng to + làm mờ, trên = ảnh đầy đủ (object-contain). Không có ảnh → nền gradient + chữ cái đầu.
+ * Ảnh thu nhỏ khung 16:9.
+ *  - Ảnh ngang (backdrop TMDb, ảnh chụp video): tràn khung (object-cover).
+ *  - Ảnh dọc (poster): 2 lớp — nền là chính ảnh phóng to + làm mờ, trên là ảnh đầy đủ (object-contain).
+ *  - Không có ảnh: nền gradient + chữ cái đầu tiêu đề.
  */
 export default function Thumbnail({ src, title = '', duration, className = '', rounded = 'rounded-xl' }) {
   const [failed, setFailed] = useState(false);
+  const [portrait, setPortrait] = useState(false);
   const hasImg = src && !failed;
   let h = 0;
   for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -19,10 +22,14 @@ export default function Thumbnail({ src, title = '', duration, className = '', r
     <div className={`relative aspect-video overflow-hidden bg-surface-2 ${rounded} ${className}`}>
       {hasImg ? (
         <>
-          <img src={src} alt="" aria-hidden="true" loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-60" />
+          {portrait && (
+            <img src={src} alt="" aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-60" />
+          )}
           <img src={src} alt={title} loading="lazy" onError={() => setFailed(true)}
-            className="relative w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.04]" />
+            onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)}
+            className={`relative w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.05]
+              ${portrait ? 'object-contain' : 'object-cover'}`} />
         </>
       ) : (
         <div className={`absolute inset-0 grid place-items-center bg-gradient-to-br ${GRADIENTS[h % GRADIENTS.length]}`}>

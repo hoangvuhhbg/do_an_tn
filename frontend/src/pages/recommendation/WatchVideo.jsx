@@ -18,6 +18,7 @@ import {
   IconArrowLeft, IconBookmark, IconFlag, IconMessage, IconShare, IconThumbUp, IconVideo,
 } from '../../components/icons.jsx';
 import { formatCompact, formatDate, timeAgo } from '../../utils/format';
+import { genreLabel, splitGenres } from '../../utils/genres';
 
 const PROGRESS_INTERVAL_MS = 15000;
 
@@ -156,8 +157,8 @@ export default function WatchVideo() {
   }
 
   const video = data?.video;
-  const channel = video?.uploader?.username || 'Kênh ẩn danh';
-  const genres = video?.genre ? video.genre.split(',').map((g) => g.trim()).filter(Boolean) : [];
+  const channel = video?.uploader?.displayName || video?.uploader?.username || 'Kênh ẩn danh';
+  const genres = splitGenres(video?.genre);
   const playable = video?.status === 'COMPLETED';
 
   return (
@@ -217,7 +218,7 @@ export default function WatchVideo() {
               <div className="mt-5 rounded-xl bg-surface border border-line p-4">
                 <div className="flex items-center gap-2 flex-wrap text-sm font-semibold">
                   <span title={formatDate(video.createdAt)}>Đăng {timeAgo(video.createdAt)}</span>
-                  {genres.map((g) => <Badge key={g}>{g}</Badge>)}
+                  {genres.map((g) => <Badge key={g}>{genreLabel(g)}</Badge>)}
                 </div>
                 {video.description ? (
                   <>

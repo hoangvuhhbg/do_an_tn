@@ -4,9 +4,13 @@ Tạo:
   - 1 Video cho mỗi phim trong movies_clean.csv (gộp phim trùng tmdb_id), kèm embedding vector(384).
     Mọi video mẫu dùng chung file HLS của một video thật đã transcode (SHARED_VIDEO_ID, biến SAMPLE_SHARED_VIDEO_ID
     trong .env), và có durationSeconds = thời lượng thật của video đó (đọc từ DB, do worker ghi bằng ffprobe).
-  - 5 tài khoản kênh (kenh1..kenh5) làm người đăng, chia đều video.
+  - 5 tài khoản kênh (kenh1..kenh5, có display_name như "Phim Kinh Điển") làm người đăng; video chia cho kênh
+    theo thể loại (channel_for), 7 phim trong bảng kịch bản goi-y.md ghi cứng đúng kênh.
+  - Thumbnail: ảnh ngang w780 nếu script 07 đã lấy backdrop (cache), không có thì poster dọc w342.
   - 943 người dùng user1..user943 (từ u.user), cùng mật khẩu DEMO_PASSWORD (băm BCrypt như user-service).
   - WatchHistory từ u.data (mỗi đánh giá = 1 lượt xem), Like cho đánh giá >= 4 sao.
+    Thời gian lượt xem được co giãn vào WATCH_SPAN_DAYS ngày gần nhất (giữ thứ tự, tỉ lệ khoảng cách).
+  - created_at của video: ngẫu nhiên (seed cố định) trong [now - CREATED_WINDOW_DAYS ngày, lượt xem đầu tiên - 1 giờ].
 
 Chạy lại nhiều lần được: đầu script xóa dữ liệu mẫu cũ (user ^user[0-9]+$, kênh ^kenh[1-5]$, video do kênh mẫu đăng).
 Không đụng tài khoản admin, tài khoản thật khác và video thật.
@@ -28,7 +32,8 @@ import pandas as pd
 import psycopg
 from dotenv import load_dotenv
 
-from common import EMBEDDINGS_META, EMBEDDINGS_NPY, MOVIES_CLEAN_CSV, PROCESSED_DIR, RAW_DIR, REPO_ROOT
+from common import (BACKDROP_BASE, EMBEDDINGS_META, EMBEDDINGS_NPY, MOVIES_CLEAN_CSV, POSTER_BASE, PROCESSED_DIR,
+                    RAW_DIR, REPO_ROOT, load_backdrops)
 
 # ---------------------------------------------------------------------------
 # Hằng số
@@ -40,8 +45,17 @@ SHARED_OBJECT_KEY = f"{SHARED_VIDEO_ID}/playlist.m3u8"  # key HLS trong bucket h
 HLS_BUCKET = "hls-videos"
 MINIO_ENDPOINT = "http://127.0.0.1:9000"
 
-POSTER_BASE = "https://image.tmdb.org/t/p/w342"
 NUM_CHANNELS = 5
+# Tên hiển thị của 5 kênh mẫu (3 tên đầu theo bảng kịch bản trong goi-y.md)
+CHANNEL_NAMES = ["Phim Kinh Điển", "Kênh Điện Ảnh", "Phim Hành Động", "Hoạt Hình Vui", "Tình Cảm & Gia Đình"]
+# Phim trong bảng kịch bản goi-y.md: ghi cứng kênh (ưu tiên trước quy tắc thể loại). Giá trị = chỉ số trong CHANNEL_NAMES.
+SCRIPTED_CHANNEL = {
+    "Star Wars": 0, "The Empire Strikes Back": 0, "Return of the Jedi": 0,           # Phim Kinh Điển
+    "Alien": 1, "Blade Runner": 1, "Star Trek: First Contact": 1,                    # Kênh Điện Ảnh
+    "Independence Day": 2,                                                           # Phim Hành Động
+}
+WATCH_SPAN_DAYS = 150        # lịch sử xem mẫu trải trong 150 ngày gần nhất
+CREATED_WINDOW_DAYS = 180    # video mẫu "đăng" trong 180 ngày gần nhất
 WATCH_NOISE = 0.05           # tỉ lệ xem = 0.2 * sao ± 5%
 COMPLETED_RATIO = 0.9
 LIKE_MIN_RATING = 4
@@ -125,6 +139,8 @@ def fix_schema(cur):
         cur.execute("SELECT to_regclass(%s)", (t,))
         if cur.fetchone()[0] is None:
             raise SystemExit(f"Chưa có bảng {t}: hãy chạy videoservice một lần để Hibernate tạo bảng.")
+    # 0. Cột display_name (Member.displayName) — user-service bản mới tự tạo, thêm ở đây phòng khi chưa chạy
+    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name varchar(255)")
     # 1. Bỏ ràng buộc UNIQUE cũ trên video.object_key (nhiều video mẫu dùng chung file)
     cur.execute("""
         SELECT c.conname FROM pg_constraint c
@@ -186,8 +202,9 @@ def delete_old_sample(cur):
 
 def insert_users(cur, pw_hash):
     users = pd.read_csv(RAW_DIR / "u.user", sep="|", names=["ml_id", "age", "gender", "occupation", "zip"])
-    names = [f"kenh{i}" for i in range(1, NUM_CHANNELS + 1)] + [f"user{int(i)}" for i in users["ml_id"]]
-    copy_rows(cur, "COPY users (username, password, role) FROM STDIN", ((n, pw_hash, "USER") for n in names))
+    rows = [(f"kenh{i}", pw_hash, "USER", CHANNEL_NAMES[i - 1]) for i in range(1, NUM_CHANNELS + 1)]
+    rows += [(f"user{int(i)}", pw_hash, "USER", None) for i in users["ml_id"]]
+    copy_rows(cur, "COPY users (username, password, role, display_name) FROM STDIN", rows)
     cur.execute("SELECT username, id FROM users WHERE username ~ %s OR username ~ %s", (SAMPLE_USER_RE, SAMPLE_CHANNEL_RE))
     ids = dict(cur.fetchall())
     channel_ids = [ids[f"kenh{i}"] for i in range(1, NUM_CHANNELS + 1)]
@@ -195,31 +212,86 @@ def insert_users(cur, pw_hash):
     return channel_ids, user_ids
 
 
-def insert_videos(cur, canon, emb, channel_ids, duration):
-    now = datetime.now().replace(microsecond=0)
+def channel_for(title: str, genres, year) -> int:
+    """Chỉ số kênh (trong CHANNEL_NAMES) cho một phim. Thứ tự quy tắc:
+      0. phim trong bảng kịch bản goi-y.md -> kênh ghi cứng (SCRIPTED_CHANNEL);
+      1. Hoạt hình / Thiếu nhi                          -> Hoạt Hình Vui;
+      2. Tình cảm mà không có Hành động / Sci-Fi        -> Tình Cảm & Gia Đình;
+      3. Hành động / Giật gân / Hình sự / Chiến tranh   -> Phim Hành Động;
+      4. phát hành trước 1980, hoặc Sci-Fi trước 1985  -> Phim Kinh Điển;
+      5. còn lại                                        -> Kênh Điện Ảnh."""
+    if title in SCRIPTED_CHANNEL:
+        return SCRIPTED_CHANNEL[title]
+    g = {x.strip() for x in genres.split(",")} if isinstance(genres, str) else set()
+    y = int(year) if pd.notna(year) else None
+    if g & {"Animation", "Children's"}:
+        return 3
+    if "Romance" in g and not g & {"Action", "Sci-Fi"}:
+        return 4
+    if g & {"Action", "Thriller", "Crime", "War"}:
+        return 2
+    if y is not None and (y < 1980 or ("Sci-Fi" in g and y < 1985)):
+        return 0
+    return 1
+
+
+def insert_videos(cur, canon, emb, channel_ids, duration, created_at):
+    backdrops = load_backdrops()
+    n_backdrop = 0
 
     def rows():
+        nonlocal n_backdrop
         for k, m in canon.iterrows():
+            backdrop = backdrops.get(int(m["tmdb_id"]))
             poster = m["poster_path"]
-            thumb = POSTER_BASE + poster if isinstance(poster, str) and poster else None
-            rd = pd.to_datetime(m["tmdb_release_date"], errors="coerce")
-            created = rd.to_pydatetime() if pd.notna(rd) else now
+            if backdrop:
+                thumb = BACKDROP_BASE + backdrop
+                n_backdrop += 1
+            else:
+                thumb = POSTER_BASE + poster if isinstance(poster, str) and poster else None
+            created = created_at[m["video_id"]]
             desc = m["description"] if isinstance(m["description"], str) else None
-            yield (m["video_id"], SHARED_OBJECT_KEY, m["title"], "COMPLETED", channel_ids[k % len(channel_ids)],
+            channel = channel_ids[channel_for(m["title"], m["genres"], m["year"])]
+            yield (m["video_id"], SHARED_OBJECT_KEY, m["title"], "COMPLETED", channel,
                    desc, m["genres"], duration, thumb, created, created, vec_literal(emb[int(m["row"])]))
 
     copy_rows(cur, "COPY video (id, object_key, title, status, uploader_id, description, genre, duration_seconds, "
                    "thumbnail_url, created_at, updated_at, embedding) FROM STDIN", rows())
+    print(f"Thumbnail: {n_backdrop} ảnh ngang (backdrop), {len(canon) - n_backdrop} poster/không ảnh"
+          + ("" if backdrops else " — chưa có cache backdrop, chạy 07_fetch_backdrops.py"))
 
 
-def insert_interactions(cur, ratings, user_ids, video_duration):
+def watch_times(ratings, now: datetime) -> list[datetime]:
+    """Co giãn thời gian đánh giá (~7 tháng) vào WATCH_SPAN_DAYS ngày gần nhất: lượt mới nhất = now,
+    giữ thứ tự và tỉ lệ khoảng cách giữa các lượt."""
+    ts = ratings["ts"].to_numpy(dtype=np.float64)
+    t_min, t_max = ts.min(), ts.max()
+    span = WATCH_SPAN_DAYS * 86400
+    secs_before_now = (t_max - ts) / (t_max - t_min) * span
+    return [now - timedelta(seconds=float(s)) for s in secs_before_now]
+
+
+def created_times(canon, ratings, watched, now: datetime) -> dict[str, datetime]:
+    """created_at ngẫu nhiên (seed cố định) trong [now - CREATED_WINDOW_DAYS, lượt xem đầu tiên - 1 giờ]."""
+    first = {}
+    for vid, w in zip(ratings["video_id"], watched):
+        if vid not in first or w < first[vid]:
+            first[vid] = w
+    rng = np.random.default_rng(SEED + 1)
+    lo = now - timedelta(days=CREATED_WINDOW_DAYS)
+    out = {}
+    for vid in canon["video_id"]:
+        hi = first[vid] - timedelta(hours=1) if vid in first else now
+        span = max((hi - lo).total_seconds(), 0)
+        out[vid] = (lo + timedelta(seconds=float(rng.uniform(0, span)))).replace(microsecond=0)
+    return out
+
+
+def insert_interactions(cur, ratings, user_ids, video_duration, watched):
     rng = np.random.default_rng(SEED)
     ratio = np.clip(0.2 * ratings["rating"].to_numpy() + rng.uniform(-WATCH_NOISE, WATCH_NOISE, len(ratings)), 0.05, 1.0)
     duration = np.rint(video_duration * ratio).astype(int)
     completed = ratio >= COMPLETED_RATIO
-    # Dời thời gian: lượt mới nhất = bây giờ, giữ nguyên khoảng cách giữa các lượt
-    offset = datetime.now().replace(microsecond=0).timestamp() - int(ratings["ts"].max())
-    watched = [datetime.fromtimestamp(int(t) + offset) for t in ratings["ts"]]
     uids = [user_ids[int(u)] for u in ratings["user"]]
     vids = ratings["video_id"].tolist()
     ratings_arr = ratings["rating"].to_numpy()
@@ -296,8 +368,11 @@ def main():
             print("Xóa dữ liệu mẫu cũ...")
             delete_old_sample(cur)
             channel_ids, user_ids = insert_users(cur, pw_hash)
-            insert_videos(cur, canon, emb, channel_ids, duration)
-            n_completed, first, last = insert_interactions(cur, ratings, user_ids, duration)
+            now = datetime.now().replace(microsecond=0)
+            watched = watch_times(ratings, now)
+            created_at = created_times(canon, ratings, watched, now)
+            insert_videos(cur, canon, emb, channel_ids, duration, created_at)
+            n_completed, first, last = insert_interactions(cur, ratings, user_ids, duration, watched)
             print(f"Lượt xem: completed {n_completed}, thời gian từ {first} đến {last}")
         conn.commit()
         with conn.cursor() as cur:

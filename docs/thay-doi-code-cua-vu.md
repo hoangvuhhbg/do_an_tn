@@ -47,3 +47,14 @@ recommendation (quyết định D6). Trình phát của module xem video gọi A
 |---|---|---|
 | videoservice `service/VideoService.findByVideoId` | video `BLOCKED` → ném 404 (trước đây vẫn trả thông tin video, không có URL) | `GET /watch?v=` của video bị khóa trả 404 cho mọi người. Admin xem video để đối chiếu qua `GET /api/v1/admin/violations/{id}/video`. |
 | videoservice `security/SecurityConfig` | thêm `POST /api/v1/videos/*/violations` vào danh sách cần đăng nhập | Các API cũ giữ nguyên. |
+
+## 02/12/2026 (Bước 5b) — Tên hiển thị người dùng (user-service)
+
+**Lý do:** thẻ video cần hiện tên kênh ("Phim Kinh Điển") thay cho username `kenh1`. Lớp `Member` trong thiết kế đã có
+`displayName` nhưng code chưa có cột này.
+
+| File | Trước | Sau | Ảnh hưởng |
+|---|---|---|---|
+| user-service `Entity/User.java` | id, username, password, role | thêm `displayName` (cột `display_name`, nullable) | Hibernate tự thêm cột (`ddl-auto: update`). Tài khoản cũ có `display_name = NULL`. |
+| user-service `AuthenticationController.signup` | lưu username, password, role | lưu thêm `displayName` nếu body có (bỏ khoảng trắng, rỗng → NULL) | Body cũ `{username, password}` vẫn đăng ký được. API đăng nhập và JWT không đổi. |
+| videoservice `entity/User.java` (chỉ đọc) | id, username, role | thêm `displayName` | `GET /watch` trả thêm `video.uploader.displayName`. |

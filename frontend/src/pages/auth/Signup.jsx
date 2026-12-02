@@ -13,7 +13,7 @@ export default function Signup() {
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ username: '', password: '', confirm: '' });
+  const [form, setForm] = useState({ username: '', displayName: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,6 +25,7 @@ export default function Signup() {
   function validate() {
     const e = {};
     if (!/^[A-Za-z0-9_.]{3,30}$/.test(form.username.trim())) e.username = 'Từ 3–30 ký tự: chữ không dấu, số, dấu _ hoặc .';
+    if (form.displayName.trim().length > 50) e.displayName = 'Tên hiển thị tối đa 50 ký tự.';
     if (form.password.length < 6) e.password = 'Mật khẩu tối thiểu 6 ký tự.';
     if (form.confirm !== form.password) e.confirm = 'Mật khẩu nhập lại không khớp.';
     setErrors(e);
@@ -37,7 +38,7 @@ export default function Signup() {
     if (!validate()) return;
     setLoading(true);
     try {
-      await signup(form.username.trim(), form.password);
+      await signup(form.username.trim(), form.password, form.displayName.trim());
       toast.success('Đăng ký thành công! Mời bạn đăng nhập.');
       navigate('/login', { state: { username: form.username.trim() } });
     } catch (err) {
@@ -59,6 +60,8 @@ export default function Signup() {
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
         <Input label="Tên đăng nhập" autoFocus autoComplete="username" value={form.username} onChange={set('username')}
           error={errors.username} placeholder="vd. nguyenvana" />
+        <Input label="Tên hiển thị (không bắt buộc)" autoComplete="name" value={form.displayName} onChange={set('displayName')}
+          error={errors.displayName} placeholder="vd. Nguyễn Văn A" hint="Hiện trên kênh và bình luận của bạn" />
         <Input label="Mật khẩu" type="password" autoComplete="new-password" value={form.password} onChange={set('password')}
           error={errors.password} placeholder="Tối thiểu 6 ký tự" />
         <Input label="Nhập lại mật khẩu" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')}

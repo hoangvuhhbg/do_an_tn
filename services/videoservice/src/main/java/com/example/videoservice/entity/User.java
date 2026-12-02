@@ -24,4 +24,8 @@ public class User {
 
     @Column(nullable = false, length = 20)
     private String role;
+
+    /** Tên hiển thị (tên kênh); null thì giao diện dùng username. */
+    @Column(name = "display_name")
+    private String displayName;
 }
