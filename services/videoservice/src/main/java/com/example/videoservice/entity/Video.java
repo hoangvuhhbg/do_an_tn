@@ -1,7 +1,12 @@
 package com.example.videoservice.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -31,4 +36,33 @@ public class Video {
     @ManyToOne
     @JoinColumn(name = "uploader_id")
     private User uploader;
+
+    // ---- Các cột theo lớp thực thể Video (Chương 3). Đều nullable để không ảnh hưởng luồng upload/transcode. ----
+
+    /** Mô tả. Với dữ liệu MovieLens là overview của TMDb (dài hơn 255 ký tự nên dùng text). */
+    @Column(columnDefinition = "text")
+    private String description;
+
+    /** Thể loại, nhiều thể loại cách nhau bởi dấu phẩy, ví dụ "Action, Adventure". */
+    private String genre;
+
+    private Integer durationSeconds;
+
+    private String thumbnailUrl;
+
+    @CreationTimestamp
+    @Column(updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
+
+    /**
+     * Vector 384 chiều (all-MiniLM-L6-v2) dùng cho gợi ý, kiểu pgvector vector(384).
+     * Do script Python / Recommendation Service (FastAPI) ghi và đọc; Java không ghi (insertable/updatable = false)
+     * và không trả ra JSON.
+     */
+    @JsonIgnore
+    @Column(columnDefinition = "vector(384)", insertable = false, updatable = false)
+    private String embedding;
 }
