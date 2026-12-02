@@ -5,6 +5,13 @@
 @layer base {
   html { color-scheme: dark; }
   body { @apply bg-bg text-fg font-sans; }
+  /* Viền focus chỉ hiện khi dùng bàn phím (focus-visible), không hiện khi bấm chuột */
+  a, button, summary, [role="button"], [tabindex] { -webkit-tap-highlight-color: transparent; }
+  a:focus:not(:focus-visible), button:focus:not(:focus-visible), summary:focus:not(:focus-visible),
+  [role="button"]:focus:not(:focus-visible), [tabindex]:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #e5304a; outline-offset: 2px;
+  }
   ::selection { @apply bg-accent/40; }
   * { scrollbar-width: thin; scrollbar-color: #3a3a45 transparent; }
 }
