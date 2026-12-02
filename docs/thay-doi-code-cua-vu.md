@@ -19,3 +19,24 @@
 
 **Cùng đợt (không sửa logic của Vũ, chỉ thêm cột nullable vào `Video`):** `description`, `genre`, `durationSeconds`,
 `thumbnailUrl`, `createdAt`, `updatedAt`, `embedding vector(384)` (Java không ghi, không trả JSON). Luồng upload/transcode giữ nguyên.
+
+## 02/12/2026 (Bước 3) — Thời lượng video thật và tạo embedding khi transcode xong
+
+**Lý do:** module gợi ý cần `durationSeconds` thật để tính tỉ lệ xem (`watch_duration / duration`) và xác định
+`completed` (≥ 90%). Code cũ không ghi thời lượng. Video mới cần embedding thì mới được gợi ý (quyết định D2).
+
+| File | Trước | Sau | Ảnh hưởng |
+|---|---|---|---|
+| Worker `dto/TranscodeResultDTO.java` | `status`, `objectKey` | thêm `Integer durationSeconds` (+ constructor 2 tham số cũ giữ nguyên) | Các lời gọi cũ `new TranscodeResultDTO(status, key)` không phải sửa. |
+| Worker `service/TranscodingWorkerService.java` | tải file raw → FFmpeg | thêm bước `probeDurationSeconds()` chạy `ffprobe` trên file raw, gửi kèm trong PATCH COMPLETED | ffprobe lỗi chỉ log warn, gửi `null`, transcode vẫn chạy bình thường. ffprobe đi kèm gói ffmpeg. |
+| videoservice `dto/TranscodeResultDTO.java` | `status`, `objectKey` | thêm `Integer durationSeconds` | JSON cũ không có trường này vẫn nhận được (null). |
+| videoservice `service/VideoService.updateTranscodeResult` | ghi status, objectKey | COMPLETED: ghi thêm `durationSeconds` (nếu khác null) và phát sự kiện `VideoCompletedEvent` | Module gợi ý nghe sự kiện, **sau khi commit** gọi FastAPI tạo embedding ở luồng riêng; FastAPI lỗi/tắt thì chỉ ghi log, không ảnh hưởng transcode. |
+
+**Cùng đợt (không phải logic của Vũ):** `security/SecurityConfig` — `/api/v1/recommendations/**` bỏ bắt buộc đăng nhập
+(khách nhận video phổ biến); thêm `POST /api/v1/videos/*/like` và `/progress` cần đăng nhập. Các API cũ giữ nguyên.
+
+**API ghi tiến độ xem:** module xem video chưa có, nên làm `POST /api/v1/videos/{id}/progress` trong package
+recommendation (quyết định D6). Trình phát của module xem video gọi API này, không làm thêm API thứ hai.
+
+**Dữ liệu:** video test `0c_i7mZcyKY` chuyển `BLOCKED`; file phát chung của video mẫu là `VM3b0HLgF10`
+(Big Buck Bunny, 120 giây, tài khoản `chieu`).

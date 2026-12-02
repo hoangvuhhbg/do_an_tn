@@ -43,11 +43,16 @@
 1. ✅ **Nội dung sinh embedding:** title + genre + description. Với dữ liệu MovieLens, `description` lấy từ phần tóm tắt nội dung (overview) của TMDb, nên khớp với cả báo cáo lẫn CLAUDE.md.
 2. ✅ **Sinh embedding cho video:**
    - Dữ liệu mẫu (MovieLens + TMDb): một script Python chạy một lần.
-   - Video mới: khi transcode xong (COMPLETED), backend gọi `POST` sang FastAPI `create_embedding(video_id)`.
+   - Video mới: khi transcode xong (COMPLETED), backend gọi `POST /embeddings/{video_id}` sang FastAPI `create_embedding(video_id)`.
+     Gọi **sau khi transaction cập nhật video đã commit** và ở luồng riêng (`@TransactionalEventListener` + `@Async`), lỗi chỉ ghi log.
 3. ✅ **Fallback** (đã chốt trước): RecommendationClient trả về danh sách rỗng khi lỗi hoặc user chưa có lịch sử → RestController lấy video phổ biến.
 4. ✅ **Video phổ biến:** không có cột lượt xem. Xếp hạng theo (số lượt xem từ WatchHistory + số lượt thích) trong 30 ngày gần nhất.
 5. ✅ **Like:** unique (user_id, video_id). Bấm lần nữa thì bỏ thích (toggle). Mỗi lần thích/bỏ thích thì xóa cache gợi ý của user.
 6. ✅ **Ghi lịch sử xem:** dùng chung một API ghi tiến độ xem với module Xem video (của bạn cùng nhóm), không làm hai chỗ. Module gợi ý chỉ đọc WatchHistory. Không có cột lượt xem: `updateView()` của module xem video được hiểu là ghi một bản ghi WatchHistory, lượt xem = đếm WatchHistory.
+   - API: `POST /api/v1/videos/{id}/progress` body `{ "watchedSeconds": số giây thật lấy từ trình phát }` (cần JWT). Module xem video chưa có API ghi tiến độ nên làm ở package recommendation; module xem video dùng lại API này.
+   - `watch_duration_seconds = min(watchedSeconds, durationSeconds)`, `completed` khi ≥ 90% thời lượng.
+   - **Gộp trong 30 phút:** trình phát gửi tiến độ nhiều lần trong một lượt xem; nếu lượt xem gần nhất của (user, video) trong vòng 30 phút thì cập nhật bản ghi đó (lấy số giây lớn hơn, cập nhật `watchedAt`), ngược lại tạo bản ghi mới. Tránh một lượt xem bị đếm thành nhiều lượt.
+   - Thích/bỏ thích: `POST /api/v1/videos/{id}/like` (toggle, trả `{liked, likeCount}`), `GET` cùng đường dẫn trả trạng thái (khách: `liked=false`).
 7. ✅ **RedisCache:** lưu danh sách gợi ý theo userId, hết hạn sau 10 phút, xóa khi có lượt xem hoặc lượt thích mới.
 8. ✅ Lọc video BLOCKED trong `find_similar` (chỉ lấy video COMPLETED).
 9. ✅ Chỉ có Like, không có Dislike (UC tổng quan có nhắc dislike nhưng bảng Like không phân biệt). Dislike ghi vào hướng phát triển.
@@ -56,10 +61,15 @@
     - **Gộp phim trùng:** MovieLens có 19 cặp phim cùng `tmdb_id` (cùng một phim bị liệt kê hai lần) → giữ dòng `movie_id` nhỏ nhất, còn 1632 video. Đánh giá của một user cho cả hai bản gộp thành một lượt (điểm cao nhất).
     - **Video.id** 11 ký tự base64-url như `generateKey()`, nhưng tất định: `base64url(sha256("movielens:" + tmdb_id)[:8])`. Ánh xạ `movie_id ↔ video_id` ở `data/processed/video_id_map.csv`.
     - **Video phát chung:** MovieLens không có file video → mọi video mẫu có `objectKey = 0c_i7mZcyKY/playlist.m3u8` (file HLS của một video thật). Kéo theo: `object_key` bỏ unique, URL xem ghép từ `objectKey` (sửa code của Vũ, xem `docs/thay-doi-code-cua-vu.md`).
-    - **Thời lượng:** dữ liệu không có thời lượng phim → `durationSeconds = 6000` (100 phút) cho mọi video mẫu.
-    - **Lịch sử xem giả lập từ u.data:** mỗi đánh giá = một WatchHistory; tỉ lệ xem = 20% × số sao ± 5% (ngẫu nhiên, seed cố định), `completed` khi ≥ 90% (thực tế: các lượt 5 sao). Đánh giá ≥ 4 sao → thêm một Like. Thời gian dời sao cho lượt mới nhất là lúc chạy script, giữ nguyên khoảng cách giữa các lượt (~7 tháng).
+    - **Thời lượng thật (Bước 3):** worker đọc thời lượng file bằng `ffprobe` sau khi tải file gốc, gửi `durationSeconds` trong kết quả transcode, videoservice ghi vào `Video.durationSeconds`. Video mẫu không có file riêng nên `durationSeconds` = thời lượng thật của file phát chung (script đọc từ DB), thay cho số giả 6000 trước đây.
+    - **File phát chung (Bước 3):** `data/raw/demo.mp4` (Big Buck Bunny, 120 giây) upload bằng tài khoản `chieu`, id ghi ở `.env` biến `SAMPLE_SHARED_VIDEO_ID`. Video test cũ `0c_i7mZcyKY` chuyển BLOCKED để không hiện trong danh sách.
+    - **Lịch sử xem giả lập từ u.data:** mỗi đánh giá = một WatchHistory; tỉ lệ xem = 20% × số sao ± 5% (ngẫu nhiên, seed cố định), `completed` khi ≥ 90% (thực tế: các lượt 5 sao). Đánh giá ≥ 4 sao → thêm một Like. Số giây xem tính trên thời lượng file phát chung. Thời gian dời sao cho lượt mới nhất là lúc chạy script, giữ nguyên khoảng cách giữa các lượt (~7 tháng).
     - **Tài khoản mẫu:** `user1…user943` (từ u.user) và 5 kênh `kenh1…kenh5` (chia đều video làm uploader), role USER, cùng mật khẩu `DEMO_PASSWORD` trong `.env` (băm BCrypt cost 10 như user-service).
     - **Nhận diện dữ liệu mẫu khi xóa:** username `^user[0-9]+$` hoặc `^kenh[1-5]$`, video do kênh mẫu đăng. Lưu ý: tài khoản thật đăng ký tên dạng `user123` sẽ bị coi là mẫu.
+
+11. ✅ **Thuật toán `recommend_for_user`:** trọng số mỗi video = `min(tổng giây đã xem / durationSeconds, 1) + α` nếu đã thích, **α = 0.5**; video chỉ thích mà chưa xem có trọng số α. Vector sở thích = trung bình có trọng số các embedding, chuẩn hóa độ dài 1. Loại mọi video đã xem hoặc đã thích. Chưa có tương tác → trả rỗng (backend lấy video phổ biến).
+12. ✅ **Video phổ biến:** điểm = lượt xem + lượt thích trong 30 ngày, bằng điểm thì video mới hơn đứng trước; "Video liên quan" khi fallback loại chính video đang xem. API trả `{ source: "personal" | "related" | "popular", videos: [...] }`, mỗi video gồm id, title, thumbnailUrl, channelName, viewCount (tổng WatchHistory), durationSeconds, createdAt.
+13. ✅ **Cache và timeout:** key Redis `rec:user:{userId}` (JSON danh sách id), TTL 10 phút, chỉ lưu khi có kết quả cá nhân. RecommendationClient timeout 2 giây. `GET /api/v1/recommendations` không bắt buộc JWT.
 
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 

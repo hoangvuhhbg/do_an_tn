@@ -28,12 +28,14 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 - `services/user-service` (cổng **8081**): đăng ký/đăng nhập, cấp JWT (jjwt 0.12.5, BCrypt). Entity `User(id Long, username, password, role USER/ADMIN)` → bảng `users`. JWT: subject=username, claim `userId`, `role`. API: `POST /api/v1/auth/signup`, `POST /api/v1/auth/signin` (trả JWT dạng chuỗi), `GET /api/v1/welcome` (cần JWT). Tài khoản ADMIN được tạo sẵn từ `ADMIN_USERNAME/ADMIN_PASSWORD` trong `.env`.
 - `services/videoservice` (cổng **8082**): upload video, xem video, bình luận + 3 module của tôi. Entity `Video(id String 11 ký tự base64-url, objectKey, title, status, uploader → users, description, genre, durationSeconds, thumbnailUrl, createdAt, updatedAt, embedding vector(384))`, `recommendation.entity.WatchHistory` (bảng `watch_history`), `recommendation.entity.Like` (bảng `likes`), `User` (chỉ đọc bảng `users`, không có password), `Comment(id Long, content, level, parentId Long, userId Long, video)`. API: `POST /api/v1/videos/upload` (multipart, chỉ mp4, **cần JWT**), `GET /api/v1/videos/watch?v={id}` (URL HLS ghép từ `objectKey`), `PATCH /api/v1/videos/{id}/transcode-result` (worker gọi), `POST /api/v1/comments/upload`, `GET /api/v1/me`. Spring Security đọc JWT (secret chung) trong package `security`, không gọi DB; lấy user hiện tại bằng `CurrentUser`. Trạng thái video: enum `VideoStatus` (PENDING/PROCESSING/COMPLETED/FAILED/BLOCKED), cột `status` vẫn là String.
 - `services/TranscodingWorkerService` (cổng **8083**): worker nền, không có controller.
-- **Dữ liệu mẫu:** `services/recommendation-service/scripts/01…06` (venv pyenv `recsys`); `06_load_db.py` nạp 1632 video MovieLens (dùng chung file HLS `0c_i7mZcyKY`), `user1…user943`, `kenh1…kenh5` (mật khẩu `DEMO_PASSWORD`), ~99k watch_history, ~55k likes. Phải chạy videoservice một lần trước để có bảng.
-- **Chưa có:** Recommendation Service (FastAPI), playlist, vi phạm, API like, đăng ký kênh, VideoStat/UserStat, tìm kiếm.
+- **Dữ liệu mẫu:** `services/recommendation-service/scripts/01…06` (venv pyenv `recsys`); `06_load_db.py` nạp 1632 video MovieLens (dùng chung file HLS của video `SAMPLE_SHARED_VIDEO_ID` trong `.env` = Big Buck Bunny 120 giây; video test cũ `0c_i7mZcyKY` đã BLOCKED; `durationSeconds` = thời lượng file chung), `user1…user943`, `kenh1…kenh5` (mật khẩu `DEMO_PASSWORD`), ~99k watch_history, ~55k likes. Phải chạy videoservice một lần trước để có bảng.
+- `services/recommendation-service/app` (FastAPI, cổng **8000**): Recommendation Service, đọc trực tiếp DB. API: `GET /recommendations/users/{user_id}?limit=`, `GET /recommendations/videos/{video_id}/related?limit=`, `POST /embeddings/{video_id}`, `GET /health`. Trả `{"video_ids": [...]}`.
+- Module gợi ý trong videoservice (`recommendation`): `GET /api/v1/recommendations?limit=` (JWT tùy chọn), `GET /api/v1/videos/{id}/related?limit=`, `POST|GET /api/v1/videos/{id}/like`, `POST /api/v1/videos/{id}/progress` `{watchedSeconds}`. Fallback video phổ biến khi FastAPI lỗi (timeout 2s); cache Redis `rec:user:{id}` 10 phút.
+- **Chưa có:** playlist, vi phạm, đăng ký kênh, VideoStat/UserStat, tìm kiếm.
 
 ### Luồng giao tiếp hiện tại
 1. Client → videoservice `POST /upload` → lưu `Video(status=PENDING)` vào DB → đẩy file gốc lên MinIO bucket `raw-videos` (`{id}.mp4`) → `LPUSH` videoId vào Redis list `transcoding:queue`.
-2. TranscodingWorker `BRPOP` hàng đợi → gọi `PATCH .../transcode-result` (PROCESSING) → tải file raw → **FFmpeg** (libx264/aac, segment 5s) ra HLS → upload lên bucket `hls-videos` (`{id}/playlist.m3u8`, `segment_XXX.ts`) → PATCH COMPLETED + objectKey mới → xoá file raw. Lỗi → PATCH FAILED.
+2. TranscodingWorker `BRPOP` hàng đợi → gọi `PATCH .../transcode-result` (PROCESSING) → tải file raw → **FFmpeg** (libx264/aac, segment 5s) ra HLS → upload lên bucket `hls-videos` (`{id}/playlist.m3u8`, `segment_XXX.ts`) → PATCH COMPLETED + objectKey mới + `durationSeconds` (đọc bằng `ffprobe`) → xoá file raw. videoservice sau khi commit gọi FastAPI `POST /embeddings/{id}` (lỗi chỉ log). Lỗi → PATCH FAILED.
 3. Client → videoservice `GET /watch?v=` → trả `Video` + URL công khai `{minio.endpoint}/hls-videos/{id}/playlist.m3u8` (cần bucket `hls-videos` để public-read).
 - Giao tiếp giữa service: REST trực tiếp bằng URL cứng (`services.video.url`), Redis làm hàng đợi. Chưa qua gateway, chưa dùng service discovery.
 - `spring.config.import: optional:configserver:http://localhost:8888` có trong video/worker nhưng **không có Config Server** (optional nên không lỗi).
@@ -50,6 +52,9 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 ### Cách chạy (local)
 1. `cp .env.example .env` (lần đầu), `docker compose up -d` (Postgres, Redis, MinIO + tạo bucket). Cài `ffmpeg`, JDK 17, Maven.
 2. Chạy từng service: `cd services/<tên> && mvn spring-boot:run` (thứ tự: user-service, videoservice, TranscodingWorkerService).
+3. Recommendation Service (venv `recsys`, lần đầu `pip install -r requirements.txt`):
+   `cd services/recommendation-service && ~/.pyenv/versions/recsys/bin/uvicorn app.main:app --port 8000`
+   (nạp mô hình all-MiniLM-L6-v2 lúc khởi động, vài giây; tắt FastAPI thì backend vẫn trả video phổ biến).
 - Lưu ý: build từ gốc (`mvn package`) sẽ vướng module `gateway` rỗng.
 
 ## Hệ gợi ý
