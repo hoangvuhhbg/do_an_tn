@@ -9,3 +9,8 @@ tqdm
 sentence-transformers
 psycopg[binary]
 bcrypt
+# Recommendation Service (FastAPI)
+fastapi
+uvicorn[standard]
+sqlalchemy
+pgvector
