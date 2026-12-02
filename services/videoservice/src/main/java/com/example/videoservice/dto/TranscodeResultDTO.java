@@ -10,4 +10,6 @@ import lombok.NoArgsConstructor;
 public class TranscodeResultDTO {
     private String status;
     private String objectKey;
+    /** Thời lượng thật của file (giây), worker đọc bằng ffprobe. */
+    private Integer durationSeconds;
 }

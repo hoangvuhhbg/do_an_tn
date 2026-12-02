@@ -94,6 +94,9 @@ public class TranscodingWorkerService {
             String rawObjectName = videoId + ".mp4";
             downloadFromMinio(rawBucket, rawObjectName, rawFilePath);
 
+            // 2b. Đọc thời lượng thật của file bằng ffprobe (lỗi thì null, không làm hỏng transcode)
+            Integer durationSeconds = probeDurationSeconds(rawFilePath);
+
             // 3. Chạy FFmpeg chuyển mã sang HLS
             runFfmpegTranscode(rawFilePath, hlsOutputDir);
 
@@ -103,7 +106,7 @@ public class TranscodingWorkerService {
 
             // 5. Báo sang videoservice cập nhật trạng thái COMPLETED và objectKey mới
             String hlsObjectKey = videoId + "/playlist.m3u8";
-            notifyVideoService(videoId, new TranscodeResultDTO("COMPLETED", hlsObjectKey));
+            notifyVideoService(videoId, new TranscodeResultDTO("COMPLETED", hlsObjectKey, durationSeconds));
 
             // 6. Xóa file gốc trên bucket raw-videos để giải phóng dung lượng
             deleteFromMinio(rawBucket, rawObjectName);
@@ -148,6 +151,29 @@ public class TranscodingWorkerService {
                         .object(objectName)
                         .build())) {
             Files.copy(is, destination, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /** Thời lượng file (giây, làm tròn) bằng ffprobe; trả null nếu lỗi. */
+    private Integer probeDurationSeconds(Path inputFile) {
+        try {
+            Process p = new ProcessBuilder("ffprobe", "-v", "error", "-show_entries", "format=duration",
+                    "-of", "csv=p=0", inputFile.toAbsolutePath().toString())
+                    .redirectErrorStream(true).start();
+            String out;
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                out = r.readLine();
+            }
+            if (p.waitFor() != 0 || out == null) {
+                log.warn("ffprobe không đọc được thời lượng {}: {}", inputFile, out);
+                return null;
+            }
+            int seconds = (int) Math.round(Double.parseDouble(out.trim()));
+            log.info("Thời lượng video: {} giây", seconds);
+            return seconds;
+        } catch (Exception e) {
+            log.warn("Lỗi chạy ffprobe: {}", e.getMessage());
+            return null;
         }
     }
 
