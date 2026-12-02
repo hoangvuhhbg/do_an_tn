@@ -1,0 +1,65 @@
+import { NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { IconDashboard, IconFlag, IconHome, IconPlaylist } from '../components/icons.jsx';
+
+/**
+ * Thanh bên. Mỗi nhóm là một module; thêm mục mới (Video của tôi, Kênh đăng ký…) chỉ cần thêm vào NAV.
+ * Nhóm "Quản trị" chỉ hiện với ADMIN.
+ */
+const NAV = [
+  {
+    items: [
+      { to: '/', label: 'Trang chủ', icon: IconHome, end: true },
+      { to: '/playlists', label: 'Danh sách phát', icon: IconPlaylist },
+      // { to: '/my-videos', label: 'Video của tôi', icon: IconVideo },  ← module upload (dự kiến)
+    ],
+  },
+  {
+    title: 'Quản trị',
+    adminOnly: true,
+    items: [
+      { to: '/admin', label: 'Tổng quan', icon: IconDashboard, end: true },
+      { to: '/admin/reports', label: 'Báo cáo vi phạm', icon: IconFlag },
+    ],
+  },
+];
+
+export default function Sidebar({ collapsed }) {
+  const { isAdmin } = useAuth();
+  return (
+    <aside className={`fixed top-14 bottom-0 left-0 z-30 bg-bg border-r border-line/60 overflow-y-auto transition-[width] duration-200
+      ${collapsed ? 'w-[72px]' : 'w-60'}`}>
+      <nav className="p-3 space-y-4">
+        {NAV.filter((g) => !g.adminOnly || isAdmin).map((group, gi) => (
+          <div key={gi} className={gi > 0 ? 'pt-4 border-t border-line/60' : ''}>
+            {group.title && !collapsed && (
+              <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">{group.title}</p>
+            )}
+            <ul className="space-y-0.5">
+              {group.items.map(({ to, label, icon: Icon, end }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} title={collapsed ? label : undefined}
+                    className={({ isActive }) => `flex items-center rounded-lg text-sm transition-colors
+                      ${collapsed ? 'flex-col gap-1 py-3 px-1 text-[10px]' : 'gap-4 px-3 h-10'}
+                      ${isActive ? 'bg-accent-soft text-fg font-semibold' : 'text-muted hover:bg-surface-2 hover:text-fg'}`}>
+                    {({ isActive }) => (
+                      <>
+                        <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-accent' : ''}`} />
+                        <span className="truncate">{label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      {!collapsed && (
+        <p className="absolute bottom-0 inset-x-0 px-6 py-4 text-[11px] leading-relaxed text-subtle">
+          © 2026 VideoHub · Đồ án tốt nghiệp
+        </p>
+      )}
+    </aside>
+  );
+}

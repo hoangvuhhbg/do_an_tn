@@ -1,0 +1,50 @@
+import { Route, Routes } from 'react-router-dom';
+import MainLayout from './layouts/MainLayout.jsx';
+import AuthLayout from './layouts/AuthLayout.jsx';
+import ProtectedRoute from './components/routes/ProtectedRoute.jsx';
+import AdminRoute from './components/routes/AdminRoute.jsx';
+import Login from './pages/auth/Login.jsx';
+import Signup from './pages/auth/Signup.jsx';
+import UserHome from './pages/recommendation/UserHome.jsx';
+import WatchVideo from './pages/recommendation/WatchVideo.jsx';
+import PlaylistManagement from './pages/playlist/PlaylistManagement.jsx';
+import PlaylistDetail from './pages/playlist/PlaylistDetail.jsx';
+import AdminHome from './pages/admin/AdminHome.jsx';
+import ReportManagement from './pages/violation/ReportManagement.jsx';
+import NotFound from './pages/NotFound.jsx';
+
+/**
+ * Bảng route của hệ thống. Thêm module mới (upload, tìm kiếm…) = thêm <Route> vào nhóm phù hợp:
+ *   công khai: /search?q=…            → pages/search/SearchResultPage.jsx (dự kiến)
+ *   cần đăng nhập: /my-videos, /upload → pages/upload/MyVideo.jsx, VideoEditor.jsx (dự kiến)
+ */
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+      </Route>
+
+      <Route element={<MainLayout />}>
+        {/* Công khai */}
+        <Route path="/" element={<UserHome />} />
+        <Route path="/watch" element={<WatchVideo />} />
+
+        {/* Cần đăng nhập */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/playlists" element={<PlaylistManagement />} />
+          <Route path="/playlists/:id" element={<PlaylistDetail />} />
+        </Route>
+
+        {/* Chỉ ADMIN */}
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminHome />} />
+          <Route path="/admin/reports" element={<ReportManagement />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

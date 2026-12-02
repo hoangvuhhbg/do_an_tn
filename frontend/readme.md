@@ -1,54 +1,19 @@
-# Frontend
+# Frontend — VideoHub
 
-## Overview
+React 18 + Vite (file `.jsx`), react-router v6, Tailwind CSS v3, axios, hls.js.
 
-This is the frontend module of the microservices system. It provides the user interface and communicates with backend services through the API Gateway.
-
-## Tech Stack
-
-| Component        | Choice               |
-|------------------|----------------------|
-| Framework        | *(e.g., React, Vue, Angular, Svelte, plain HTML/JS)* |
-| Styling          | *(e.g., CSS, Tailwind, Bootstrap, Material UI)*       |
-| Package Manager  | *(e.g., npm, yarn, pnpm)*                             |
-| Build Tool       | *(e.g., Vite, Webpack, esbuild)*                      |
-
-## Getting Started
+## Chạy
 
 ```bash
-# From project root
-docker compose up frontend --build
-
-# Or run locally (adapt to your stack)
-cd src/
-# npm install && npm run dev
-# yarn && yarn dev
+# Cần chạy trước: docker compose up -d, user-service (8081), videoservice (8082); FastAPI (8000) nếu muốn gợi ý cá nhân
+cd frontend
+npm install      # lần đầu
+npm run dev      # http://localhost:5173
+npm run build    # kiểm tra build production (ra thư mục dist/)
 ```
 
-## Project Structure
+Tài khoản thử: `user1` / `DEMO_PASSWORD`, `admin` / `ADMIN_PASSWORD` (trong `.env` ở gốc repo).
 
-```
-frontend/
-├── Dockerfile
-├── readme.md
-└── src/           # Your source code goes here
-```
+Vite proxy (không qua gateway): `/api/v1/auth` → `localhost:8081`, còn lại `/api/v1` → `localhost:8082`.
 
-## Environment Variables
-
-| Variable       | Description                | Default                  |
-|----------------|----------------------------|--------------------------|
-| `API_BASE_URL` | URL of the API Gateway     | `http://localhost:8080`  |
-
-## Build for Production
-
-```bash
-# Example:
-# npm run build
-# yarn build
-```
-
-## Notes
-
-- All API calls should go through the **API Gateway** (`gateway`), not directly to individual services.
-- Configure proxy or API base URL to point to the gateway.
+Thiết kế, cấu trúc thư mục, route và bảng ánh xạ lớp thiết kế → file: [`docs/thiet-ke/frontend.md`](../docs/thiet-ke/frontend.md).

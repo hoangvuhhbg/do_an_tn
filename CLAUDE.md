@@ -23,7 +23,7 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 
 ### Cấu trúc repo (hiện trạng code, cập nhật 02/12/2026)
 - `pom.xml` gốc: Maven multi-module, cha là Spring Boot **3.2.5**, **Java 17**, Spring Cloud **2023.0.1**, Lombok dùng chung. Modules: `gateway`, `services/user-service`, `services/videoservice`, `services/TranscodingWorkerService`.
-- `frontend/`: **chưa có code** (chỉ `src/.gitkeep`, Dockerfile và readme là template `FROM scratch`). Dự định: React, component đuôi `.jsx` (KHÔNG dùng `.tsx`).
+- `frontend/` (cổng **5173**): React 18 + Vite, file `.jsx` (KHÔNG dùng `.tsx`), react-router, Tailwind, axios, hls.js; giao diện tối "VideoHub". Đã có: đăng nhập/đăng ký, trang chủ gợi ý (`UserHome`), xem video (`WatchVideo`, trang xem duy nhất: Thích/Lưu/Chia sẻ/Báo cáo, video liên quan, ghi tiến độ), playlist, admin + quản lý báo cáo. Upload, tìm kiếm, bình luận: chỗ trống "Sắp ra mắt". Vite proxy `/api/v1/auth` → 8081, `/api/v1` → 8082. Chi tiết + bảng ánh xạ lớp thiết kế → file: `docs/thiet-ke/frontend.md`. Dockerfile vẫn là template.
 - `gateway/`: **chưa có code** (chỉ `pom.xml` khai báo Spring Cloud Gateway + Eureka client + Security; chưa có Eureka server, chưa có route). Dockerfile/readme là template.
 - `services/user-service` (cổng **8081**): đăng ký/đăng nhập, cấp JWT (jjwt 0.12.5, BCrypt). Entity `User(id Long, username, password, role USER/ADMIN)` → bảng `users`. JWT: subject=username, claim `userId`, `role`. API: `POST /api/v1/auth/signup`, `POST /api/v1/auth/signin` (trả JWT dạng chuỗi), `GET /api/v1/welcome` (cần JWT). Tài khoản ADMIN được tạo sẵn từ `ADMIN_USERNAME/ADMIN_PASSWORD` trong `.env`.
 - `services/videoservice` (cổng **8082**): upload video, xem video, bình luận + 3 module của tôi. Entity `Video(id String 11 ký tự base64-url, objectKey, title, status, uploader → users, description, genre, durationSeconds, thumbnailUrl, createdAt, updatedAt, embedding vector(384))`, `recommendation.entity.WatchHistory` (bảng `watch_history`), `recommendation.entity.Like` (bảng `likes`), `User` (chỉ đọc bảng `users`, không có password), `Comment(id Long, content, level, parentId Long, userId Long, video)`. API: `POST /api/v1/videos/upload` (multipart, chỉ mp4, **cần JWT**), `GET /api/v1/videos/watch?v={id}` (URL HLS ghép từ `objectKey`), `PATCH /api/v1/videos/{id}/transcode-result` (worker gọi), `POST /api/v1/comments/upload`, `GET /api/v1/me`. Spring Security đọc JWT (secret chung) trong package `security`, không gọi DB; lấy user hiện tại bằng `CurrentUser`. Trạng thái video: enum `VideoStatus` (PENDING/PROCESSING/COMPLETED/FAILED/BLOCKED), cột `status` vẫn là String.
@@ -56,6 +56,7 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 3. Recommendation Service (venv `recsys`, lần đầu `pip install -r requirements.txt`):
    `cd services/recommendation-service && ~/.pyenv/versions/recsys/bin/uvicorn app.main:app --port 8000`
    (nạp mô hình all-MiniLM-L6-v2 lúc khởi động, vài giây; tắt FastAPI thì backend vẫn trả video phổ biến).
+4. Frontend (lần đầu `npm install`): `cd frontend && npm run dev` → http://localhost:5173 (tài khoản thử: `user1`/`DEMO_PASSWORD`, `admin`/`ADMIN_PASSWORD` trong `.env`). Build kiểm tra: `npm run build`.
 - Lưu ý: build từ gốc (`mvn package`) sẽ vướng module `gateway` rỗng.
 
 ## Hệ gợi ý
@@ -89,6 +90,7 @@ Khi làm module nào, ĐỌC file thiết kế tương ứng trước khi lập 
 - Upload: docs/thiet-ke/upload.md
 - Tìm kiếm: docs/thiet-ke/tim-kiem.md
 - Xem video: docs/thiet-ke/xem-video.md
+- Frontend (mọi trang giao diện): docs/thiet-ke/frontend.md
 
 Ảnh sơ đồ gốc ở docs/media/ nếu cần đối chiếu. KHÔNG đọc docs/baocao-full.md (toàn văn báo cáo, rất dài) trừ khi tôi yêu cầu.
 

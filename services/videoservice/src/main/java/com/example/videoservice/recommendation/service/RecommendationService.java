@@ -22,6 +22,9 @@ public class RecommendationService {
 
     static final int POPULAR_DAYS = 30;
 
+    /** Số id gợi ý lấy từ FastAPI và lưu cache (= MAX_LIMIT của RecommendationController). */
+    static final int CACHE_SIZE = 50;
+
     private final RecommendationClient client;
     private final RecommendationCache cache;
     private final RecommendationVideoRepository videoRepository;
@@ -32,7 +35,8 @@ public class RecommendationService {
             Long uid = userId.get();
             List<String> ids = cache.get(uid).orElse(null);
             if (ids == null) {
-                ids = client.getRecommendedVideoIds(uid, limit);
+                // Luôn lấy đủ CACHE_SIZE id rồi cắt theo limit: cache không phụ thuộc limit của lần gọi đầu.
+                ids = client.getRecommendedVideoIds(uid, Math.max(limit, CACHE_SIZE));
                 if (!ids.isEmpty()) {
                     cache.put(uid, ids);   // chỉ lưu khi có kết quả cá nhân
                 }

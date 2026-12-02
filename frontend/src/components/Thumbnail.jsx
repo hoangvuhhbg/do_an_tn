@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import { formatDuration } from '../utils/format';
+
+const GRADIENTS = [
+  'from-rose-600/70 to-orange-500/60', 'from-indigo-600/70 to-sky-500/60', 'from-emerald-600/70 to-teal-500/60',
+  'from-fuchsia-600/70 to-purple-500/60', 'from-amber-600/70 to-red-500/60',
+];
+
+/**
+ * Ảnh thu nhỏ khung 16:9. Dữ liệu mẫu dùng poster TMDb (ảnh dọc) nên vẽ 2 lớp:
+ * nền = chính ảnh đó phóng to + làm mờ, trên = ảnh đầy đủ (object-contain). Không có ảnh → nền gradient + chữ cái đầu.
+ */
+export default function Thumbnail({ src, title = '', duration, className = '', rounded = 'rounded-xl' }) {
+  const [failed, setFailed] = useState(false);
+  const hasImg = src && !failed;
+  let h = 0;
+  for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (
+    <div className={`relative aspect-video overflow-hidden bg-surface-2 ${rounded} ${className}`}>
+      {hasImg ? (
+        <>
+          <img src={src} alt="" aria-hidden="true" loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-60" />
+          <img src={src} alt={title} loading="lazy" onError={() => setFailed(true)}
+            className="relative w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.04]" />
+        </>
+      ) : (
+        <div className={`absolute inset-0 grid place-items-center bg-gradient-to-br ${GRADIENTS[h % GRADIENTS.length]}`}>
+          <span className="text-4xl font-black text-white/80 drop-shadow">{title.charAt(0).toUpperCase() || '▶'}</span>
+        </div>
+      )}
+      {duration > 0 && (
+        <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[11px] font-semibold tracking-wide">
+          {formatDuration(duration)}
+        </span>
+      )}
+    </div>
+  );
+}

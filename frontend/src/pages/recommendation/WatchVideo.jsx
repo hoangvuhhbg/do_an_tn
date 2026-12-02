@@ -1,0 +1,282 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
+import { TOKEN_KEY, errorMessage } from '../../api/client';
+import { getLike, getVideo, sendProgress, toggleLike } from '../../api/videos';
+import { getRelated } from '../../api/recommendations';
+import HlsPlayer from '../../components/video/HlsPlayer.jsx';
+import SaveToPlaylistModal from '../../components/video/SaveToPlaylistModal.jsx';
+import ReportModal from '../../components/video/ReportModal.jsx';
+import VideoCard from '../../components/VideoCard.jsx';
+import Avatar from '../../components/Avatar.jsx';
+import Badge from '../../components/Badge.jsx';
+import Button from '../../components/Button.jsx';
+import EmptyState from '../../components/EmptyState.jsx';
+import Skeleton, { VideoCardSkeleton } from '../../components/Skeleton.jsx';
+import {
+  IconArrowLeft, IconBookmark, IconFlag, IconMessage, IconShare, IconThumbUp, IconVideo,
+} from '../../components/icons.jsx';
+import { formatCompact, formatDate, timeAgo } from '../../utils/format';
+
+const PROGRESS_INTERVAL_MS = 15000;
+
+/**
+ * WatchVideo.jsx — trang xem video DUY NHẤT của hệ thống. Gộp thuộc tính của 2 lớp WatchVideo trong thiết kế:
+ *  - module gợi ý: videoPlayer, outTitle, outChannelName, btnLike, relatedVideoList, btnBack; ẩn: watchedSeconds, completed
+ *  - module vi phạm: videoPlayer, btnShare, btnBack (+ nút Báo cáo vi phạm — quyết định C1)
+ *  - module playlist: nút "Lưu" (Lưu vào Playlist)
+ *  inSearchName/btnSearch → ô tìm kiếm chung trên thanh trên.
+ */
+export default function WatchVideo() {
+  const [params] = useSearchParams();
+  const videoId = params.get('v');
+  const { isAuthenticated } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [data, setData] = useState(null); // { video, url }
+  const [error, setError] = useState(null);
+  const [related, setRelated] = useState(null);
+  const [like, setLike] = useState({ liked: false, likeCount: 0 });
+  const [liking, setLiking] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  // ---- tải dữ liệu ----
+  useEffect(() => {
+    if (!videoId) return undefined;
+    let alive = true;
+    setData(null); setError(null); setRelated(null); setExpanded(false); setSaved(false);
+    window.scrollTo({ top: 0 });
+    getVideo(videoId)
+      .then((d) => alive && setData(d))
+      .catch((e) => alive && setError(e.response?.status === 404 || e.response?.status === 400
+        ? 'notfound' : errorMessage(e)));
+    getRelated(videoId, 12)
+      .then((d) => alive && setRelated(d.videos))
+      .catch(() => alive && setRelated([]));
+    getLike(videoId)
+      .then((d) => alive && setLike(d))
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [videoId, isAuthenticated]);
+
+  // ---- ghi tiến độ xem (watchedSeconds = số giây thực sự đã phát, bỏ qua đoạn tua) ----
+  const playerRef = useRef(null);
+  const watched = useRef({ seconds: 0, sent: 0, last: null });
+
+  const flush = useCallback((useKeepalive = false) => {
+    const w = watched.current;
+    const seconds = Math.round(w.seconds * 10) / 10;
+    if (!isAuthenticated || !videoId || seconds < 1 || seconds - w.sent < 1) return;
+    w.sent = seconds;
+    if (useKeepalive) {
+      // Đóng tab: axios có thể bị hủy, dùng fetch keepalive.
+      fetch(`/api/v1/videos/${videoId}/progress`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
+        body: JSON.stringify({ watchedSeconds: seconds }),
+      }).catch(() => {});
+    } else {
+      sendProgress(videoId, seconds).catch(() => {});
+    }
+  }, [isAuthenticated, videoId]);
+
+  useEffect(() => {
+    watched.current = { seconds: 0, sent: 0, last: null };
+    const timer = setInterval(() => flush(), PROGRESS_INTERVAL_MS);
+    const onUnload = () => flush(true);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('beforeunload', onUnload);
+      flush(); // rời trang hoặc chuyển sang video khác
+    };
+  }, [videoId, flush]);
+
+  const onTimeUpdate = (e) => {
+    const t = e.currentTarget.currentTime;
+    const w = watched.current;
+    if (w.last != null) {
+      const delta = t - w.last;
+      if (delta > 0 && delta < 2) w.seconds += delta; // nhảy > 2 giây = tua, không tính
+    }
+    w.last = t;
+  };
+  const onSeeking = (e) => { watched.current.last = e.currentTarget.currentTime; };
+
+  // ---- thao tác ----
+  const requireLogin = (what) => {
+    if (isAuthenticated) return true;
+    toast.info(`Đăng nhập để ${what}.`, {
+      action: { label: 'Đăng nhập ngay', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
+    });
+    return false;
+  };
+
+  async function onLike() {
+    if (!requireLogin('thích video')) return;
+    setLiking(true);
+    try {
+      setLike(await toggleLike(videoId));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setLiking(false);
+    }
+  }
+
+  async function onShare() {
+    const link = `${window.location.origin}/watch?v=${videoId}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success('Đã sao chép liên kết video.');
+    } catch {
+      toast.info(link);
+    }
+  }
+
+  const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
+
+  if (!videoId || error === 'notfound') {
+    return (
+      <EmptyState icon={IconVideo} className="min-h-[70vh]" title="Video không tồn tại hoặc đã bị gỡ"
+        description="Video có thể đã bị xóa, bị khóa do vi phạm tiêu chuẩn cộng đồng hoặc đường dẫn không đúng."
+        action={<Button to="/">Về trang chủ</Button>} />
+    );
+  }
+  if (error) {
+    return <EmptyState className="min-h-[70vh]" title="Không tải được video" description={error}
+      action={<Button variant="secondary" onClick={() => window.location.reload()}>Thử lại</Button>} />;
+  }
+
+  const video = data?.video;
+  const channel = video?.uploader?.username || 'Kênh ẩn danh';
+  const genres = video?.genre ? video.genre.split(',').map((g) => g.trim()).filter(Boolean) : [];
+  const playable = video?.status === 'COMPLETED';
+
+  return (
+    <div className="px-8 py-6 max-w-[1720px] mx-auto">
+      <button onClick={goBack} className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
+        <IconArrowLeft className="w-4 h-4" /> Quay lại
+      </button>
+
+      <div className="grid grid-cols-[minmax(0,1fr)_400px] gap-8">
+        {/* ---- cột trái: trình phát + thông tin ---- */}
+        <div className="min-w-0">
+          {data ? (
+            playable ? (
+              <HlsPlayer ref={playerRef} src={data.url} poster={video.thumbnailUrl}
+                className="aspect-video rounded-2xl shadow-card"
+                onTimeUpdate={onTimeUpdate} onSeeking={onSeeking} onPause={() => flush()} onEnded={() => flush()} />
+            ) : (
+              <div className="aspect-video rounded-2xl bg-surface border border-line grid place-items-center text-center p-8">
+                <div>
+                  <IconVideo className="w-10 h-10 mx-auto text-muted" />
+                  <p className="mt-3 font-semibold">Video đang được xử lý</p>
+                  <p className="text-sm text-muted mt-1">Video sẽ sẵn sàng sau khi chuyển mã xong. Vui lòng quay lại sau.</p>
+                </div>
+              </div>
+            )
+          ) : (
+            <Skeleton className="aspect-video rounded-2xl" />
+          )}
+
+          {data ? (
+            <>
+              <h1 className="mt-5 text-[22px] font-bold leading-snug">{video.title}</h1>
+              <div className="mt-4 flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Avatar name={channel} size={44} />
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{channel}</p>
+                    <p className="text-xs text-muted">Kênh</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={onLike} disabled={liking}
+                    className={`inline-flex items-center gap-2 h-10 px-4 rounded-full text-sm font-semibold transition-colors disabled:opacity-60
+                      ${like.liked ? 'bg-accent text-white hover:bg-accent-hover' : 'bg-surface-2 hover:bg-surface-3'}`}
+                    aria-pressed={like.liked}>
+                    <IconThumbUp filled={like.liked} className="w-5 h-5" />
+                    {like.liked ? 'Đã thích' : 'Thích'}
+                    <span className={`pl-2 border-l ${like.liked ? 'border-white/30' : 'border-line'}`}>{formatCompact(like.likeCount)}</span>
+                  </button>
+                  <PillButton icon={IconBookmark} filled={saved}
+                    onClick={() => requireLogin('lưu video vào danh sách phát') && setSaveOpen(true)}>Lưu</PillButton>
+                  <PillButton icon={IconShare} onClick={onShare}>Chia sẻ</PillButton>
+                  <PillButton icon={IconFlag} onClick={() => requireLogin('báo cáo video') && setReportOpen(true)}>Báo cáo</PillButton>
+                </div>
+              </div>
+
+              <div className="mt-5 rounded-xl bg-surface border border-line p-4">
+                <div className="flex items-center gap-2 flex-wrap text-sm font-semibold">
+                  <span title={formatDate(video.createdAt)}>Đăng {timeAgo(video.createdAt)}</span>
+                  {genres.map((g) => <Badge key={g}>{g}</Badge>)}
+                </div>
+                {video.description ? (
+                  <>
+                    <p className={`mt-2 text-sm text-fg/85 leading-relaxed whitespace-pre-line ${expanded ? '' : 'line-clamp-3'}`}>
+                      {video.description}
+                    </p>
+                    {video.description.length > 240 && (
+                      <button onClick={() => setExpanded((x) => !x)} className="mt-1 text-sm font-semibold text-muted hover:text-fg">
+                        {expanded ? 'Ẩn bớt' : 'Xem thêm'}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-subtle">Video chưa có mô tả.</p>
+                )}
+              </div>
+
+              {/* Chỗ dành cho module bình luận (CommentController đã có API upload). */}
+              <div className="mt-6 rounded-xl border border-dashed border-line p-6 flex items-center gap-4 text-muted">
+                <IconMessage className="w-6 h-6" />
+                <div>
+                  <p className="font-semibold text-fg">Bình luận</p>
+                  <p className="text-sm">Tính năng bình luận sắp ra mắt.</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="mt-5 space-y-3">
+              <Skeleton className="h-7 w-2/3" />
+              <div className="flex items-center gap-3"><Skeleton className="w-11 h-11 rounded-full" /><Skeleton className="h-4 w-40" /></div>
+              <Skeleton className="h-24 w-full rounded-xl" />
+            </div>
+          )}
+        </div>
+
+        {/* ---- cột phải: video liên quan ---- */}
+        <aside>
+          <h2 className="text-lg font-bold mb-4">Video liên quan</h2>
+          <div className="space-y-4">
+            {related === null
+              ? Array.from({ length: 8 }, (_, i) => <VideoCardSkeleton key={i} horizontal />)
+              : related.length === 0
+                ? <p className="text-sm text-muted">Chưa có video liên quan.</p>
+                : related.map((v) => <VideoCard key={v.id} video={v} horizontal />)}
+          </div>
+        </aside>
+      </div>
+
+      <SaveToPlaylistModal open={saveOpen} onClose={() => setSaveOpen(false)} videoId={videoId} onChange={setSaved} />
+      <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} videoId={videoId} videoTitle={video?.title} />
+    </div>
+  );
+}
+
+function PillButton({ icon: Icon, filled, onClick, children }) {
+  return (
+    <button onClick={onClick}
+      className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-surface-2 hover:bg-surface-3 text-sm font-semibold transition-colors">
+      <Icon filled={filled} className="w-5 h-5" />{children}
+    </button>
+  );
+}

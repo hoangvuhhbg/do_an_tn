@@ -1,5 +1,8 @@
 server:
   port: 8082
+  error:
+    # Trả câu lỗi của ResponseStatusException (tiếng Việt) cho frontend hiển thị.
+    include-message: always
 
 spring:
   application:
