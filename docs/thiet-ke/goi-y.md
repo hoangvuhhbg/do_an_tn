@@ -37,19 +37,19 @@ Mô tả UC (theo báo cáo):
 
    | TT | Tên video | Kênh | Lượt xem | Thời lượng |
    |---|---|---|---|---|
-   | 1 | Star Wars | Phim Kinh Điển | 12.540 | 02:01:00 |
-   | 2 | The Empire Strikes Back | Phim Kinh Điển | 9.873 | 02:04:00 |
-   | 3 | Alien | Kênh Điện Ảnh | 7.215 | 01:57:00 |
-   | 4 | Blade Runner | Kênh Điện Ảnh | 6.402 | 01:57:00 |
+   | 1 | Star Wars | VideoHub Originals | 12.540 | 02:01:00 |
+   | 2 | The Empire Strikes Back | VideoHub Originals | 9.873 | 02:04:00 |
+   | 3 | Alien | Góc Điện Ảnh | 7.215 | 01:57:00 |
+   | 4 | Blade Runner | Góc Điện Ảnh | 6.402 | 01:57:00 |
 3. Người dùng bấm chọn video "Star Wars" trong danh sách đề xuất.
 4. Hệ thống chuyển đến giao diện xem video, phát video đã chọn và hiển thị danh sách "Video liên quan" bên cạnh trình phát:
 
    | TT | Tên video | Kênh | Lượt xem | Thời lượng |
    |---|---|---|---|---|
-   | 1 | The Empire Strikes Back | Phim Kinh Điển | 9.873 | 02:04:00 |
-   | 2 | Return of the Jedi | Phim Kinh Điển | 8.961 | 02:11:00 |
-   | 3 | Star Trek: First Contact | Kênh Điện Ảnh | 5.338 | 01:51:00 |
-   | 4 | Independence Day | Phim Hành Động | 11.207 | 02:25:00 |
+   | 1 | The Empire Strikes Back | VideoHub Originals | 9.873 | 02:04:00 |
+   | 2 | Return of the Jedi | VideoHub Originals | 8.961 | 02:11:00 |
+   | 3 | Star Trek: First Contact | Góc Điện Ảnh | 5.338 | 01:51:00 |
+   | 4 | Independence Day | Phim Hay Mỗi Ngày | 11.207 | 02:25:00 |
 5. Người dùng xem video và bấm nút thích video.
 6. Hệ thống ghi nhận lượt xem, thời lượng xem thực tế và lượt thích của người dùng vào lịch sử xem.
 7. Người dùng quay trở lại trang chủ.

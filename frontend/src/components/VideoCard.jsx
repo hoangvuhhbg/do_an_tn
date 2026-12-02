@@ -3,6 +3,7 @@ import Avatar from './Avatar.jsx';
 import Thumbnail from './Thumbnail.jsx';
 import { formatViews, timeAgo } from '../utils/format';
 import { matchPercent } from '../utils/match';
+import { splitGenres, genreLabel } from '../utils/genres';
 import { IconPlay, IconSparkles } from './icons.jsx';
 
 /**
@@ -21,6 +22,14 @@ export default function VideoCard({ video, horizontal = false }) {
       <IconSparkles className="w-3 h-3" />Phù hợp {pct}%
     </span>
   );
+  const chips = splitGenres(video.genre).slice(0, 2);
+  const genreChips = chips.length > 0 && (
+    <div className="flex flex-wrap gap-1 mt-1.5">
+      {chips.map((g) => (
+        <span key={g} className="px-1.5 py-0.5 rounded bg-white/10 text-[11px] text-muted leading-none">{genreLabel(g)}</span>
+      ))}
+    </div>
+  );
   const reason = video.reasonTitle && (
     <p className="text-[12px] text-accent/90 mt-1 truncate" title={`Vì bạn đã xem ${video.reasonTitle}`}>
       Vì bạn đã xem <span className="font-semibold">{video.reasonTitle}</span>
@@ -35,6 +44,7 @@ export default function VideoCard({ video, horizontal = false }) {
         </div>
         <div className="min-w-0 py-0.5">
           <h4 className="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-white">{video.title}</h4>
+          {genreChips}
           <p className="text-xs text-muted mt-1 truncate">{channel}</p>
           <p className="text-xs text-subtle mt-0.5">{meta}</p>
           {reason}
@@ -63,6 +73,7 @@ export default function VideoCard({ video, horizontal = false }) {
           <h3 className="text-[15px] font-semibold leading-snug line-clamp-2 group-hover:text-white" title={video.title}>
             {video.title}
           </h3>
+          {genreChips}
           <p className="text-[13px] text-muted mt-1 truncate hover:text-fg">{channel}</p>
           <p className="text-[13px] text-subtle">{meta}</p>
           {reason}

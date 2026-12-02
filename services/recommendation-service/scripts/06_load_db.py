@@ -4,8 +4,8 @@ Tạo:
   - 1 Video cho mỗi phim trong movies_clean.csv (gộp phim trùng tmdb_id), kèm embedding vector(384).
     Mọi video mẫu dùng chung file HLS của một video thật đã transcode (SHARED_VIDEO_ID, biến SAMPLE_SHARED_VIDEO_ID
     trong .env), và có durationSeconds = thời lượng thật của video đó (đọc từ DB, do worker ghi bằng ffprobe).
-  - 5 tài khoản kênh (kenh1..kenh5, có display_name như "Phim Kinh Điển") làm người đăng; video chia cho kênh
-    theo thể loại (channel_for), 7 phim trong bảng kịch bản goi-y.md ghi cứng đúng kênh.
+  - 5 tài khoản kênh (kenh1..kenh5, có display_name như "Góc Điện Ảnh") làm người đăng; video chia đều cho kênh
+    (assign_channels), kênh không gắn thể loại; 6 phim trong bảng kịch bản goi-y.md ghi cứng theo nhóm.
   - Thumbnail: ảnh ngang w780 nếu script 07 đã lấy backdrop (cache), không có thì poster dọc w342.
   - 943 người dùng user1..user943 (từ u.user), cùng mật khẩu DEMO_PASSWORD (băm BCrypt như user-service).
   - WatchHistory từ u.data (mỗi đánh giá = 1 lượt xem), Like cho đánh giá >= 4 sao.
@@ -46,13 +46,13 @@ HLS_BUCKET = "hls-videos"
 MINIO_ENDPOINT = "http://127.0.0.1:9000"
 
 NUM_CHANNELS = 5
-# Tên hiển thị của 5 kênh mẫu (3 tên đầu theo bảng kịch bản trong goi-y.md)
-CHANNEL_NAMES = ["Phim Kinh Điển", "Kênh Điện Ảnh", "Phim Hành Động", "Hoạt Hình Vui", "Tình Cảm & Gia Đình"]
-# Phim trong bảng kịch bản goi-y.md: ghi cứng kênh (ưu tiên trước quy tắc thể loại). Giá trị = chỉ số trong CHANNEL_NAMES.
+# Tên hiển thị của 5 kênh mẫu: tên trung tính, KHÔNG gắn với thể loại (kênh = người đăng, thể loại = nhãn của từng video)
+CHANNEL_NAMES = ["VideoHub Originals", "Góc Điện Ảnh", "Rạp Phim Tại Gia", "Phim Hay Mỗi Ngày", "Cine Club"]
+# Các phim cùng nhóm trong bảng kịch bản goi-y.md phải cùng kênh. Giá trị = chỉ số trong CHANNEL_NAMES.
+# Phim còn lại (kể cả Independence Day) chia đều xoay vòng.
 SCRIPTED_CHANNEL = {
-    "Star Wars": 0, "The Empire Strikes Back": 0, "Return of the Jedi": 0,           # Phim Kinh Điển
-    "Alien": 1, "Blade Runner": 1, "Star Trek: First Contact": 1,                    # Kênh Điện Ảnh
-    "Independence Day": 2,                                                           # Phim Hành Động
+    "Star Wars": 0, "The Empire Strikes Back": 0, "Return of the Jedi": 0,           # VideoHub Originals
+    "Alien": 1, "Blade Runner": 1, "Star Trek: First Contact": 1,                    # Góc Điện Ảnh
 }
 WATCH_SPAN_DAYS = 150        # lịch sử xem mẫu trải trong 150 ngày gần nhất
 CREATED_WINDOW_DAYS = 180    # video mẫu "đăng" trong 180 ngày gần nhất
@@ -212,32 +212,23 @@ def insert_users(cur, pw_hash):
     return channel_ids, user_ids
 
 
-def channel_for(title: str, genres, year) -> int:
-    """Chỉ số kênh (trong CHANNEL_NAMES) cho một phim. Thứ tự quy tắc:
-      0. phim trong bảng kịch bản goi-y.md -> kênh ghi cứng (SCRIPTED_CHANNEL);
-      1. Hoạt hình / Thiếu nhi                          -> Hoạt Hình Vui;
-      2. Tình cảm mà không có Hành động / Sci-Fi        -> Tình Cảm & Gia Đình;
-      3. Hành động / Giật gân / Hình sự / Chiến tranh   -> Phim Hành Động;
-      4. phát hành trước 1980, hoặc Sci-Fi trước 1985  -> Phim Kinh Điển;
-      5. còn lại                                        -> Kênh Điện Ảnh."""
-    if title in SCRIPTED_CHANNEL:
-        return SCRIPTED_CHANNEL[title]
-    g = {x.strip() for x in genres.split(",")} if isinstance(genres, str) else set()
-    y = int(year) if pd.notna(year) else None
-    if g & {"Animation", "Children's"}:
-        return 3
-    if "Romance" in g and not g & {"Action", "Sci-Fi"}:
-        return 4
-    if g & {"Action", "Thriller", "Crime", "War"}:
-        return 2
-    if y is not None and (y < 1980 or ("Sci-Fi" in g and y < 1985)):
-        return 0
-    return 1
+def assign_channels(canon) -> dict:
+    """video_id -> chỉ số kênh. Phim trong SCRIPTED_CHANNEL theo bảng cố định; phim còn lại chia đều xoay vòng
+    theo thứ tự (không phụ thuộc thể loại)."""
+    out, i = {}, 0
+    for _, m in canon.iterrows():
+        if m["title"] in SCRIPTED_CHANNEL:
+            out[m["video_id"]] = SCRIPTED_CHANNEL[m["title"]]
+        else:
+            out[m["video_id"]] = i % NUM_CHANNELS
+            i += 1
+    return out
 
 
 def insert_videos(cur, canon, emb, channel_ids, duration, created_at):
     backdrops = load_backdrops()
     n_backdrop = 0
+    chan_idx = assign_channels(canon)
 
     def rows():
         nonlocal n_backdrop
@@ -251,7 +242,7 @@ def insert_videos(cur, canon, emb, channel_ids, duration, created_at):
                 thumb = POSTER_BASE + poster if isinstance(poster, str) and poster else None
             created = created_at[m["video_id"]]
             desc = m["description"] if isinstance(m["description"], str) else None
-            channel = channel_ids[channel_for(m["title"], m["genres"], m["year"])]
+            channel = channel_ids[chan_idx[m["video_id"]]]
             yield (m["video_id"], SHARED_OBJECT_KEY, m["title"], "COMPLETED", channel,
                    desc, m["genres"], duration, thumb, created, created, vec_literal(emb[int(m["row"])]))
 

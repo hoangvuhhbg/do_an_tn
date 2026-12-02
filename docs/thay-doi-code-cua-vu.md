@@ -58,3 +58,11 @@ recommendation (quyết định D6). Trình phát của module xem video gọi A
 | user-service `Entity/User.java` | id, username, password, role | thêm `displayName` (cột `display_name`, nullable) | Hibernate tự thêm cột (`ddl-auto: update`). Tài khoản cũ có `display_name = NULL`. |
 | user-service `AuthenticationController.signup` | lưu username, password, role | lưu thêm `displayName` nếu body có (bỏ khoảng trắng, rỗng → NULL) | Body cũ `{username, password}` vẫn đăng ký được. API đăng nhập và JWT không đổi. |
 | videoservice `entity/User.java` (chỉ đọc) | id, username, role | thêm `displayName` | `GET /watch` trả thêm `video.uploader.displayName`. |
+
+## 02/12/2026 — displayName trong JWT (user-service)
+
+**Lý do:** thanh trên cần hiện tên hiển thị của người dùng (avatar, tên) mà không gọi thêm API.
+
+| File | Trước | Sau | Ảnh hưởng |
+|---|---|---|---|
+| user-service `security/JwtUtil.generateToken` | claim `userId`, `role` | thêm claim `displayName` (bỏ qua nếu null/trống) | Token cũ vẫn hợp lệ; service khác không đọc claim này nên không ảnh hưởng. Frontend dùng `displayName`, không có thì `username`. |

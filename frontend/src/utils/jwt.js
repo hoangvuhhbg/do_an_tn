@@ -13,11 +13,11 @@ export function decodeJwt(token) {
   }
 }
 
-/** Trả về { userId, username, role, exp } hoặc null nếu token hỏng / hết hạn. */
+/** Trả về { userId, username, displayName, role, exp } (displayName = tên hiển thị, không có thì username) hoặc null nếu token hỏng / hết hạn. */
 export function userFromToken(token) {
   if (!token) return null;
   const p = decodeJwt(token);
   if (!p || !p.sub) return null;
   if (p.exp && p.exp * 1000 <= Date.now()) return null;
-  return { userId: p.userId, username: p.sub, role: p.role || 'USER', exp: p.exp };
+  return { userId: p.userId, username: p.sub, displayName: p.displayName || p.sub, role: p.role || 'USER', exp: p.exp };
 }

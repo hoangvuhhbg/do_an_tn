@@ -66,14 +66,14 @@ export default function Topbar({ onToggleSidebar }) {
         {user ? (
           <div className="relative" ref={menuRef}>
             <button onClick={() => setMenuOpen((v) => !v)} className="ml-1 rounded-full focus-visible:shadow-glow" aria-label="Menu tài khoản">
-              <Avatar name={user.username} size={36} />
+              <Avatar name={user.displayName} size={36} />
             </button>
             {menuOpen && (
               <div className="absolute right-0 mt-2 w-64 card shadow-pop py-2 animate-slide-up">
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-line">
-                  <Avatar name={user.username} size={40} />
+                  <Avatar name={user.displayName} size={40} />
                   <div className="min-w-0">
-                    <p className="font-semibold truncate">{user.username}</p>
+                    <p className="font-semibold truncate">{user.displayName}</p>
                     <p className="text-xs text-muted">{isAdmin ? 'Quản trị viên' : 'Người dùng'}</p>
                   </div>
                 </div>

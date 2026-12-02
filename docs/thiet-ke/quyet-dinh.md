@@ -65,17 +65,16 @@
     - **File phát chung (Bước 3):** `data/raw/demo.mp4` (Big Buck Bunny, 120 giây) upload bằng tài khoản `chieu`, id ghi ở `.env` biến `SAMPLE_SHARED_VIDEO_ID`. Video test cũ `0c_i7mZcyKY` chuyển BLOCKED để không hiện trong danh sách.
     - **Lịch sử xem giả lập từ u.data:** mỗi đánh giá = một WatchHistory; tỉ lệ xem = 20% × số sao ± 5% (ngẫu nhiên, seed cố định), `completed` khi ≥ 90% (thực tế: các lượt 5 sao). Đánh giá ≥ 4 sao → thêm một Like. Số giây xem tính trên thời lượng file phát chung. Thời gian lượt xem (gốc ~7 tháng) được **co giãn vào 150 ngày gần nhất**: lượt mới nhất = lúc chạy script, giữ thứ tự và tỉ lệ khoảng cách giữa các lượt *(sửa 02/12/2026, Bước 5b)*.
     - **Ngày đăng video mẫu** *(Bước 5b)*: trước đây là ngày phát hành phim (hiện "49 năm trước"). Nay `created_at` = ngẫu nhiên (seed cố định) trong [lúc chạy − 180 ngày, lượt xem đầu tiên của video − 1 giờ], nên video luôn "đăng" trước lượt xem đầu tiên. Vì lịch sử gốc dài ~7 tháng, phải nén lịch sử xem (ý trên) mới thỏa cả hai điều kiện.
-    - **Tên kênh** *(Bước 5b)*: thêm cột `users.display_name` (đúng thuộc tính `Member.displayName` trong lớp thực thể). 5 kênh mẫu: "Phim Kinh Điển", "Kênh Điện Ảnh", "Phim Hành Động", "Hoạt Hình Vui", "Tình Cảm & Gia Đình" (3 tên đầu theo bảng kịch bản goi-y.md). `channelName` = display_name, không có thì username.
-    - **Chia video cho kênh theo thể loại** *(Bước 5b, thay cho "chia đều" trước đây)*. **Lý do:** khi kênh đã có tên mang nghĩa, chia đều theo thứ tự cho ra kết quả vô lý khi demo (Star Wars thuộc "Tình Cảm & Gia Đình", Titanic thuộc "Hoạt Hình Vui") và lệch bảng kịch bản trong goi-y.md. Quy tắc (hàm `channel_for` trong script 06), xét theo thứ tự:
-      0. Phim trong bảng kịch bản goi-y.md được **ghi cứng**: Star Wars, The Empire Strikes Back, Return of the Jedi → "Phim Kinh Điển"; Alien, Blade Runner, Star Trek: First Contact → "Kênh Điện Ảnh"; Independence Day → "Phim Hành Động".
-      1. Hoạt hình hoặc Thiếu nhi → "Hoạt Hình Vui".
-      2. Tình cảm mà không có Hành động/Sci-Fi → "Tình Cảm & Gia Đình".
-      3. Hành động, Giật gân, Hình sự hoặc Chiến tranh → "Phim Hành Động".
-      4. Phát hành trước 1980, hoặc Sci-Fi trước 1985 → "Phim Kinh Điển".
-      5. Còn lại → "Kênh Điện Ảnh".
-      Kết quả: số video mỗi kênh không còn bằng nhau (Phim Kinh Điển 121, Kênh Điện Ảnh 708, Phim Hành Động 463, Hoạt Hình Vui 126, Tình Cảm & Gia Đình 214). Thuật toán gợi ý không dùng thông tin kênh nên không bị ảnh hưởng.
+    - **Kênh và thể loại tách riêng** *(sửa 02/12/2026)*: kênh là **người đăng**, thể loại là **nhãn của từng video** (`Video.genre`, hiện thành chip tiếng Việt trên thẻ video). Không còn chia kênh theo thể loại (cách cũ cho ra tên kênh như "Hoạt Hình Vui" lẫn lộn với nhãn thể loại).
+    - **Tên kênh**: cột `users.display_name` (`Member.displayName`). 5 kênh mẫu có tên trung tính, không chứa từ chỉ thể loại: `kenh1` "VideoHub Originals", `kenh2` "Góc Điện Ảnh", `kenh3` "Rạp Phim Tại Gia", `kenh4` "Phim Hay Mỗi Ngày", `kenh5` "Cine Club". `channelName` = display_name, không có thì username.
+    - **Chia video cho kênh:** chia đều xoay vòng theo thứ tự phim (hàm `assign_channels` trong script 06; mỗi kênh ~325 video), trừ các phim cùng nhóm trong bảng kịch bản goi-y.md được ghi cứng cùng kênh:
+      - "VideoHub Originals": Star Wars, The Empire Strikes Back, Return of the Jedi.
+      - "Góc Điện Ảnh": Alien, Blade Runner, Star Trek: First Contact.
+      - Independence Day (có trong bảng "Video liên quan") không ghi cứng, rơi vào "Phim Hay Mỗi Ngày".
+      - **Cột "Kênh" trong báo cáo (goi-y.md) cần sửa:** "Phim Kinh Điển" → "VideoHub Originals"; "Kênh Điện Ảnh" → "Góc Điện Ảnh"; "Phim Hành Động" (Independence Day) → "Phim Hay Mỗi Ngày".
+      Thuật toán gợi ý không dùng thông tin kênh nên không bị ảnh hưởng.
     - **Ảnh thu nhỏ ngang** *(Bước 5b)*: script `07_fetch_backdrops.py` lấy `backdrop_path` trên TMDb (`GET /movie/{tmdb_id}`, có cache `data/interim/tmdb_backdrop_cache.jsonl`, nghỉ 0,05 s giữa các lần gọi, tự đợi khi gặp 429); `thumbnail_url` = backdrop w780, phim không có backdrop giữ poster w342.
-    - **Tài khoản mẫu:** `user1…user943` (từ u.user) và 5 kênh `kenh1…kenh5` làm uploader (chia theo thể loại, xem ý "Chia video cho kênh" ở trên), role USER, cùng mật khẩu `DEMO_PASSWORD` trong `.env` (băm BCrypt cost 10 như user-service).
+    - **Tài khoản mẫu:** `user1…user943` (từ u.user) và 5 kênh `kenh1…kenh5` làm uploader (chia đều, xem ý "Chia video cho kênh" ở trên), role USER, cùng mật khẩu `DEMO_PASSWORD` trong `.env` (băm BCrypt cost 10 như user-service).
     - **Nhận diện dữ liệu mẫu khi xóa:** username `^user[0-9]+$` hoặc `^kenh[1-5]$`, video do kênh mẫu đăng. Lưu ý: tài khoản thật đăng ký tên dạng `user123` sẽ bị coi là mẫu.
 
 11. ✅ **Thuật toán `recommend_for_user`:** trọng số mỗi video = `min(tổng giây đã xem / durationSeconds, 1) + α` nếu đã thích, **α = 0.5**; video chỉ thích mà chưa xem có trọng số α. Vector sở thích = trung bình có trọng số các embedding, chuẩn hóa độ dài 1. Loại mọi video đã xem hoặc đã thích. Chưa có tương tác → trả rỗng (backend lấy video phổ biến).

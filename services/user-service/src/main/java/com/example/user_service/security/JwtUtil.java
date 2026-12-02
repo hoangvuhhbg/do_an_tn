@@ -17,6 +17,7 @@ import java.util.Date;
 public class JwtUtil {
     public static final String CLAIM_USER_ID = "userId";
     public static final String CLAIM_ROLE = "role";
+    public static final String CLAIM_DISPLAY_NAME = "displayName";
 
     @Value("${jwt.secret}")
     private String jwtSecret;
@@ -32,8 +33,10 @@ public class JwtUtil {
 
     /** Token chứa username (subject), userId và role để các service khác không phải gọi DB. */
     public String generateToken(User user){
+        String displayName = user.getDisplayName();
         return Jwts.builder()
                 .subject(user.getUsername())
+                .claim(CLAIM_DISPLAY_NAME, displayName == null || displayName.isBlank() ? null : displayName)
                 .claim(CLAIM_USER_ID, user.getId())
                 .claim(CLAIM_ROLE, user.getRole().name())
                 .issuedAt(new Date())
