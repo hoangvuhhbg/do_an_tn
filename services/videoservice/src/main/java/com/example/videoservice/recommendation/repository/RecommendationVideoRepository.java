@@ -1,0 +1,48 @@
+package com.example.videoservice.recommendation.repository;
+
+import com.example.videoservice.entity.Video;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * Các truy vấn đọc của VideoDAO trong thiết kế gợi ý (getVideosByIds, getPopularVideos).
+ * Chỉ đọc, chỉ lấy video COMPLETED (quyết định A5, D8).
+ */
+public interface RecommendationVideoRepository extends Repository<Video, String> {
+
+    /**
+     * Video phổ biến (quyết định D4): điểm = số lượt xem (WatchHistory) + số lượt thích trong khoảng từ :since.
+     * Bằng điểm thì video mới hơn đứng trước. :excludeId = video đang xem ('' nếu không loại).
+     */
+    @Query(value = """
+            SELECT v.id FROM video v
+            LEFT JOIN (SELECT video_id, count(*) AS c FROM watch_history
+                       WHERE watched_at >= :since GROUP BY video_id) w ON w.video_id = v.id
+            LEFT JOIN (SELECT video_id, count(*) AS c FROM likes
+                       WHERE created_at >= :since GROUP BY video_id) l ON l.video_id = v.id
+            WHERE v.status = 'COMPLETED' AND v.id <> :excludeId
+            ORDER BY coalesce(w.c, 0) + coalesce(l.c, 0) DESC, v.created_at DESC, v.id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<String> findPopularIds(@Param("since") LocalDateTime since,
+                                @Param("excludeId") String excludeId,
+                                @Param("limit") int limit);
+
+    /**
+     * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh, tổng lượt xem, duration_seconds, created_at.
+     * Không giữ thứ tự của :ids (service tự sắp lại).
+     */
+    @Query(value = """
+            SELECT v.id, v.title, v.thumbnail_url, u.username,
+                   (SELECT count(*) FROM watch_history w WHERE w.video_id = v.id) AS view_count,
+                   v.duration_seconds, v.created_at
+            FROM video v LEFT JOIN users u ON u.id = v.uploader_id
+            WHERE v.id IN (:ids) AND v.status = 'COMPLETED'
+            """, nativeQuery = true)
+    List<Object[]> findCardRows(@Param("ids") Collection<String> ids);
+}

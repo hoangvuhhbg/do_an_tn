@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * Phân quyền của videoservice (stateless, chỉ dựa vào JWT).
  * - Các API công khai cũ của module xem video/bình luận giữ nguyên (permitAll) để không đổi hành vi.
- * - API của playlist / vi phạm / gợi ý cần đăng nhập; /api/v1/admin/** cần role ADMIN.
+ * - API của playlist / vi phạm, thích, ghi tiến độ xem cần đăng nhập; gợi ý thì JWT tùy chọn; /api/v1/admin/** cần role ADMIN.
  */
 @Configuration
 @RequiredArgsConstructor
@@ -45,11 +45,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/videos/*/transcode-result").permitAll()
                         // Upload cần biết người đăng (uploader_id)
                         .requestMatchers(HttpMethod.POST, "/api/v1/videos/upload").authenticated()
+                        // Thích / ghi tiến độ xem cần biết user
+                        .requestMatchers(HttpMethod.POST, "/api/v1/videos/*/like", "/api/v1/videos/*/progress").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/me",
                                 "/api/v1/playlists/**",
-                                "/api/v1/violations/**",
-                                "/api/v1/recommendations/**").authenticated()
+                                "/api/v1/violations/**").authenticated()
+                        // /api/v1/recommendations: JWT tùy chọn (khách nhận video phổ biến)
                         .anyRequest().permitAll())
                 .addFilterBefore(new JwtAuthFilter(jwtUtil), UsernamePasswordAuthenticationFilter.class);
         return http.build();

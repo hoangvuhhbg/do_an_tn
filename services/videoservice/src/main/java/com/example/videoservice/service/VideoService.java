@@ -4,6 +4,7 @@ import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.entity.Video;
 import com.example.videoservice.entity.VideoStatus;
+import com.example.videoservice.recommendation.event.VideoCompletedEvent;
 import com.example.videoservice.repository.UserRepository;
 import com.example.videoservice.repository.VideoRepository;
 import io.minio.*;
@@ -12,6 +13,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,6 +35,9 @@ public class VideoService {
 
     @Autowired
     private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Value("${minio.bucket.raw}")
     private String rawBucket;
@@ -129,8 +134,15 @@ public class VideoService {
         if ("COMPLETED".equals(result.getStatus()) && result.getObjectKey() != null) {
             video.setObjectKey(result.getObjectKey());
         }
+        if ("COMPLETED".equals(result.getStatus()) && result.getDurationSeconds() != null) {
+            video.setDurationSeconds(result.getDurationSeconds());
+        }
 
         videoRepository.save(video);
+        if ("COMPLETED".equals(result.getStatus())) {
+            // Module gợi ý: sau khi commit sẽ gọi FastAPI tạo embedding (xem recommendation.service.EmbeddingListener)
+            eventPublisher.publishEvent(new VideoCompletedEvent(videoId));
+        }
         log.info("Đã cập nhật trạng thái video {} thành {}", videoId, result.getStatus());
     }
 }

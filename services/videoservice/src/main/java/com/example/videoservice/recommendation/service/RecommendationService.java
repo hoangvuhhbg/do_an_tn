@@ -1,0 +1,93 @@
+package com.example.videoservice.recommendation.service;
+
+import com.example.videoservice.recommendation.dto.RecommendationResponse;
+import com.example.videoservice.recommendation.dto.VideoCardDTO;
+import com.example.videoservice.recommendation.repository.RecommendationVideoRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.*;
+
+/**
+ * Nghiệp vụ gợi ý phía backend (theo sơ đồ tuần tự goi-y.md):
+ * cache → RecommendationClient → VideoDAO.getVideosByIds; danh sách rỗng thì lấy video phổ biến.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class RecommendationService {
+
+    static final int POPULAR_DAYS = 30;
+
+    private final RecommendationClient client;
+    private final RecommendationCache cache;
+    private final RecommendationVideoRepository videoRepository;
+
+    /** Trang chủ: userId rỗng (chưa đăng nhập) → video phổ biến. */
+    public RecommendationResponse forUser(Optional<Long> userId, int limit) {
+        if (userId.isPresent()) {
+            Long uid = userId.get();
+            List<String> ids = cache.get(uid).orElse(null);
+            if (ids == null) {
+                ids = client.getRecommendedVideoIds(uid, limit);
+                if (!ids.isEmpty()) {
+                    cache.put(uid, ids);   // chỉ lưu khi có kết quả cá nhân
+                }
+            }
+            List<VideoCardDTO> videos = getVideosByIds(ids.size() > limit ? ids.subList(0, limit) : ids);
+            if (!videos.isEmpty()) {
+                return new RecommendationResponse(RecommendationResponse.PERSONAL, videos);
+            }
+        }
+        return popular(limit, null);
+    }
+
+    /** Video liên quan; FastAPI lỗi/không có kết quả → video phổ biến (trừ chính video đang xem). */
+    public RecommendationResponse related(String videoId, int limit) {
+        List<VideoCardDTO> videos = getVideosByIds(client.getRelatedVideoIds(videoId, limit));
+        videos.removeIf(v -> v.id().equals(videoId));
+        if (!videos.isEmpty()) {
+            return new RecommendationResponse(RecommendationResponse.RELATED, videos);
+        }
+        return popular(limit, videoId);
+    }
+
+    public RecommendationResponse popular(int limit, String excludeId) {
+        LocalDateTime since = LocalDateTime.now().minusDays(POPULAR_DAYS);
+        List<String> ids = videoRepository.findPopularIds(since, excludeId == null ? "" : excludeId, limit);
+        return new RecommendationResponse(RecommendationResponse.POPULAR, getVideosByIds(ids));
+    }
+
+    /** VideoDAO.getVideosByIds: giữ đúng thứ tự của ids, bỏ video không còn COMPLETED. */
+    List<VideoCardDTO> getVideosByIds(List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        Map<String, VideoCardDTO> byId = new HashMap<>();
+        for (Object[] r : videoRepository.findCardRows(ids)) {
+            VideoCardDTO card = new VideoCardDTO(
+                    (String) r[0], (String) r[1], (String) r[2], (String) r[3],
+                    r[4] == null ? 0 : ((Number) r[4]).longValue(),
+                    r[5] == null ? null : ((Number) r[5]).intValue(),
+                    toLocalDateTime(r[6]));
+            byId.put(card.id(), card);
+        }
+        List<VideoCardDTO> result = new ArrayList<>();
+        for (String id : new LinkedHashSet<>(ids)) {
+            VideoCardDTO card = byId.get(id);
+            if (card != null) {
+                result.add(card);
+            }
+        }
+        return result;
+    }
+
+    private static LocalDateTime toLocalDateTime(Object o) {
+        if (o instanceof LocalDateTime t) return t;
+        if (o instanceof Timestamp t) return t.toLocalDateTime();
+        return null;
+    }
+}
