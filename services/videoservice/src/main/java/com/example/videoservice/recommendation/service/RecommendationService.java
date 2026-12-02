@@ -92,7 +92,7 @@ public class RecommendationService {
                     r[4] == null ? 0 : ((Number) r[4]).longValue(),
                     r[5] == null ? null : ((Number) r[5]).intValue(),
                     toLocalDateTime(r[6]),
-                    (String) r[7]);
+                    (String) r[7], null, null, (String) r[8]);
             byId.put(card.id(), card);
         }
         List<VideoCardDTO> result = new ArrayList<>();

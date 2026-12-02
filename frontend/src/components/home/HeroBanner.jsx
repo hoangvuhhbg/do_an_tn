@@ -1,85 +1,126 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getVideo } from '../../api/videos';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import Button from '../Button.jsx';
 import Skeleton from '../Skeleton.jsx';
 import SaveToPlaylistModal from '../video/SaveToPlaylistModal.jsx';
-import { IconBookmark, IconPlay, IconSparkles, IconFire } from '../icons.jsx';
+import { IconBookmark, IconPlay, IconSparkles, IconFire, IconChevronRight } from '../icons.jsx';
 import { formatDuration, formatViews, timeAgo } from '../../utils/format';
 import { genreLabel, largeImage, splitGenres } from '../../utils/genres';
 import { matchPercent } from '../../utils/match';
 
+export const HERO_INTERVAL_MS = 7000;
+
 /**
- * Banner nổi bật đầu trang chủ: video gợi ý số 1 (khách: phổ biến số 1).
- * video = VideoCard; mô tả lấy thêm từ GET /videos/watch.
+ * Băng chuyền nổi bật đầu trang chủ: tối đa 5 phim (gợi ý cá nhân hoặc phổ biến), tự chuyển sau 7 giây với hiệu ứng mờ dần.
+ * Tạm dừng khi rê chuột vào banner. Thanh tiến độ là animation CSS 7s: hết animation → sang phim kế
+ * (animation-play-state: paused khi hover nên thời gian dừng theo).
+ * videos = VideoCard[] (có description); null → khung chờ. Mỗi phim tự quyết nhãn theo matchScore (có = gợi ý cá nhân).
  */
-export default function HeroBanner({ video, personal }) {
+export default function HeroBanner({ videos }) {
   const { isAuthenticated } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [description, setDescription] = useState(null);
-  const [saveOpen, setSaveOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [saveId, setSaveId] = useState(null);
+  const n = videos?.length || 0;
 
+  // Danh sách đổi (chọn thể loại, đăng nhập…) → về phim đầu
+  const listKey = videos ? videos.map((v) => v.id).join(',') : '';
+  useEffect(() => { setIndex(0); }, [listKey]);
+
+  // Tải trước ảnh nền để chuyển không bị nháy
   useEffect(() => {
-    if (!video) return undefined;
-    let alive = true;
-    setDescription(null);
-    getVideo(video.id).then((d) => alive && setDescription(d.video?.description || '')).catch(() => alive && setDescription(''));
-    return () => { alive = false; };
-  }, [video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    (videos || []).forEach((v) => { if (v.thumbnailUrl) new Image().src = largeImage(v.thumbnailUrl); });
+  }, [listKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!video) return <Skeleton className="h-[440px] rounded-2xl" />;
+  if (!videos) return <Skeleton className="h-[440px] rounded-2xl" />;
 
-  const pct = matchPercent(video.matchScore);
-  const watchUrl = `/watch?v=${encodeURIComponent(video.id)}`;
-  const onSave = () => {
-    if (isAuthenticated) setSaveOpen(true);
+  const go = (i) => setIndex(((i % n) + n) % n);
+  const onSave = (id) => {
+    if (isAuthenticated) setSaveId(id);
     else toast.info('Đăng nhập để lưu video vào danh sách phát.', {
       action: { label: 'Đăng nhập ngay', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
     });
   };
 
   return (
-    <section className="relative h-[440px] rounded-2xl overflow-hidden border border-line/60 shadow-card animate-fade-in">
-      {video.thumbnailUrl && (
-        <img src={largeImage(video.thumbnailUrl)} alt="" className="absolute inset-0 w-full h-full object-cover animate-hero-zoom" />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/85 to-bg/10" />
-      <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-transparent to-transparent" />
+    <section className="relative h-[440px] rounded-2xl overflow-hidden border border-line/60 shadow-card animate-fade-in"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel">
+      {videos.map((video, i) => {
+        const active = i === index;
+        const pct = matchPercent(video.matchScore);
+        const personal = video.matchScore != null;
+        const watchUrl = `/watch?v=${encodeURIComponent(video.id)}`;
+        return (
+          <div key={video.id} aria-hidden={!active}
+            className={`absolute inset-0 transition-[opacity,visibility] duration-700 ease-in-out ${active ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
+            {video.thumbnailUrl && (
+              <img src={largeImage(video.thumbnailUrl)} alt=""
+                className={`absolute inset-0 w-full h-full object-cover ${active ? 'animate-hero-zoom' : ''}`} />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/85 to-bg/10" />
+            <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-transparent to-transparent" />
 
-      <div className="relative h-full flex flex-col justify-end p-10 max-w-[640px]">
-        <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent text-white text-xs font-bold uppercase tracking-wider">
-          {personal ? <IconSparkles className="w-3.5 h-3.5" /> : <IconFire className="w-3.5 h-3.5" />}
-          {personal ? 'Đề xuất hàng đầu cho bạn' : 'Phổ biến nhất 30 ngày qua'}
-        </span>
-        <Link to={watchUrl}><h1 className="mt-4 text-[44px] leading-[1.05] font-extrabold tracking-tight hover:text-white drop-shadow-lg">{video.title}</h1></Link>
-        <div className="mt-3 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-fg/80">
-          {pct != null && <span className="font-bold text-green-400">Phù hợp {pct}%</span>}
-          <span>{video.channelName}</span>
-          <span className="text-subtle">•</span><span>{formatViews(video.viewCount)}</span>
-          <span className="text-subtle">•</span><span>{timeAgo(video.createdAt)}</span>
-          {video.durationSeconds > 0 && (<><span className="text-subtle">•</span><span>{formatDuration(video.durationSeconds)}</span></>)}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {splitGenres(video.genre).map((g) => (
-            <span key={g} className="px-2 py-0.5 rounded border border-white/20 bg-white/5 text-xs text-fg/90">{genreLabel(g)}</span>
-          ))}
-        </div>
-        {description === null
-          ? <div className="mt-4 space-y-2"><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3.5 w-4/5" /></div>
-          : description && <p className="mt-4 text-[15px] text-fg/80 leading-relaxed line-clamp-3">{description}</p>}
-        {video.reasonTitle && (
-          <p className="mt-3 text-sm text-fg/70">Vì bạn đã xem <span className="font-semibold text-fg">{video.reasonTitle}</span></p>
-        )}
-        <div className="mt-6 flex gap-3">
-          <Button size="lg" icon={IconPlay} to={watchUrl} className="!bg-fg !text-bg hover:!bg-white !shadow-none">Xem ngay</Button>
-          <Button size="lg" variant="secondary" icon={IconBookmark} onClick={onSave} className="!bg-white/10 !border-white/20 hover:!bg-white/20 backdrop-blur">Lưu</Button>
-        </div>
-      </div>
-      <SaveToPlaylistModal open={saveOpen} onClose={() => setSaveOpen(false)} videoId={video.id} />
+            <div className="relative h-full flex flex-col justify-end p-10 pb-14 max-w-[640px]">
+              <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent text-white text-xs font-bold uppercase tracking-wider">
+                {personal ? <IconSparkles className="w-3.5 h-3.5" /> : <IconFire className="w-3.5 h-3.5" />}
+                {personal ? 'Đề xuất hàng đầu cho bạn' : 'Phổ biến nhất 30 ngày qua'}
+              </span>
+              <Link to={watchUrl}><h1 className="mt-4 text-[44px] leading-[1.05] font-extrabold tracking-tight hover:text-white drop-shadow-lg">{video.title}</h1></Link>
+              <div className="mt-3 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-fg/80">
+                {pct != null && <span className="font-bold text-green-400">Phù hợp {pct}%</span>}
+                <span>{video.channelName}</span>
+                <span className="text-subtle">•</span><span>{formatViews(video.viewCount)}</span>
+                <span className="text-subtle">•</span><span>{timeAgo(video.createdAt)}</span>
+                {video.durationSeconds > 0 && (<><span className="text-subtle">•</span><span>{formatDuration(video.durationSeconds)}</span></>)}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {splitGenres(video.genre).map((g) => (
+                  <span key={g} className="px-2 py-0.5 rounded border border-white/20 bg-white/5 text-xs text-fg/90">{genreLabel(g)}</span>
+                ))}
+              </div>
+              {video.description && <p className="mt-4 text-[15px] text-fg/80 leading-relaxed line-clamp-3">{video.description}</p>}
+              {video.reasonTitle && (
+                <p className="mt-3 text-sm text-fg/70">Vì bạn đã xem <span className="font-semibold text-fg">{video.reasonTitle}</span></p>
+              )}
+              <div className="mt-6 flex gap-3">
+                <Button size="lg" icon={IconPlay} to={watchUrl} className="!bg-fg !text-bg hover:!bg-white !shadow-none">Xem ngay</Button>
+                <Button size="lg" variant="secondary" icon={IconBookmark} onClick={() => onSave(video.id)} className="!bg-white/10 !border-white/20 hover:!bg-white/20 backdrop-blur">Lưu</Button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      {n > 1 && (
+        <>
+          <button type="button" onClick={() => go(index - 1)} aria-label="Phim trước"
+            className="absolute left-3 top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur transition-colors">
+            <IconChevronRight className="w-5 h-5 rotate-180" />
+          </button>
+          <button type="button" onClick={() => go(index + 1)} aria-label="Phim kế tiếp"
+            className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur transition-colors">
+            <IconChevronRight className="w-5 h-5" />
+          </button>
+          <div className="absolute right-6 bottom-5 flex items-center gap-2">
+            {videos.map((v, i) => (
+              <button key={v.id} type="button" onClick={() => go(i)} aria-label={`Chọn phim ${i + 1}: ${v.title}`} title={v.title}
+                className={`h-2 rounded-full transition-all duration-300 ${i === index ? 'w-7 bg-accent' : 'w-2 bg-white/40 hover:bg-white/70'}`} />
+            ))}
+          </div>
+          {/* Thanh tiến độ: key đổi theo phim → chạy lại từ 0; hết 7 giây thì sang phim kế */}
+          <div className="absolute left-0 right-0 bottom-0 h-1 bg-white/10">
+            <div key={`${listKey}-${index}`} className="h-full bg-accent origin-left"
+              style={{ animation: `hero-progress ${HERO_INTERVAL_MS}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }}
+              onAnimationEnd={() => go(index + 1)} />
+          </div>
+        </>
+      )}
+      <SaveToPlaylistModal open={saveId != null} onClose={() => setSaveId(null)} videoId={saveId || ''} />
     </section>
   );
 }

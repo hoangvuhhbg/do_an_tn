@@ -12,9 +12,11 @@ import VideoRow from '../../components/home/VideoRow.jsx';
 import { IconAlert, IconFire, IconLogin, IconSparkles } from '../../components/icons.jsx';
 import { HOME_GENRES, HOME_GENRE_ROWS, genreLabel, splitGenres } from '../../utils/genres';
 
+const HERO_COUNT = 5; // số phim trong băng chuyền đầu trang
+
 /**
  * UserHome.jsx — trang chủ (thiết kế module gợi ý + playlist), bố cục kiểu nền tảng video:
- *   chip thể loại → banner (gợi ý số 1 / phổ biến số 1) → lưới "Đề xuất cho bạn" | "Video phổ biến"
+ *   chip thể loại → băng chuyền 5 phim đầu (gợi ý / phổ biến) → lưới (bỏ phim đã có trong băng chuyền) "Đề xuất cho bạn" | "Video phổ biến"
  *   (outSectionTitle + recommendedVideoList) → hàng cuộn ngang "Phổ biến gần đây" và theo thể loại.
  * Chọn chip thể loại G: banner + lưới chỉ còn video thuộc G (gợi ý cá nhân lọc trên client, phổ biến lọc ở API).
  * btnLogin → banner mời đăng nhập cho khách.
@@ -72,9 +74,10 @@ export default function UserHome() {
     : personal ? personalList
       : genre ? genrePopular : data.videos.slice(0, 21);
 
-  const hero = mainList?.[0] || null;
-  const gridVideos = mainList?.filter((v) => v.id !== hero?.id);
-  const popularBelow = genre && personal ? genrePopular?.filter((v) => v.id !== hero?.id) : null;
+  const heroList = mainList ? mainList.slice(0, HERO_COUNT) : null;
+  const heroIds = new Set((heroList || []).map((v) => v.id));
+  const gridVideos = mainList?.filter((v) => !heroIds.has(v.id));
+  const popularBelow = genre && personal ? genrePopular?.filter((v) => !heroIds.has(v.id)) : null;
   const gLabel = genre ? genreLabel(genre) : '';
   const setGenre = (g) => setParams(g ? { genre: g } : {}, { replace: false });
 
@@ -92,8 +95,8 @@ export default function UserHome() {
       <GenreChips genres={HOME_GENRES} value={genre} onChange={setGenre} />
 
       <div className="mt-5">
-        {mainList == null ? <HeroBanner video={null} />
-          : hero ? <HeroBanner video={hero} personal={personal && hero.matchScore != null} />
+        {heroList == null ? <HeroBanner videos={null} />
+          : heroList.length > 0 ? <HeroBanner videos={heroList} />
             : null}
       </div>
 
