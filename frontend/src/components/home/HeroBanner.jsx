@@ -54,7 +54,7 @@ export default function HeroBanner({ videos }) {
   };
 
   return (
-    <section className="relative h-[440px] rounded-2xl overflow-hidden border border-line/60 shadow-card animate-fade-in"
+    <section className="hero-carousel relative h-[440px] rounded-2xl overflow-hidden border border-line/60 shadow-card animate-fade-in"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel"
       tabIndex={0} onKeyDown={onKey}>
       {videos.map((video, i) => {
@@ -72,7 +72,7 @@ export default function HeroBanner({ videos }) {
             <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/85 to-bg/10" />
             <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-transparent to-transparent" />
 
-            <div className="relative h-full flex flex-col justify-end py-10 pb-14 pl-[8%] pr-10 max-w-[calc(8%+640px)]">
+            <div className="relative h-full flex flex-col justify-end py-10 pb-14 pl-[max(4.5%,calc(3.5%+12px))] pr-10 max-w-[700px]">
               <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent text-white text-xs font-bold uppercase tracking-wider">
                 {personal ? <IconSparkles className="w-3.5 h-3.5" /> : <IconFire className="w-3.5 h-3.5" />}
                 {personal ? 'Đề xuất hàng đầu cho bạn' : 'Phổ biến nhất 30 ngày qua'}
@@ -105,14 +105,15 @@ export default function HeroBanner({ videos }) {
 
       {n > 1 && (
         <>
-          {/* Dải bấm vô hình sát hai mép (7% chiều rộng); nội dung có lề trái 8% nên không bị đè */}
-          <button type="button" onClick={() => go(index - 1)} aria-label="Phim trước"
-            className="group absolute inset-y-0 left-0 w-[7%] z-10 cursor-pointer">
-            <span className="absolute inset-0 bg-gradient-to-r from-black/45 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200" />
+          {/* Dải bấm vô hình: trái 3,5%, phải 7% chiều rộng; nội dung lề trái 4,5% (tối thiểu cách dải trái 12px).
+             Dải chỉ dùng chuột (tabIndex -1, không viền focus); bàn phím dùng ← → trên banner, viền focus quanh cả banner */}
+          <button type="button" onClick={() => go(index - 1)} aria-label="Phim trước" tabIndex={-1}
+            className="group absolute inset-y-0 left-0 w-[3.5%] z-10 cursor-pointer outline-none focus:outline-none focus-visible:outline-none">
+            <span className="absolute inset-0 bg-gradient-to-r from-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
           </button>
-          <button type="button" onClick={() => go(index + 1)} aria-label="Phim sau"
-            className="group absolute inset-y-0 right-0 w-[7%] z-10 cursor-pointer">
-            <span className="absolute inset-0 bg-gradient-to-l from-black/45 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200" />
+          <button type="button" onClick={() => go(index + 1)} aria-label="Phim sau" tabIndex={-1}
+            className="group absolute inset-y-0 right-0 w-[7%] z-10 cursor-pointer outline-none focus:outline-none focus-visible:outline-none">
+            <span className="absolute inset-0 bg-gradient-to-l from-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
           </button>
           <div className="absolute right-6 bottom-5 flex items-center gap-2">
             {videos.map((v, i) => (

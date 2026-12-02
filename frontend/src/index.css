@@ -32,3 +32,6 @@
 
 /* Thanh tiến độ băng chuyền (HeroBanner) — dùng trong style inline nên Tailwind không tự sinh keyframes */
 @keyframes hero-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Viền focus bàn phím của băng chuyền nằm vào trong để không bị cắt */
+.hero-carousel:focus-visible { outline-offset: -3px; }
