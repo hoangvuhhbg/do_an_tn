@@ -29,6 +29,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 package-lock.json
+# Ngoại lệ: giữ file lock của frontend để mọi người cài đúng phiên bản thư viện
+!frontend/package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
