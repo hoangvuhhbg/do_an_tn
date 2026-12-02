@@ -41,6 +41,8 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 - **Database: PostgreSQL 16 + pgvector** (image `pgvector/pgvector:pg16` trong compose), cổng máy **5433** (5432 đã bị PostgreSQL cài sẵn trên máy chiếm), DB `do_an`, `ddl-auto: update`. user-service và videoservice **dùng chung DB**; FastAPI cũng đọc trực tiếp DB này. Extension `vector` tạo sẵn bởi `docker/postgres/init.sql`.
 - **Redis:** redis:7-alpine, cổng 6379.
 - **MinIO:** trong compose, API `http://127.0.0.1:9000`, console `:9001`, mặc định `minioadmin/minioadmin`. Service `minio-init` tự tạo bucket `raw-videos`, `hls-videos` và đặt `hls-videos` public-read.
+  - Image: **`pgsty/minio`** (server) và **`pgsty/mc`** (minio-init), là bản build cộng đồng từ đúng mã nguồn MinIO. Lý do: image chính thức `minio/minio`, `minio/mc` đã bị gỡ khỏi Docker Hub ("repository does not exist"), còn `quay.io/minio/*` trả 401. API S3 và lệnh `mc` giữ nguyên nên không phải sửa code Java. Đã test 02/12/2026: upload → transcode → xem HLS chạy được.
+  - Worker (`TranscodingWorkerService`) ghi cứng `minioadmin/minioadmin`: nếu đổi `MINIO_ROOT_*` trong `.env` thì phải sửa cả `application.yaml` của worker.
 - **Cấu hình bí mật:** `.env` ở gốc repo (không commit; mẫu ở `.env.example`). docker compose đọc tự động; Spring đọc qua `spring.config.import: optional:file:../../.env[.properties]` (nên phải chạy service từ thư mục của nó). Mọi biến đều có giá trị mặc định.
 - **FFmpeg:** phải cài trên máy chạy worker (gọi lệnh `ffmpeg` qua ProcessBuilder).
 
