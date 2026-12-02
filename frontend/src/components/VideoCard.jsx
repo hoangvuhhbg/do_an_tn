@@ -3,7 +3,7 @@ import Avatar from './Avatar.jsx';
 import Thumbnail from './Thumbnail.jsx';
 import { formatViews, timeAgo } from '../utils/format';
 import { matchPercent } from '../utils/match';
-import { IconSparkles } from './icons.jsx';
+import { IconPlay, IconSparkles } from './icons.jsx';
 
 /**
  * Thẻ video (VideoItem trong thiết kế): thumbnail + thời lượng, tiêu đề, tên kênh, lượt xem, thời gian đăng.
@@ -30,7 +30,7 @@ export default function VideoCard({ video, horizontal = false }) {
   if (horizontal) {
     return (
       <Link to={to} className="group flex gap-3 rounded-lg p-1 -m-1 hover:bg-surface/70 transition-colors">
-        <div className="relative w-40 shrink-0">
+        <div className="relative w-40 shrink-0 rounded-lg transition-all duration-300 group-hover:ring-2 group-hover:ring-accent">
           <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds} rounded="rounded-lg" />
         </div>
         <div className="min-w-0 py-0.5">
@@ -45,10 +45,17 @@ export default function VideoCard({ video, horizontal = false }) {
 
   return (
     <Link to={to} className="group block">
-      <div className="relative">
+      <div className="relative rounded-xl transition-all duration-300 ease-out
+        group-hover:-translate-y-1 group-hover:shadow-[0_14px_32px_-8px_rgba(229,48,74,0.45)]">
         <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds}
-          className="ring-1 ring-white/5 group-hover:ring-white/15 transition" />
+          className="ring-1 ring-white/5 transition-all duration-300 group-hover:ring-2 group-hover:ring-accent" />
         {badge}
+        <span className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <span className="grid place-items-center w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/30
+            scale-75 group-hover:scale-100 transition-transform duration-300">
+            <IconPlay className="w-5 h-5 text-white translate-x-[1px]" />
+          </span>
+        </span>
       </div>
       <div className="flex gap-3 mt-3">
         <Avatar name={channel} size={36} />

@@ -61,6 +61,7 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 - Nền tối kiểu YouTube/Netflix, một màu nhấn đỏ-hồng `#e5304a`; khai báo trong `tailwind.config.js` (`bg`, `surface`, `surface-2/3`, `line`, `fg`, `muted`, `subtle`, `accent`, `success/warning/danger/info`). Font Inter (hỗ trợ tiếng Việt).
 - Ảnh thu nhỏ khung 16:9; dữ liệu mẫu là poster TMDb (ảnh dọc) nên vẽ 2 lớp: nền là chính ảnh phóng to + làm mờ, trên là ảnh đầy đủ. Không có ảnh → nền gradient + chữ cái đầu.
 - Mọi trạng thái đều có giao diện: đang tải (Skeleton), trống (EmptyState), lỗi (EmptyState + "Thử lại"), thông báo (Toast), thao tác nguy hiểm (ConfirmModal).
+- Chuyển động (Bước 5b): thẻ video khi rê chuột nổi lên, viền màu nhấn, hiện nút phát; chuyển trang hiện dần (`animate-page-in`, key theo đường dẫn); banner trang chủ phóng chậm; trang đăng nhập/đăng ký có lưới ảnh phim mờ cuộn dọc rất chậm (`components/PosterWall.jsx`).
 - Chỉ tối ưu cho màn hình máy tính (≥ 1280 px).
 
 ## 6. Thay đổi backend đi kèm (module của tôi)

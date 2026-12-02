@@ -105,7 +105,9 @@ export default function WatchVideo() {
     const w = watched.current;
     if (w.last != null) {
       const delta = t - w.last;
-      if (delta > 0 && delta < 2) w.seconds += delta; // nhảy > 2 giây = tua, không tính
+      // Nhảy xa hơn bình thường = tua, không tính. Ngưỡng theo tốc độ phát (phát 2x thì mỗi lần nhảy ~0,5 giây video).
+      const limit = Math.max(2, 1.5 * (e.currentTarget.playbackRate || 1));
+      if (delta > 0 && delta < limit) w.seconds += delta;
     }
     w.last = t;
   };
