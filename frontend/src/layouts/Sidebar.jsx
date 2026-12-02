@@ -35,7 +35,7 @@ const NAV = [
 export default function Sidebar({ collapsed }) {
   const { isAdmin, isAuthenticated } = useAuth();
   return (
-    <aside className={`fixed top-14 bottom-0 left-0 z-30 bg-bg border-r border-line/60 overflow-y-auto transition-[width] duration-200
+    <aside className={`fixed top-14 bottom-0 left-0 z-30 bg-surface border-r border-line overflow-y-auto transition-[width] duration-200
       ${collapsed ? 'w-[72px]' : 'w-60'}`}>
       <nav className="p-3 space-y-4">
         {NAV.filter((g) => (!g.adminOnly || isAdmin) && (!g.authOnly || isAuthenticated)).map((group, gi) => (

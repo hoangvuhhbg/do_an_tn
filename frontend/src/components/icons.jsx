@@ -51,7 +51,7 @@ export const IconSettings = (p) => <Svg {...p}><circle cx="12" cy="12" r="3" /><
 export function Logo({ className = '' }) {
   return (
     <span className={`inline-flex items-center gap-2 select-none ${className}`}>
-      <span className="grid place-items-center w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-[#ff7a59] shadow-[0_4px_14px_rgba(229,48,74,0.45)]">
+      <span className="grid place-items-center w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-accent shadow-[0_4px_14px_rgba(31,122,128,0.3)]">
         <IconPlay className="w-4 h-4 text-white translate-x-[1px]" />
       </span>
       <span className="text-[19px] font-extrabold tracking-tight">

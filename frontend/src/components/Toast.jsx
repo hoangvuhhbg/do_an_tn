@@ -12,7 +12,7 @@ export default function Toast({ type = 'info', message, action, onClose }) {
   const s = STYLES[type];
   const Icon = s.icon;
   return (
-    <div className="relative overflow-hidden flex items-start gap-3 bg-surface-2 border border-line rounded-xl shadow-pop px-4 py-3.5 animate-slide-in-right">
+    <div className="relative overflow-hidden flex items-start gap-3 bg-surface border border-line rounded-xl shadow-pop px-4 py-3.5 animate-slide-in-right">
       <span className={`absolute left-0 inset-y-0 w-1 ${s.bar}`} />
       <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${s.color}`} />
       <div className="flex-1 text-sm leading-relaxed">

@@ -19,12 +19,12 @@ export default function Thumbnail({ src, title = '', duration, className = '', r
   let h = 0;
   for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <div className={`relative aspect-video overflow-hidden bg-surface-2 ${rounded} ${className}`}>
+    <div className={`relative aspect-video overflow-hidden bg-surface-3 ${rounded} ${className}`}>
       {hasImg ? (
         <>
           {portrait && (
             <img src={src} alt="" aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-60" />
+              className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-40" />
           )}
           <img src={src} alt={title} loading="lazy" onError={() => setFailed(true)}
             onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)}
@@ -37,7 +37,7 @@ export default function Thumbnail({ src, title = '', duration, className = '', r
         </div>
       )}
       {duration > 0 && (
-        <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[11px] font-semibold tracking-wide">
+        <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white text-[11px] font-semibold tracking-wide">
           {formatDuration(duration)}
         </span>
       )}

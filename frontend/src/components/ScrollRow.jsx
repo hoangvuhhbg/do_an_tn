@@ -52,7 +52,7 @@ function Arrow({ dir, top, onClick }) {
     <button type="button" onClick={onClick} aria-label={dir < 0 ? 'Cuộn trái' : 'Cuộn phải'}
       style={{ top }}
       className={`absolute -translate-y-1/2 ${dir < 0 ? 'left-0' : 'right-0'} z-10 grid place-items-center w-9 h-9 rounded-full
-        bg-surface-2/95 border border-line shadow-pop text-fg hover:bg-accent hover:border-accent transition-colors duration-200`}>
+        bg-surface-2/95 border border-line shadow-pop text-fg hover:bg-accent hover:text-white hover:border-accent transition-colors duration-200`}>
       <IconChevronRight className={`w-5 h-5 ${dir < 0 ? 'rotate-180' : ''}`} />
     </button>
   );

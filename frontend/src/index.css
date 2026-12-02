@@ -3,27 +3,27 @@
 @tailwind utilities;
 
 @layer base {
-  html { color-scheme: dark; }
+  html { color-scheme: light; }
   body { @apply bg-bg text-fg font-sans; }
   /* Viền focus chỉ hiện khi dùng bàn phím (focus-visible), không hiện khi bấm chuột */
   a, button, summary, [role="button"], [tabindex] { -webkit-tap-highlight-color: transparent; }
   a:focus:not(:focus-visible), button:focus:not(:focus-visible), summary:focus:not(:focus-visible),
   [role="button"]:focus:not(:focus-visible), [tabindex]:focus:not(:focus-visible) { outline: none; box-shadow: none; }
   a:focus-visible, button:focus-visible, summary:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid #e5304a; outline-offset: 2px;
+    outline: 2px solid #1F7A80; outline-offset: 2px;
   }
-  ::selection { @apply bg-accent/40; }
-  * { scrollbar-width: thin; scrollbar-color: #3a3a45 transparent; }
+  ::selection { background: rgba(133,206,209,0.5); color: #18181b; }
+  * { scrollbar-width: thin; scrollbar-color: #c9c9d2 transparent; }
 }
 
 @layer components {
-  .card { @apply bg-surface border border-line rounded-xl; }
+  .card { @apply bg-surface border border-line rounded-xl shadow-card; }
   .page { @apply px-8 py-6 max-w-[1600px] mx-auto; }
   .page-title { @apply text-2xl font-bold tracking-tight; }
   .page-subtitle { @apply text-sm text-muted mt-1; }
   .skeleton {
     @apply rounded-md animate-shimmer;
-    background: linear-gradient(90deg, #1f1f26 0px, #2a2a33 120px, #1f1f26 240px);
+    background: linear-gradient(90deg, #ececf0 0px, #f6f6f9 120px, #ececf0 240px);
     background-size: 800px 100%;
   }
   .link { @apply text-accent hover:text-accent-hover hover:underline underline-offset-2; }

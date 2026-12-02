@@ -16,7 +16,7 @@ export default function PosterWall() {
   const columns = Array.from({ length: cols }, (_, c) => images.filter((_, i) => i % cols === c));
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <div className="absolute -inset-[20%] flex gap-4 -rotate-[8deg] opacity-[0.36]">
+      <div className="absolute -inset-[20%] flex gap-4 -rotate-[8deg] opacity-[0.5] saturate-[0.8]">
         {columns.map((col, c) => (
           <div key={c} className="flex-1 overflow-hidden">
             {/* nhân đôi danh sách để vòng lặp liền mạch (dịch -50%) */}

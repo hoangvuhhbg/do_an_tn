@@ -12,13 +12,13 @@ export default function ActivityRow({ video, progress, meta, action }) {
       <Link to={to} className="relative w-64 shrink-0">
         <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds} rounded="rounded-lg" />
         {progress != null && (
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25 rounded-b-lg overflow-hidden">
-            <div className="h-full bg-accent" style={{ width: `${Math.round(progress * 100)}%` }} />
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-black/30 rounded-b-lg overflow-hidden">
+            <div className="h-full bg-brand" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
         )}
       </Link>
       <div className="flex-1 min-w-0 py-1">
-        <Link to={to} className="text-[17px] font-semibold leading-snug line-clamp-2 hover:text-white">{video.title}</Link>
+        <Link to={to} className="text-[17px] font-semibold leading-snug line-clamp-2 hover:text-accent">{video.title}</Link>
         <p className="text-[13px] text-muted mt-1">{video.channelName || 'Kênh ẩn danh'} · {formatViews(video.viewCount)}</p>
         <p className="text-[13px] text-subtle mt-0.5">{meta}</p>
         {splitGenres(video.genre).length > 0 && (

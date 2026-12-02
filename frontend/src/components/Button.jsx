@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom';
 import Spinner from './Spinner.jsx';
 
 const VARIANTS = {
-  primary: 'bg-accent text-white hover:bg-accent-hover shadow-[0_4px_14px_rgba(229,48,74,0.3)]',
+  primary: 'bg-accent text-white hover:bg-accent-hover shadow-[0_4px_14px_rgba(31,122,128,0.25)]',
   secondary: 'bg-surface-2 text-fg hover:bg-surface-3 border border-line',
   ghost: 'text-muted hover:text-fg hover:bg-surface-2',
-  danger: 'bg-danger/10 text-red-400 border border-danger/30 hover:bg-danger/20',
-  'danger-solid': 'bg-danger text-white hover:bg-red-500',
-  success: 'bg-success/10 text-green-400 border border-success/30 hover:bg-success/20',
-  info: 'bg-info/10 text-blue-400 border border-info/30 hover:bg-info/20',
+  danger: 'bg-danger/10 text-danger-fg border border-danger/30 hover:bg-danger/20',
+  'danger-solid': 'bg-danger text-white hover:bg-danger-fg',
+  success: 'bg-success/10 text-success-fg border border-success/30 hover:bg-success/20',
+  info: 'bg-info/10 text-info-fg border border-info/30 hover:bg-info/20',
 };
 const SIZES = {
   sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',

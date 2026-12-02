@@ -8,7 +8,7 @@ function Field({ id, label, error, hint, children }) {
     <div className="space-y-1.5">
       {label && <label htmlFor={id} className="block text-[13px] font-medium text-muted">{label}</label>}
       {children}
-      {error ? <p className="text-xs text-red-400">{error}</p> : hint && <p className="text-xs text-subtle">{hint}</p>}
+      {error ? <p className="text-xs text-danger-fg">{error}</p> : hint && <p className="text-xs text-subtle">{hint}</p>}
     </div>
   );
 }

@@ -107,11 +107,11 @@ export default function PlaylistManagement() {
                 <div className="relative">
                   <Thumbnail src={p.thumbnailUrl} title={p.name} />
                   <div className="absolute inset-y-0 right-0 w-2/5 rounded-r-xl bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center">
-                    <IconPlaylist className="w-6 h-6" />
-                    <span className="mt-1 text-sm font-semibold">{p.videoCount} video</span>
+                    <IconPlaylist className="w-6 h-6 text-white" />
+                    <span className="mt-1 text-sm font-semibold text-white">{p.videoCount} video</span>
                   </div>
                   <div className="absolute inset-0 rounded-xl bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity grid place-items-center">
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold"><IconPlay className="w-4 h-4" /> Xem danh sách</span>
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-white"><IconPlay className="w-4 h-4" /> Xem danh sách</span>
                   </div>
                 </div>
               </button>
@@ -153,7 +153,7 @@ export default function PlaylistManagement() {
 function IconBtn({ title, danger, onClick, children }) {
   return (
     <button title={title} aria-label={title} onClick={onClick}
-      className={`p-2 rounded-full text-muted transition-colors ${danger ? 'hover:text-red-400 hover:bg-danger/10' : 'hover:text-fg hover:bg-surface-2'}`}>
+      className={`p-2 rounded-full text-muted transition-colors ${danger ? 'hover:text-danger-fg hover:bg-danger/10' : 'hover:text-fg hover:bg-surface-2'}`}>
       {children}
     </button>
   );

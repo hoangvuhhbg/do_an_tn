@@ -5,11 +5,11 @@ import PosterWall from '../components/PosterWall.jsx';
 /** Bố cục trang đăng nhập / đăng ký: nửa trái là lưới ảnh phim chuyển động chậm + giới thiệu, nửa phải là thẻ form. */
 export default function AuthLayout() {
   return (
-    <div className="min-h-screen grid grid-cols-[1.1fr_1fr] bg-bg">
-      <section className="relative overflow-hidden flex flex-col justify-between p-12 border-r border-line/60">
+    <div className="min-h-screen grid grid-cols-[1.1fr_1fr] bg-surface">
+      <section className="relative overflow-hidden flex flex-col justify-between p-12 border-r border-line bg-gradient-to-br from-aqua-100 to-aqua-300">
         <PosterWall />
-        <div className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-accent/25 blur-[120px]" />
-        <div className="absolute bottom-[-180px] right-[-120px] w-[480px] h-[480px] rounded-full bg-orange-500/15 blur-[120px]" />
+        <div className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-brand/40 blur-[120px]" />
+        <div className="absolute bottom-[-180px] right-[-120px] w-[480px] h-[480px] rounded-full bg-brand/30 blur-[120px]" />
         <Link to="/" className="relative"><Logo /></Link>
         <div className="relative max-w-lg">
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight">

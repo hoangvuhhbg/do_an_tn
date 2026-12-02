@@ -124,7 +124,7 @@ export default function ReportManagement() {
             className={`px-4 h-9 rounded-lg text-sm font-medium transition-colors
               ${status === t.value ? 'bg-surface-3 text-fg shadow' : 'text-muted hover:text-fg'}`}>
             {t.label}
-            {status === t.value && reports && <span className="ml-2 text-xs text-accent">{reports.length}</span>}
+            {status === t.value && reports && <span className="ml-2 text-xs text-accent-hover">{reports.length}</span>}
           </button>
         ))}
       </div>
@@ -177,7 +177,7 @@ export default function ReportManagement() {
                       {/* Nhóm nút căn giữa: hàng 1 xem xét (trung tính), hàng 2 quyết định (màu theo hành động) */}
                       <div className="mx-auto grid grid-cols-2 gap-2 w-[240px]">
                         <Button size="sm" variant="secondary" icon={IconInfo} onClick={() => setDetail(r)} className="w-full">Chi tiết</Button>
-                        <Button size="sm" variant="secondary" icon={IconPlay} onClick={() => openVideo(r)} className="w-full [&>svg]:text-blue-400">Xem video</Button>
+                        <Button size="sm" variant="secondary" icon={IconPlay} onClick={() => openVideo(r)} className="w-full [&>svg]:text-accent">Xem video</Button>
                         {r.status === 'PENDING' && (
                           <>
                             <Button size="sm" variant="danger" icon={IconTrash} onClick={() => startAction('resolve', r)} className="w-full">Xóa video</Button>
@@ -233,7 +233,7 @@ export default function ReportManagement() {
         ) : watching?.video ? (
           <div>
             {watching.video.status === 'BLOCKED' && (
-              <div className="mb-4 flex items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-red-300">
+              <div className="mb-4 flex items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger-fg">
                 <IconAlert className="w-4 h-4" /> Video này đã bị khóa — người dùng không còn xem được.
               </div>
             )}

@@ -51,7 +51,7 @@ export default function Login() {
       <p className="text-sm text-muted mt-1.5">Chào mừng bạn quay lại VideoHub.</p>
 
       {error && (
-        <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-red-300">
+        <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger-fg">
           <IconAlert className="w-4 h-4 mt-0.5 shrink-0" />{error}
         </div>
       )}

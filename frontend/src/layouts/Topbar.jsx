@@ -41,7 +41,7 @@ export default function Topbar({ onToggleSidebar }) {
   const go = (path) => { setMenuOpen(false); navigate(path); };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 h-14 flex items-center gap-4 px-4 bg-bg/90 backdrop-blur border-b border-line/60">
+    <header className="fixed top-0 inset-x-0 z-40 h-14 flex items-center gap-4 px-4 bg-surface shadow-card border-b border-line">
       <div className="flex items-center gap-2 w-[220px] shrink-0">
         <button onClick={onToggleSidebar} className="p-2 rounded-full text-muted hover:text-fg hover:bg-surface-2" aria-label="Thu gọn thanh bên">
           <IconMenu />

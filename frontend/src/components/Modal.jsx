@@ -21,7 +21,7 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
   const widths = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl' };
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-6">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-zinc-900/40 backdrop-blur-sm animate-fade-in" onClick={onClose} />
       <div role="dialog" aria-modal="true"
         className={`relative w-full ${widths[size]} card shadow-pop animate-slide-up max-h-[90vh] flex flex-col`}>
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-line">
@@ -46,7 +46,7 @@ export function ConfirmModal({
   open, onClose, onConfirm, title, message, confirmText = 'Xác nhận', cancelText = 'Hủy',
   variant = 'danger', loading = false, children,
 }) {
-  const color = variant === 'danger' ? 'text-red-400 bg-danger/10' : 'text-accent bg-accent-soft';
+  const color = variant === 'danger' ? 'text-danger-fg bg-danger/10' : 'text-accent bg-accent-soft';
   return (
     <Modal open={open} onClose={loading ? undefined : onClose} title={title} size="sm"
       footer={(

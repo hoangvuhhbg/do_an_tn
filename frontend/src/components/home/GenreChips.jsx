@@ -8,13 +8,13 @@ export default function GenreChips({ genres, value, onChange }) {
     return (
       <button key={g || 'all'} onClick={() => onChange(g)}
         className={`h-9 px-4 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200
-          ${active ? 'bg-fg text-bg shadow' : 'bg-surface-2 text-fg/90 hover:bg-surface-3'}`}>
+          ${active ? 'bg-brand text-[#18181b] border border-brand shadow-sm' : 'bg-surface text-fg border border-line hover:border-brand hover:bg-accent-soft'}`}>
         {label}
       </button>
     );
   };
   return (
-    <div className="sticky top-14 z-20 -mx-8 px-8 py-3 bg-bg/90 backdrop-blur border-b border-line/40">
+    <div className="sticky top-14 z-20 -mx-8 px-8 py-3 bg-bg/90 backdrop-blur border-b border-line">
       <ScrollRow className="gap-2 px-0" deps={[genres.length]} testId="genre-chips">
         {chip('', 'Tất cả')}
         {genres.map((g) => chip(g, genreLabel(g)))}

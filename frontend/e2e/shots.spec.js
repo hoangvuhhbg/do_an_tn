@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, newTestUser, loginUI, blurAll, MOVIES, ADMIN, sql, cleanupE2E } from './helpers.js';
+import { api, tokenOf, newTestUser, loginUI, blurAll, MOVIES, ADMIN, sql, cleanupE2E } from './helpers.js';
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../docs/screenshots');
 const shot = async (page, name) => {
@@ -15,7 +15,8 @@ async function settleCarousel(page) {
   await page.locator('button[aria-label^="Chọn phim 1"]').click();
   await page.locator('.hero-carousel').hover({ position: { x: 600, y: 200 } });
   await page.waitForTimeout(1500);
-  await page.evaluate(() => document.activeElement?.blur());
+  await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+  await page.waitForTimeout(300);
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -26,6 +27,12 @@ test.afterAll(() => {
 });
 
 test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
+  // Đưa tài khoản demo về đúng kịch bản: lịch sử chỉ có Star Wars (các lần chạy trước có thể làm lịch sử lệch)
+  const demoToken = await tokenOf('demo');
+  const hist = (await api.get('/api/v1/me/history?page=0&size=100', demoToken)).data;
+  for (const v of hist.videos || hist.content || hist.items || []) {
+    if ((v.id || v.video?.id) !== MOVIES.starWars.id) await api.del(`/api/v1/me/history/${v.id || v.video.id}`, demoToken);
+  }
   // 01–02: khách
   await page.goto('/login');
   await page.getByLabel('Tên đăng nhập').fill('');
@@ -47,6 +54,7 @@ test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
   await page.waitForTimeout(2500);
   await shot(page, '04-xem-video.png');
 
+  await page.route('**/api/v1/videos/*/progress', (r) => r.abort()); // chỉ để chụp, không ghi lịch sử
   await page.goto(`/watch?v=${MOVIES.jedi.id}`);
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Phim yêu thích')).toBeVisible();

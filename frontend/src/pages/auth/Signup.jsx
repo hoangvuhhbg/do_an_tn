@@ -55,7 +55,7 @@ export default function Signup() {
       <h2 className="text-2xl font-bold tracking-tight">Tạo tài khoản</h2>
       <p className="text-sm text-muted mt-1.5">Đăng ký để nhận gợi ý video và lưu danh sách phát.</p>
       {error && (
-        <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-red-300">
+        <div className="mt-6 flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger-fg">
           <IconAlert className="w-4 h-4 mt-0.5 shrink-0" />{error}
         </div>
       )}

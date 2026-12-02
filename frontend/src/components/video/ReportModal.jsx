@@ -48,7 +48,7 @@ export default function ReportModal({ open, onClose, videoId, videoTitle }) {
             className={`flex items-center gap-3 px-3.5 py-3 rounded-lg border cursor-pointer transition-colors
               ${reason === r.value ? 'border-accent bg-accent-soft' : 'border-line hover:bg-surface-2'}`}>
             <input type="radio" name="reason" value={r.value} checked={reason === r.value}
-              onChange={() => setReason(r.value)} className="accent-[#e5304a] w-4 h-4" />
+              onChange={() => setReason(r.value)} className="accent-[#1F7A80] w-4 h-4" />
             <span className="text-sm">{r.label}</span>
           </label>
         ))}

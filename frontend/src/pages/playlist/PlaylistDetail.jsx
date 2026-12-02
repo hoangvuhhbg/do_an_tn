@@ -126,7 +126,7 @@ export default function PlaylistDetail() {
                     <Thumbnail src={v.thumbnailUrl} title={v.title} duration={v.durationSeconds} rounded="rounded-lg" />
                   </Link>
                   <div className="min-w-0">
-                    <Link to={`/watch?v=${encodeURIComponent(v.id)}`} className="font-semibold line-clamp-2 hover:text-white">{v.title}</Link>
+                    <Link to={`/watch?v=${encodeURIComponent(v.id)}`} className="font-semibold line-clamp-2 hover:text-accent">{v.title}</Link>
                     <p className="text-[13px] text-muted mt-1 truncate">{v.channelName || 'Kênh ẩn danh'} · {formatViews(v.viewCount)}</p>
                   </div>
                   <div className="flex gap-2">
