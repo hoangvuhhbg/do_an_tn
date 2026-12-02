@@ -2,7 +2,8 @@
 
 Tạo:
   - 1 Video cho mỗi phim trong movies_clean.csv (gộp phim trùng tmdb_id), kèm embedding vector(384).
-    Mọi video mẫu dùng chung file HLS của một video thật đã transcode (SHARED_VIDEO_ID).
+    Mọi video mẫu dùng chung file HLS của một video thật đã transcode (SHARED_VIDEO_ID, biến SAMPLE_SHARED_VIDEO_ID
+    trong .env), và có durationSeconds = thời lượng thật của video đó (đọc từ DB, do worker ghi bằng ffprobe).
   - 5 tài khoản kênh (kenh1..kenh5) làm người đăng, chia đều video.
   - 943 người dùng user1..user943 (từ u.user), cùng mật khẩu DEMO_PASSWORD (băm BCrypt như user-service).
   - WatchHistory từ u.data (mỗi đánh giá = 1 lượt xem), Like cho đánh giá >= 4 sao.
@@ -32,13 +33,14 @@ from common import EMBEDDINGS_META, EMBEDDINGS_NPY, MOVIES_CLEAN_CSV, PROCESSED_
 # ---------------------------------------------------------------------------
 # Hằng số
 # ---------------------------------------------------------------------------
-SHARED_VIDEO_ID = "0c_i7mZcyKY"                       # video thật đã transcode ở Bước 1
+load_dotenv(REPO_ROOT / ".env")
+# Video thật đã transcode dùng làm file phát chung (Bước 3: demo.mp4 "Big Buck Bunny" của tài khoản chieu)
+SHARED_VIDEO_ID = os.getenv("SAMPLE_SHARED_VIDEO_ID", "0c_i7mZcyKY").strip()
 SHARED_OBJECT_KEY = f"{SHARED_VIDEO_ID}/playlist.m3u8"  # key HLS trong bucket hls-videos
 HLS_BUCKET = "hls-videos"
 MINIO_ENDPOINT = "http://127.0.0.1:9000"
 
 POSTER_BASE = "https://image.tmdb.org/t/p/w342"
-DEFAULT_DURATION = 6000      # giây (100 phút): dữ liệu không có thời lượng phim
 NUM_CHANNELS = 5
 WATCH_NOISE = 0.05           # tỉ lệ xem = 0.2 * sao ± 5%
 COMPLETED_RATIO = 0.9
@@ -139,10 +141,14 @@ def fix_schema(cur):
     """)
     if cur.rowcount:
         print(f"Đã sửa object_key cho {cur.rowcount} video COMPLETED còn đuôi .mp4")
-    cur.execute("SELECT status, object_key FROM video WHERE id = %s", (SHARED_VIDEO_ID,))
+    cur.execute("SELECT status, object_key, duration_seconds FROM video WHERE id = %s", (SHARED_VIDEO_ID,))
     row = cur.fetchone()
     if row is None or row[0] != "COMPLETED" or row[1] != SHARED_OBJECT_KEY:
         raise SystemExit(f"Video {SHARED_VIDEO_ID} không ở trạng thái COMPLETED với object_key {SHARED_OBJECT_KEY}: {row}")
+    if not row[2] or row[2] <= 0:
+        raise SystemExit(f"Video {SHARED_VIDEO_ID} chưa có duration_seconds (upload lại qua worker có ffprobe).")
+    print(f"Thời lượng file phát chung: {row[2]} giây")
+    return int(row[2])
 
 
 def delete_old_sample(cur):
@@ -189,7 +195,7 @@ def insert_users(cur, pw_hash):
     return channel_ids, user_ids
 
 
-def insert_videos(cur, canon, emb, channel_ids):
+def insert_videos(cur, canon, emb, channel_ids, duration):
     now = datetime.now().replace(microsecond=0)
 
     def rows():
@@ -200,16 +206,16 @@ def insert_videos(cur, canon, emb, channel_ids):
             created = rd.to_pydatetime() if pd.notna(rd) else now
             desc = m["description"] if isinstance(m["description"], str) else None
             yield (m["video_id"], SHARED_OBJECT_KEY, m["title"], "COMPLETED", channel_ids[k % len(channel_ids)],
-                   desc, m["genres"], DEFAULT_DURATION, thumb, created, created, vec_literal(emb[int(m["row"])]))
+                   desc, m["genres"], duration, thumb, created, created, vec_literal(emb[int(m["row"])]))
 
     copy_rows(cur, "COPY video (id, object_key, title, status, uploader_id, description, genre, duration_seconds, "
                    "thumbnail_url, created_at, updated_at, embedding) FROM STDIN", rows())
 
 
-def insert_interactions(cur, ratings, user_ids):
+def insert_interactions(cur, ratings, user_ids, video_duration):
     rng = np.random.default_rng(SEED)
     ratio = np.clip(0.2 * ratings["rating"].to_numpy() + rng.uniform(-WATCH_NOISE, WATCH_NOISE, len(ratings)), 0.05, 1.0)
-    duration = np.rint(DEFAULT_DURATION * ratio).astype(int)
+    duration = np.rint(video_duration * ratio).astype(int)
     completed = ratio >= COMPLETED_RATIO
     # Dời thời gian: lượt mới nhất = bây giờ, giữ nguyên khoảng cách giữa các lượt
     offset = datetime.now().replace(microsecond=0).timestamp() - int(ratings["ts"].max())
@@ -263,7 +269,6 @@ def verify(cur, canon, emb):
 
 
 def main():
-    load_dotenv(REPO_ROOT / ".env")
     demo_pw = os.getenv("DEMO_PASSWORD", "").strip()
     if not demo_pw:
         raise SystemExit("Thiếu DEMO_PASSWORD trong .env")
@@ -287,12 +292,12 @@ def main():
 
     with psycopg.connect(conninfo) as conn:      # một transaction: lỗi giữa chừng thì không ghi gì
         with conn.cursor() as cur:
-            fix_schema(cur)
+            duration = fix_schema(cur)
             print("Xóa dữ liệu mẫu cũ...")
             delete_old_sample(cur)
             channel_ids, user_ids = insert_users(cur, pw_hash)
-            insert_videos(cur, canon, emb, channel_ids)
-            n_completed, first, last = insert_interactions(cur, ratings, user_ids)
+            insert_videos(cur, canon, emb, channel_ids, duration)
+            n_completed, first, last = insert_interactions(cur, ratings, user_ids, duration)
             print(f"Lượt xem: completed {n_completed}, thời gian từ {first} đến {last}")
         conn.commit()
         with conn.cursor() as cur:
