@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import Button from '../Button.jsx';
 import Skeleton from '../Skeleton.jsx';
 import SaveToPlaylistModal from '../video/SaveToPlaylistModal.jsx';
-import { IconBookmark, IconPlay, IconSparkles, IconFire, IconChevronRight } from '../icons.jsx';
+import { IconBookmark, IconPlay, IconSparkles, IconFire } from '../icons.jsx';
 import { formatDuration, formatViews, timeAgo } from '../../utils/format';
 import { genreLabel, largeImage, splitGenres } from '../../utils/genres';
 import { matchPercent } from '../../utils/match';
@@ -40,6 +40,12 @@ export default function HeroBanner({ videos }) {
   if (!videos) return <Skeleton className="h-[440px] rounded-2xl" />;
 
   const go = (i) => setIndex(((i % n) + n) % n);
+  // Phím ← → khi banner (hoặc phần tử bên trong) đang focus
+  const onKey = (e) => {
+    if (e.target !== e.currentTarget && e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1); }
+  };
   const onSave = (id) => {
     if (isAuthenticated) setSaveId(id);
     else toast.info('Đăng nhập để lưu video vào danh sách phát.', {
@@ -49,7 +55,8 @@ export default function HeroBanner({ videos }) {
 
   return (
     <section className="relative h-[440px] rounded-2xl overflow-hidden border border-line/60 shadow-card animate-fade-in"
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel">
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel"
+      tabIndex={0} onKeyDown={onKey}>
       {videos.map((video, i) => {
         const active = i === index;
         const pct = matchPercent(video.matchScore);
@@ -65,7 +72,7 @@ export default function HeroBanner({ videos }) {
             <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/85 to-bg/10" />
             <div className="absolute inset-0 bg-gradient-to-t from-bg/90 via-transparent to-transparent" />
 
-            <div className="relative h-full flex flex-col justify-end p-10 pb-14 max-w-[640px]">
+            <div className="relative h-full flex flex-col justify-end py-10 pb-14 pl-[8%] pr-10 max-w-[calc(8%+640px)]">
               <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent text-white text-xs font-bold uppercase tracking-wider">
                 {personal ? <IconSparkles className="w-3.5 h-3.5" /> : <IconFire className="w-3.5 h-3.5" />}
                 {personal ? 'Đề xuất hàng đầu cho bạn' : 'Phổ biến nhất 30 ngày qua'}
@@ -98,13 +105,14 @@ export default function HeroBanner({ videos }) {
 
       {n > 1 && (
         <>
+          {/* Dải bấm vô hình sát hai mép (7% chiều rộng); nội dung có lề trái 8% nên không bị đè */}
           <button type="button" onClick={() => go(index - 1)} aria-label="Phim trước"
-            className="absolute left-3 top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur transition-colors">
-            <IconChevronRight className="w-5 h-5 rotate-180" />
+            className="group absolute inset-y-0 left-0 w-[7%] z-10 cursor-pointer">
+            <span className="absolute inset-0 bg-gradient-to-r from-black/45 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200" />
           </button>
-          <button type="button" onClick={() => go(index + 1)} aria-label="Phim kế tiếp"
-            className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur transition-colors">
-            <IconChevronRight className="w-5 h-5" />
+          <button type="button" onClick={() => go(index + 1)} aria-label="Phim sau"
+            className="group absolute inset-y-0 right-0 w-[7%] z-10 cursor-pointer">
+            <span className="absolute inset-0 bg-gradient-to-l from-black/45 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200" />
           </button>
           <div className="absolute right-6 bottom-5 flex items-center gap-2">
             {videos.map((v, i) => (
