@@ -8,17 +8,20 @@ server:
 spring:
   application:
     name: user-service
+  config:
+    # Đọc biến từ file .env ở gốc repo (chạy service từ thư mục services/user-service)
+    import: "optional:file:../../.env[.properties]"
 
   datasource:
-    url: jdbc:mysql://localhost:3306/do_an?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
-    password: nghvpbm28122004
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:do_an}
+    username: ${POSTGRES_USER:do_an}
+    password: ${POSTGRES_PASSWORD:do_an_pw}
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
@@ -31,7 +34,13 @@ logging:
       springframework:
         web: INFO
 
-# JWT
+# JWT (secret phải giống videoservice)
 jwt:
   secret: ${JWT_SECRET_KEY:enhNPiN2TjlLKiJMcCE1UkBqVyYzZihCX21TNnQ/WVt1RTFxKUE0ZFhoN2dDekorVi1QMG9JOHdRL0x+eEcnew==}
-  expiration: 3600000
+  expiration: ${JWT_EXPIRATION:3600000}
+
+# Tài khoản quản trị tạo sẵn khi khởi động (AdminSeeder)
+app:
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:admin123}

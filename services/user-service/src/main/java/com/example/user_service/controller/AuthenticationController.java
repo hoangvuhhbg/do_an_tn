@@ -1,9 +1,12 @@
 package com.example.user_service.controller;
 
+import com.example.user_service.Entity.Role;
 import com.example.user_service.Entity.User;
 import com.example.user_service.repository.UserRepository;
 import com.example.user_service.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -43,18 +46,22 @@ public class AuthenticationController {
         );
 
         final UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-        return jwtUtil.generateToken(userDetails.getUsername());
+        // Lấy User đầy đủ để đưa userId và role vào JWT
+        final User account = userRepository.findByUsername(userDetails.getUsername());
+        return jwtUtil.generateToken(account);
     }
 
     @PostMapping("/signup")
-    public String signup(@RequestBody User user){
+    public ResponseEntity<String> signup(@RequestBody User user){
         if(userRepository.existsByUsername(user.getUsername())){
-            return "User already exists";
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("User already exists");
         }
         final User newUser = new User();
         newUser.setUsername(user.getUsername());
         newUser.setPassword(passwordEncoder.encode(user.getPassword()));
+        // Đăng ký công khai luôn là USER; ADMIN chỉ tạo bằng AdminSeeder
+        newUser.setRole(Role.USER);
         userRepository.save(newUser);
-        return "User registered successfully";
+        return ResponseEntity.ok("User registered successfully");
     }
 }

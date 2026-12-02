@@ -1,5 +1,6 @@
 package com.example.user_service.security;
 
+import com.example.user_service.Entity.User;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
@@ -14,20 +15,27 @@ import java.util.Date;
 @Component
 @Slf4j
 public class JwtUtil {
+    public static final String CLAIM_USER_ID = "userId";
+    public static final String CLAIM_ROLE = "role";
+
     @Value("${jwt.secret}")
     private String jwtSecret;
     @Value("${jwt.expiration}")
-    private int jwtExpirationMs;
+    private long jwtExpirationMs;
 
     private SecretKey secretKey;
+
     @PostConstruct
     public void init(){
         this.secretKey = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String username){
+    /** Token chứa username (subject), userId và role để các service khác không phải gọi DB. */
+    public String generateToken(User user){
         return Jwts.builder()
-                .subject(username)
+                .subject(user.getUsername())
+                .claim(CLAIM_USER_ID, user.getId())
+                .claim(CLAIM_ROLE, user.getRole().name())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
                 .signWith(secretKey)
@@ -46,7 +54,7 @@ public class JwtUtil {
             Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token);
             return true;
         } catch (Exception e){
-            log.error("JWT validation error:", e.getMessage());
+            log.warn("JWT validation error: {}", e.getMessage());
         }
         return false;
     }
