@@ -1,4 +1,4 @@
-const COLORS = ['#1F7A80', '#c2410c', '#a16207', '#15803d', '#0f766e', '#1d4ed8', '#6d28d9', '#be185d'];
+const COLORS = ['#4F46E5', '#c2410c', '#a16207', '#15803d', '#0f766e', '#1d4ed8', '#6d28d9', '#be185d'];
 
 /** Ảnh đại diện chữ cái đầu, màu cố định theo tên (chưa có ảnh đại diện thật). */
 export default function Avatar({ name = '?', size = 36, className = '' }) {

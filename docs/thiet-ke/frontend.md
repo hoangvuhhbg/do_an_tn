@@ -58,25 +58,26 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 - Vite proxy (không qua gateway): `/api/v1/auth` → user-service 8081, còn lại `/api/v1` → videoservice 8082. Video HLS tải thẳng từ MinIO (`127.0.0.1:9000/hls-videos/...`, bucket public-read).
 
 ## 5. Hệ thống thiết kế
-- **Giao diện nền sáng, màu chủ đạo Aqua Splash** (Pantone 14-4812 TCX, `#85CED1`). Mọi màu khai báo tập trung trong `tailwind.config.js`; không dùng màu cứng rải rác (trừ chữ/lớp phủ trên ảnh). Font Inter (hỗ trợ tiếng Việt).
-- **Dải màu Aqua** (`aqua-*`) và vai trò:
+- **Giao diện nền sáng, màu chủ đạo Indigo** (`#4F46E5`), điểm nhấn phụ tím nhạt (`#8B7CF6`) *(03/12/2026: thay Aqua Splash `#85CED1`; nhóm chọn từ 3 phương án đề xuất)*. Mọi màu khai báo tập trung trong `tailwind.config.js`; không dùng màu cứng rải rác (trừ chữ/lớp phủ trên ảnh). Font Inter (hỗ trợ tiếng Việt).
+- **Dải màu Indigo** (`iris-*`, không dùng tên `indigo` để khỏi lẫn với bảng màu có sẵn của Tailwind) và vai trò:
 
   | Bậc | Mã | Dùng cho |
   |---|---|---|
-  | 50 | `#f2fafa` | nền pha aqua rất nhạt (nền trang `bg` = `#f6fbfb`) |
-  | 100 | `#e8f6f7` | mục đang chọn (`accent-soft`: sidebar, ghi chú), nền trái trang đăng nhập |
-  | 200 | `#d0eef0` | nền nhấn nhẹ |
-  | 300 | `#b4e2e4` | nền gradient trang đăng nhập |
-  | **400** | **`#85CED1`** (`brand`) | điểm nhấn: viền hover thẻ, chip thể loại đang chọn, thanh tiến độ + chấm băng chuyền, nhãn "Phù hợp xx%", chữ "Phù hợp" trong banner (trên lớp phủ tối) |
-  | 500–600 | `#5fb8bc`, `#3a9ba0` | dự phòng |
-  | **700** | **`#1F7A80`** (`accent`) | nút chính, link, chữ nhấn, chữ "Hub" của logo, viền focus bàn phím |
-  | 800 | `#17696f` (`accent-hover`) | hover/nhấn của nút chính |
+  | 50 | `#F5F5FF` | dự phòng (nền trang `bg` = `#F8F8FD`) |
+  | 100 | `#EBEBFE` | nền gradient trang đăng nhập (mục đang chọn dùng `accent-soft` = `#EEEFFE`: sidebar, ghi chú) |
+  | 200 | `#D9D8FC` | nền nhấn nhẹ |
+  | 300 | `#C2BEFA` | nền gradient trang đăng nhập |
+  | **400** | **`#8B7CF6`** (`brand`) | điểm nhấn phụ: viền hover thẻ, chip thể loại đang chọn, thanh tiến độ + chấm băng chuyền, nhãn "Phù hợp xx%", chữ "Phù hợp" trong banner (trên lớp phủ tối), khung sau của logo |
+  | 500–600 | `#7366F1`, `#5F55EA` | dự phòng |
+  | **700** | **`#4F46E5`** (`accent`) | nút chính, link, chữ nhấn, chữ "Hub" và khung trước của logo, viền focus bàn phím |
+  | 800 | `#4338CA` (`accent-hover`) | hover/nhấn của nút chính |
 
-- **Tương phản WCAG (đo bằng script):** chữ trắng trên `#1F7A80` = 5,06:1; `#1F7A80` trên trắng = 5,06:1, trên `#e8f6f7` = 4,56:1 (AA); chữ `#18181b` trên `#85CED1` = 9,9:1. **`#85CED1` trên trắng chỉ 1,79:1 nên không bao giờ làm màu chữ trên nền sáng** (chỉ làm viền, nền chip/nhãn, thanh tiến độ, hoặc chữ trên nền tối). Kiểm tự động toàn bộ trang ở 1280/1366/1920 px: không còn cặp chữ/nền dưới 4,5:1 ngoài vùng ảnh.
-- **Nền và chữ:** `bg #f6fbfb`, `surface #ffffff` (thẻ, thanh trên, thanh bên, modal, toast), `surface-2 #f1f1f4`, `surface-3 #e7e7ec`, `line #e4e4e9`; chữ `fg #18181b`, `muted #5b5b66`, `subtle #6b6b76` (≥ 4,6:1). Bóng nhẹ (`shadow-card`, `shadow-pop`, `shadow-lift`) thay cho viền tối; skeleton shimmer xám nhạt.
-- **Chữ trên ảnh = lớp phủ tối + chữ trắng** (chuẩn nền tảng video): banner trang chủ (lớp phủ `#0b1618`), thời lượng và nhãn trên thumbnail, lớp phủ "Xem danh sách" của playlist. Trình phát video giữ nền đen. Nhãn "Phù hợp xx%" trên thẻ: nền `#85CED1`, chữ `#18181b`.
+- **Tương phản WCAG (đo bằng script):** chữ trắng trên `#4F46E5` = 6,29:1 (trên `#4338CA` = 7,90:1); `#4F46E5` trên trắng = 6,29:1, trên nền trang = 5,94:1, trên `#EEEFFE` = 5,51:1; chữ `#18181b` trên `#8B7CF6` = 5,32:1; `#8B7CF6` trên lớp phủ banner = 5,75:1. **`#8B7CF6` trên trắng chỉ 3,33:1: đủ cho thành phần không phải chữ (thanh tiến độ, ≥ 3:1 theo WCAG 1.4.11) nhưng không bao giờ làm màu chữ trên nền sáng.** Kiểm tự động 84 màn hình (mọi trang khách/demo/admin, modal Lưu và Báo cáo, cuộn hết trang) ở 1280/1366/1920 px: không còn cặp chữ/nền dưới ngưỡng ngoài vùng ảnh. Khi đo đã sửa 2 chỗ chữ bị làm mờ bằng opacity: nút thao tác của dòng Lịch sử xem / Video đã thích (bỏ `opacity-70`), thẻ "Sắp ra mắt" ở trang admin (thay `opacity-60` bằng nền `surface-2` + viền nét đứt).
+- **Nền và chữ:** `bg #F8F8FD`, `surface #FFFFFF` (thẻ, thanh trên, thanh bên, modal, toast), `surface-2 #F1F1F8`, `surface-3 #E6E6F0`, `line #E5E5EF`; chữ `fg #17172A`, `muted #525266`, `subtle #646478` (≥ 5,1:1 trên nền trang và ô nhập). Bóng nhẹ (`shadow-card`, `shadow-pop`, `shadow-lift`) thay cho viền tối; skeleton shimmer xám nhạt.
+- **Chữ trên ảnh = lớp phủ tối + chữ trắng** (chuẩn nền tảng video): banner trang chủ (lớp phủ `#0F0C24`), thời lượng và nhãn trên thumbnail, lớp phủ "Xem danh sách" của playlist. Trình phát video giữ nền đen. Nhãn "Phù hợp xx%" trên thẻ: nền `#8B7CF6`, chữ `#18181b`.
 - **Màu trạng thái giữ hệ riêng, không theo accent:** thành công `#16a34a` (chữ `success-fg #166534`), cảnh báo `#d97706` (`#b45309`), lỗi/nguy hiểm `#dc2626` (`danger-fg #b91c1c`), thông tin `#2563eb` (`#1d4ed8`). Nút "Xóa video", "Xóa khỏi playlist" và thông báo lỗi luôn đỏ.
-- Logo/favicon: ô bo góc gradient `#85CED1 → #1F7A80` (favicon nền `#1F7A80`) với tam giác phát màu trắng; trang đăng nhập/đăng ký: nửa trái gradient aqua nhạt phủ lưới poster, nửa phải nền trắng.
+- **Logo "Chồng khung"** (`Logo` trong `components/icons.jsx`, SVG tự vẽ): hai khung bo góc xếp chồng (gợi danh sách phát / kho video), khung sau `brand`, khung trước `accent` có viền màu nền tách lớp, tam giác phát trắng. Tam giác căn theo **trọng tâm** (centroid) trùng tâm khung trước (cách căn quang học chuẩn của nút play; logo cũ bị lệch ≈1 px sang phải do `translate-x-[1px]`). Màu lấy từ token (`fill-brand`, `fill-accent`). Favicon `public/favicon.svg`: bản giản lược, tam giác to hơn để rõ ở 16 px. Trang đăng nhập/đăng ký: nửa trái gradient `iris-100 → iris-300` phủ lưới poster, nửa phải nền trắng.
+- **Chip thể loại:** viền focus bàn phím vẽ vào trong chip (`border-accent` + `ring-1 ring-inset`), không dùng outline cách 2 px như phần tử khác → chỉ một viền, không bị khung cuộn ngang cắt mép.
 - Ảnh thu nhỏ khung 16:9; dữ liệu mẫu là poster TMDb (ảnh dọc) nên vẽ 2 lớp: nền là chính ảnh phóng to + làm mờ, trên là ảnh đầy đủ. Không có ảnh → nền gradient + chữ cái đầu.
 - Mọi trạng thái đều có giao diện: đang tải (Skeleton), trống (EmptyState), lỗi (EmptyState + "Thử lại"), thông báo (Toast), thao tác nguy hiểm (ConfirmModal).
 - Chuyển động (Bước 5b): thẻ video khi rê chuột nổi lên, viền màu nhấn, hiện nút phát; chuyển trang hiện dần (`animate-page-in`, key theo đường dẫn); banner trang chủ phóng chậm; trang đăng nhập/đăng ký có lưới ảnh phim mờ cuộn dọc rất chậm (`components/PosterWall.jsx`).

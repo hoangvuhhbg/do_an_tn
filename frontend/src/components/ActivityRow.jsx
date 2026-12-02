@@ -25,7 +25,7 @@ export default function ActivityRow({ video, progress, meta, action }) {
           <p className="text-[12px] text-subtle mt-2">{splitGenres(video.genre).map(genreLabel).join(' · ')}</p>
         )}
       </div>
-      <div className="shrink-0 pt-1 opacity-70 group-hover:opacity-100 transition-opacity">{action}</div>
+      <div className="shrink-0 pt-1">{action}</div>
     </div>
   );
 }

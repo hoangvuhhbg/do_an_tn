@@ -121,7 +121,7 @@ function StatCard({ icon: Icon, tone, label, value, to }) {
 
 function ComingSoon({ icon: Icon, title, desc }) {
   return (
-    <div className="card p-5 opacity-60">
+    <div className="card p-5 bg-surface-2 border-dashed shadow-none">
       <div className="flex items-center gap-3">
         <span className="grid place-items-center w-10 h-10 rounded-lg bg-surface-3 text-muted"><Icon /></span>
         <div className="flex-1">

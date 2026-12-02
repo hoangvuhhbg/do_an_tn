@@ -1,25 +1,25 @@
-/** Hệ thống thiết kế VideoHub: nền sáng, một màu chủ đạo Aqua Splash (#85CED1). */
+/** Hệ thống thiết kế VideoHub: nền sáng, màu chủ đạo Indigo (#4F46E5), điểm nhấn phụ tím nhạt (#8B7CF6). */
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        bg: '#f6fbfb',          // nền trang (pha aqua rất nhạt)
-        surface: '#ffffff',     // thẻ, thanh trên, thanh bên
-        'surface-2': '#f1f1f4', // ô nhập, hover
-        'surface-3': '#e7e7ec',
-        line: '#e4e4e9',        // đường viền
-        fg: '#18181b',          // chữ chính
-        muted: '#5b5b66',       // chữ phụ
-        subtle: '#6b6b76',
-        // Aqua Splash (Pantone 14-4812 TCX = #85CED1). 400 chỉ dùng cho điểm nhấn KHÔNG chứa chữ trên nền sáng (1.79:1 với trắng).
-        aqua: {
-          50: '#f2fafa', 100: '#e8f6f7', 200: '#d0eef0', 300: '#b4e2e4', 400: '#85CED1',
-          500: '#5fb8bc', 600: '#3a9ba0', 700: '#1F7A80', 800: '#17696f',
+        bg: '#F8F8FD',          // nền trang (pha indigo rất nhạt)
+        surface: '#FFFFFF',     // thẻ, thanh trên, thanh bên
+        'surface-2': '#F1F1F8', // ô nhập, hover
+        'surface-3': '#E6E6F0',
+        line: '#E5E5EF',        // đường viền
+        fg: '#17172A',          // chữ chính
+        muted: '#525266',       // chữ phụ
+        subtle: '#646478',
+        // Dải Indigo của VideoHub. 400 (brand) chỉ làm nền chip/nhãn (chữ #18181b) hoặc thanh tiến độ (3,33:1 với trắng), KHÔNG làm chữ trên nền sáng.
+        iris: {
+          50: '#F5F5FF', 100: '#EBEBFE', 200: '#D9D8FC', 300: '#C2BEFA', 400: '#8B7CF6',
+          500: '#7366F1', 600: '#5F55EA', 700: '#4F46E5', 800: '#4338CA',
         },
-        brand: '#85CED1',       // điểm nhấn: viền, chip đang chọn, thanh tiến độ, chữ trên lớp phủ tối
-        accent: { DEFAULT: '#1F7A80', hover: '#17696f', soft: '#e8f6f7' }, // nút chính, link, chữ nhấn (AA với chữ trắng)
+        brand: '#8B7CF6',       // điểm nhấn phụ: chip đang chọn, thanh tiến độ, nhãn "Phù hợp xx%", chữ trên lớp phủ tối
+        accent: { DEFAULT: '#4F46E5', hover: '#4338CA', soft: '#EEEFFE' }, // nút chính, link, chữ nhấn (AA với chữ trắng)
         // Màu trạng thái: hệ riêng, không theo accent. *-fg dùng cho chữ trên nền sáng.
         success: '#16a34a', 'success-fg': '#166534',
         warning: '#d97706', 'warning-fg': '#b45309',
@@ -33,8 +33,8 @@ export default {
       boxShadow: {
         card: '0 1px 2px rgba(16,16,24,0.06), 0 4px 16px rgba(16,16,24,0.06)',
         pop: '0 12px 40px rgba(16,16,24,0.18)',
-        glow: '0 0 0 3px rgba(133,206,209,0.45)',
-        lift: '0 14px 32px -8px rgba(31,122,128,0.35)',
+        glow: '0 0 0 3px rgba(139,124,246,0.45)',
+        lift: '0 14px 32px -8px rgba(79,70,229,0.35)',
       },
       keyframes: {
         shimmer: { '0%': { backgroundPosition: '-400px 0' }, '100%': { backgroundPosition: '400px 0' } },

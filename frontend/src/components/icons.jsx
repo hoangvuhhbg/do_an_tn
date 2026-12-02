@@ -47,13 +47,19 @@ export const IconLock = (p) => <Svg {...p}><rect x="4" y="10" width="16" height=
 export const IconMore = (p) => <Svg {...p}><circle cx="5" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="19" cy="12" r="1" fill="currentColor" /></Svg>;
 export const IconSettings = (p) => <Svg {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></Svg>;
 
-/** Logo VideoHub. */
+/**
+ * Logo VideoHub: hai khung xếp chồng (gợi danh sách phát / kho video), khung trước có tam giác phát.
+ * Tam giác căn theo trọng tâm (centroid) trùng tâm khung trước. Màu lấy từ token brand / accent.
+ * Favicon (public/favicon.svg) là bản giản lược, tam giác to hơn để rõ ở 16 px.
+ */
 export function Logo({ className = '' }) {
   return (
     <span className={`inline-flex items-center gap-2 select-none ${className}`}>
-      <span className="grid place-items-center w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-accent shadow-[0_4px_14px_rgba(31,122,128,0.3)]">
-        <IconPlay className="w-4 h-4 text-white translate-x-[1px]" />
-      </span>
+      <svg viewBox="0 0 32 32" className="w-8 h-8 shrink-0" aria-hidden="true">
+        <rect x="9" y="1.5" width="21.5" height="21.5" rx="6" className="fill-brand" />
+        <rect x="1.5" y="9" width="21.5" height="21.5" rx="6" className="fill-accent stroke-surface" strokeWidth="2" />
+        <path d="M9.4 15L17.95 19.75L9.4 24.5Z" fill="#fff" stroke="#fff" strokeWidth="1.3" strokeLinejoin="round" />
+      </svg>
       <span className="text-[19px] font-extrabold tracking-tight">
         Video<span className="text-accent">Hub</span>
       </span>

@@ -69,8 +69,8 @@ export default function HeroBanner({ videos }) {
               <img src={largeImage(video.thumbnailUrl)} alt=""
                 className={`absolute inset-0 w-full h-full object-cover ${active ? 'animate-hero-zoom' : ''}`} />
             )}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0b1618] via-[#0b1618]/85 to-[#0b1618]/10" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0b1618]/90 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0F0C24] via-[#0F0C24]/85 to-[#0F0C24]/10" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0F0C24]/90 via-transparent to-transparent" />
 
             <div className="relative h-full text-white flex flex-col justify-end py-10 pb-14 pl-[max(4.5%,calc(3.5%+12px))] pr-10 max-w-[700px]">
               <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent text-white text-xs font-bold uppercase tracking-wider">

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Spinner from './Spinner.jsx';
 
 const VARIANTS = {
-  primary: 'bg-accent text-white hover:bg-accent-hover shadow-[0_4px_14px_rgba(31,122,128,0.25)]',
+  primary: 'bg-accent text-white hover:bg-accent-hover shadow-[0_4px_14px_rgba(79,70,229,0.25)]',
   secondary: 'bg-surface-2 text-fg hover:bg-surface-3 border border-line',
   ghost: 'text-muted hover:text-fg hover:bg-surface-2',
   danger: 'bg-danger/10 text-danger-fg border border-danger/30 hover:bg-danger/20',
