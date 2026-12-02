@@ -71,6 +71,15 @@ public class RecommendationService {
         return new RecommendationResponse(RecommendationResponse.POPULAR, getVideosByIds(ids));
     }
 
+    /** Video phổ biến, lọc theo thể loại nếu có (trang chủ: hàng theo thể loại, chip lọc). */
+    public List<VideoCardDTO> popularByGenre(String genre, int limit) {
+        if (genre == null || genre.isBlank()) {
+            return popular(limit, null).videos();
+        }
+        LocalDateTime since = LocalDateTime.now().minusDays(POPULAR_DAYS);
+        return getVideosByIds(videoRepository.findPopularIdsByGenre(since, genre.trim(), limit));
+    }
+
     /** VideoDAO.getVideosByIds: giữ đúng thứ tự của ids, bỏ video không còn COMPLETED. */
     public List<VideoCardDTO> getVideosByIds(List<String> ids) {
         if (ids == null || ids.isEmpty()) {

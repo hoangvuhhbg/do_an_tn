@@ -1,40 +1,104 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { getRecommendations } from '../../api/recommendations';
+import { getPopular, getRecommendations } from '../../api/recommendations';
 import { errorMessage } from '../../api/client';
 import VideoGrid from '../../components/VideoGrid.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import Button from '../../components/Button.jsx';
-import { IconFire, IconLogin, IconSparkles, IconAlert } from '../../components/icons.jsx';
+import HeroBanner from '../../components/home/HeroBanner.jsx';
+import GenreChips from '../../components/home/GenreChips.jsx';
+import VideoRow from '../../components/home/VideoRow.jsx';
+import { IconAlert, IconFire, IconLogin, IconSparkles } from '../../components/icons.jsx';
+import { HOME_GENRES, HOME_GENRE_ROWS, genreLabel, splitGenres } from '../../utils/genres';
 
 /**
- * UserHome.jsx — trang chủ hiển thị danh sách video gợi ý (thiết kế module gợi ý + playlist).
- * outSectionTitle → tiêu đề theo source; recommendedVideoList → VideoGrid; btnLogin → banner cho khách.
- * btnPlaylistManagement / btnLogout (thiết kế playlist) → nằm ở thanh bên và menu avatar.
+ * UserHome.jsx — trang chủ (thiết kế module gợi ý + playlist), bố cục kiểu nền tảng video:
+ *   chip thể loại → banner (gợi ý số 1 / phổ biến số 1) → lưới "Đề xuất cho bạn" | "Video phổ biến"
+ *   (outSectionTitle + recommendedVideoList) → hàng cuộn ngang "Phổ biến gần đây" và theo thể loại.
+ * Chọn chip thể loại G: banner + lưới chỉ còn video thuộc G (gợi ý cá nhân lọc trên client, phổ biến lọc ở API).
+ * btnLogin → banner mời đăng nhập cho khách.
  */
 export default function UserHome() {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const genre = params.get('genre') || '';
+  const [data, setData] = useState(null);          // { source, videos } từ /recommendations
+  const [genrePopular, setGenrePopular] = useState(null);
+  const [rows, setRows] = useState({});             // key -> VideoCard[]
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
 
+  // Gợi ý / phổ biến chính (lấy 50 để còn đủ video khi lọc theo thể loại)
   useEffect(() => {
     let alive = true;
-    setData(null);
-    setError('');
-    getRecommendations(24)
+    setData(null); setError('');
+    getRecommendations(50)
       .then((d) => alive && setData(d))
       .catch((e) => alive && setError(errorMessage(e)));
     return () => { alive = false; };
   }, [user?.userId, reload]);
 
-  const personal = data?.source === 'personal';
-  const Icon = personal ? IconSparkles : IconFire;
+  // Phổ biến trong thể loại đang chọn
+  useEffect(() => {
+    if (!genre) { setGenrePopular(null); return undefined; }
+    let alive = true;
+    setGenrePopular(null);
+    getPopular(genre, 24).then((v) => alive && setGenrePopular(v)).catch(() => alive && setGenrePopular([]));
+    return () => { alive = false; };
+  }, [genre]);
+
+  // Các hàng cuộn ngang (chỉ ở "Tất cả")
+  useEffect(() => {
+    if (genre) return undefined;
+    let alive = true;
+    const keys = [...(user ? ['recent'] : []), ...HOME_GENRE_ROWS];
+    setRows({});
+    keys.forEach((k) => {
+      getPopular(k === 'recent' ? '' : k, 20)
+        .then((v) => alive && setRows((r) => ({ ...r, [k]: v })))
+        .catch(() => alive && setRows((r) => ({ ...r, [k]: [] })));
+    });
+    return () => { alive = false; };
+  }, [genre, user?.userId]);
+
+  const personalList = useMemo(() => {
+    if (!data || data.source !== 'personal') return [];
+    return genre ? data.videos.filter((v) => splitGenres(v.genre).includes(genre)) : data.videos.slice(0, 21);
+  }, [data, genre]);
+  // Hiện gợi ý cá nhân khi có; lọc thể loại mà gợi ý không có phim nào của thể loại đó → dùng phổ biến của thể loại
+  const personal = personalList.length > 0;
+  const mainList = !data ? null
+    : personal ? personalList
+      : genre ? genrePopular : data.videos.slice(0, 21);
+
+  const hero = mainList?.[0] || null;
+  const gridVideos = mainList?.filter((v) => v.id !== hero?.id);
+  const popularBelow = genre && personal ? genrePopular?.filter((v) => v.id !== hero?.id) : null;
+  const gLabel = genre ? genreLabel(genre) : '';
+  const setGenre = (g) => setParams(g ? { genre: g } : {}, { replace: false });
+
+  if (error) {
+    return (
+      <div className="page">
+        <EmptyState icon={IconAlert} title="Không tải được danh sách video" description={error}
+          action={<Button variant="secondary" onClick={() => setReload((r) => r + 1)}>Thử lại</Button>} />
+      </div>
+    );
+  }
 
   return (
-    <div className="page">
+    <div className="page pt-0">
+      <GenreChips genres={HOME_GENRES} value={genre} onChange={setGenre} />
+
+      <div className="mt-5">
+        {mainList == null ? <HeroBanner video={null} />
+          : hero ? <HeroBanner video={hero} personal={personal && hero.matchScore != null} />
+            : null}
+      </div>
+
       {!user && (
-        <div className="mb-8 flex items-center justify-between gap-6 rounded-2xl border border-line bg-gradient-to-r from-accent/20 via-surface to-surface px-7 py-5">
+        <div className="mt-6 flex items-center justify-between gap-6 rounded-2xl border border-line bg-gradient-to-r from-accent/20 via-surface to-surface px-7 py-4">
           <div>
             <p className="font-semibold">Nhận gợi ý video dành riêng cho bạn</p>
             <p className="text-sm text-muted mt-0.5">Đăng nhập để hệ thống học từ lịch sử xem và lượt thích của bạn.</p>
@@ -43,29 +107,45 @@ export default function UserHome() {
         </div>
       )}
 
-      <div className="flex items-end justify-between mb-6">
-        <div>
-          <h1 className="page-title flex items-center gap-2.5">
-            {data && <Icon className="w-6 h-6 text-accent" />}
-            {data ? (personal ? 'Đề xuất cho bạn' : 'Video phổ biến') : 'Đang tải…'}
-          </h1>
-          {data && (
-            <p className="page-subtitle">
-              {personal
-                ? 'Dựa trên nội dung những video bạn đã xem và đã thích.'
-                : 'Những video được xem và thích nhiều nhất trong 30 ngày qua.'}
-            </p>
-          )}
+      {/* Lưới chính */}
+      <section className="mt-9">
+        <div className="mb-5">
+          <h2 className="page-title flex items-center gap-2.5">
+            {personal ? <IconSparkles className="w-6 h-6 text-accent" /> : <IconFire className="w-6 h-6 text-accent" />}
+            {personal ? 'Đề xuất cho bạn' : 'Video phổ biến'}{gLabel && <span className="text-muted font-semibold">· {gLabel}</span>}
+          </h2>
+          <p className="page-subtitle">
+            {personal
+              ? 'Dựa trên nội dung những video bạn đã xem và đã thích — % là mức độ giống với sở thích của bạn.'
+              : 'Những video được xem và thích nhiều nhất trong 30 ngày qua.'}
+          </p>
         </div>
-      </div>
+        {gridVideos && gridVideos.length === 0 ? (
+          <EmptyState title="Chưa có video nào" description="Chưa có video nào sẵn sàng để xem trong mục này." />
+        ) : (
+          <VideoGrid videos={gridVideos} loading={!gridVideos} skeletonCount={10} />
+        )}
+      </section>
 
-      {error ? (
-        <EmptyState icon={IconAlert} title="Không tải được danh sách video" description={error}
-          action={<Button variant="secondary" onClick={() => setReload((r) => r + 1)}>Thử lại</Button>} />
-      ) : data && data.videos.length === 0 ? (
-        <EmptyState title="Chưa có video nào" description="Hệ thống chưa có video nào sẵn sàng để xem." />
-      ) : (
-        <VideoGrid videos={data?.videos} loading={!data} />
+      {/* Khi lọc thể loại và đang có gợi ý cá nhân: thêm lưới phổ biến của thể loại */}
+      {popularBelow && popularBelow.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-xl font-bold flex items-center gap-2 mb-5"><IconFire className="w-5 h-5 text-accent" />Phổ biến · {gLabel}</h2>
+          <VideoGrid videos={popularBelow} />
+        </section>
+      )}
+
+      {/* Hàng cuộn ngang */}
+      {!genre && (
+        <div className="pb-6">
+          {user && (
+            <VideoRow title="Phổ biến gần đây" icon={IconFire} subtitle="Được cộng đồng xem và thích nhiều nhất 30 ngày qua"
+              videos={rows.recent ?? null} />
+          )}
+          {HOME_GENRE_ROWS.map((g) => (
+            <VideoRow key={g} title={genreLabel(g)} videos={rows[g] ?? null} onSeeAll={() => setGenre(g)} />
+          ))}
+        </div>
       )}
     </div>
   );

@@ -34,6 +34,24 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
                                 @Param("limit") int limit);
 
     /**
+     * Video phổ biến trong một thể loại (trang chủ, Bước 5b): cùng cách tính điểm như findPopularIds,
+     * chỉ lấy video có :genre trong cột genre ("Action, Sci-Fi" → ['Action','Sci-Fi']).
+     */
+    @Query(value = """
+            SELECT v.id FROM video v
+            LEFT JOIN (SELECT video_id, count(*) AS c FROM watch_history
+                       WHERE watched_at >= :since GROUP BY video_id) w ON w.video_id = v.id
+            LEFT JOIN (SELECT video_id, count(*) AS c FROM likes
+                       WHERE created_at >= :since GROUP BY video_id) l ON l.video_id = v.id
+            WHERE v.status = 'COMPLETED' AND CAST(:genre AS text) = ANY (string_to_array(v.genre, ', '))
+            ORDER BY coalesce(w.c, 0) + coalesce(l.c, 0) DESC, v.created_at DESC, v.id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<String> findPopularIdsByGenre(@Param("since") LocalDateTime since,
+                                       @Param("genre") String genre,
+                                       @Param("limit") int limit);
+
+    /**
      * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh (display_name, không có thì username),
      * tổng lượt xem, duration_seconds, created_at, genre.
      * Không giữ thứ tự của :ids (service tự sắp lại).
