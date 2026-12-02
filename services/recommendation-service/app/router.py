@@ -18,7 +18,8 @@ def get_service(request: Request, session: Session = Depends(get_session)) -> Re
 @router.get("/recommendations/users/{user_id}", response_model=RecommendationResponse)
 def get_user_recommendations(user_id: int, limit: int = Query(10, ge=1, le=100),
                              service: RecommendationService = Depends(get_service)):
-    return RecommendationResponse(video_ids=service.recommend_for_user(user_id, limit))
+    items = service.recommend_for_user_explained(user_id, limit)
+    return RecommendationResponse(video_ids=[i["video_id"] for i in items], items=items)
 
 
 @router.get("/recommendations/videos/{video_id}/related", response_model=RecommendationResponse)

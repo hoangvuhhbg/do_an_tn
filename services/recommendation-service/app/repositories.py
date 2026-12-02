@@ -45,6 +45,22 @@ class VideoRepository:
             stmt = stmt.where(Video.id.not_in(exclude_ids))
         return list(self.session.scalars(stmt))
 
+    def find_similar_scored(self, vector, exclude_ids: list[str], limit: int) -> list[tuple[str, float]]:
+        """Như find_similar nhưng trả kèm độ tương đồng cosine = 1 - khoảng cách cosine."""
+        distance = Video.embedding.cosine_distance(list(map(float, vector)))
+        stmt = (select(Video.id, distance)
+                .where(Video.status == COMPLETED_STATUS, Video.embedding.is_not(None))
+                .order_by(distance, Video.id)
+                .limit(limit))
+        if exclude_ids:
+            stmt = stmt.where(Video.id.not_in(exclude_ids))
+        return [(vid, 1.0 - float(d)) for vid, d in self.session.execute(stmt)]
+
+    def get_titles(self, video_ids: list[str]) -> dict[str, str]:
+        if not video_ids:
+            return {}
+        return dict(self.session.execute(select(Video.id, Video.title).where(Video.id.in_(video_ids))).all())
+
     def update_embedding(self, video_id: str, vector) -> bool:
         result = self.session.execute(
             update(Video).where(Video.id == video_id).values(embedding=list(map(float, vector))))

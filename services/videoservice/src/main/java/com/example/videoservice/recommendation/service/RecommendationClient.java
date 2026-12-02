@@ -27,12 +27,39 @@ public class RecommendationClient {
         this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
-    /** Body FastAPI trả về (RecommendationResponse bên Python). */
-    record IdsResponse(@JsonProperty("video_ids") List<String> videoIds) {
+    /** Body FastAPI trả về (RecommendationResponse bên Python). items chỉ có ở gợi ý cá nhân (D14). */
+    record IdsResponse(@JsonProperty("video_ids") List<String> videoIds, List<ItemResponse> items) {
+    }
+
+    record ItemResponse(@JsonProperty("video_id") String videoId,
+                        @JsonProperty("match_score") Double matchScore,
+                        @JsonProperty("reason_title") String reasonTitle) {
+    }
+
+    /** Một video gợi ý cá nhân kèm giải thích; reasonTitle/matchScore có thể null (FastAPI bản cũ). */
+    public record RecItem(String id, String reasonTitle, Double matchScore) {
     }
 
     public List<String> getRecommendedVideoIds(Long userId, int limit) {
-        return getIds("/recommendations/users/{userId}?limit={limit}", userId, limit);
+        return getRecommendations(userId, limit).stream().map(RecItem::id).toList();
+    }
+
+    /** Gợi ý cá nhân kèm lý do. Lỗi → danh sách rỗng (fallback video phổ biến, D3). */
+    public List<RecItem> getRecommendations(Long userId, int limit) {
+        try {
+            IdsResponse body = restClient.get().uri("/recommendations/users/{userId}?limit={limit}", userId, limit)
+                    .retrieve().body(IdsResponse.class);
+            if (body == null) return List.of();
+            if (body.items() != null) {
+                return body.items().stream()
+                        .map(i -> new RecItem(i.videoId(), i.reasonTitle(), i.matchScore())).toList();
+            }
+            return body.videoIds() == null ? List.of()
+                    : body.videoIds().stream().map(id -> new RecItem(id, null, null)).toList();
+        } catch (Exception e) {
+            log.warn("Recommendation Service lỗi (gợi ý user {}): {}", userId, e.getMessage());
+            return List.of();
+        }
     }
 
     public List<String> getRelatedVideoIds(String videoId, int limit) {

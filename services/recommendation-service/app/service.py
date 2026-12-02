@@ -38,14 +38,53 @@ class RecommendationService:
         return vec / norm if norm > 0 else None
 
     def recommend_for_user(self, user_id: int, limit: int) -> list[str]:
+        return [item["video_id"] for item in self.recommend_for_user_explained(user_id, limit)]
+
+    def recommend_for_user_explained(self, user_id: int, limit: int) -> list[dict]:
+        """Gợi ý cá nhân (thuật toán D11) kèm giải thích (D14, bổ sung so với báo cáo):
+          - match_score: cosine giữa video gợi ý và vector sở thích (chính là tiêu chí xếp hạng);
+          - reason_*: video đã xem/thích có embedding gần video gợi ý nhất, kèm cosine giữa hai video.
+        Danh sách và thứ tự giống hệt khi không giải thích."""
         interactions = self.interactions.get_user_interactions(user_id)
         if not interactions:
             return []   # chưa có lịch sử -> backend lấy video phổ biến
         seen = [it.video_id for it in interactions]
-        user_vec = self.build_user_vector(interactions, self.videos.get_embeddings(seen))
+        seen_emb = self.videos.get_embeddings(seen)
+        user_vec = self.build_user_vector(interactions, seen_emb)
         if user_vec is None:
             return []
-        return self.videos.find_similar(user_vec, exclude_ids=seen, limit=limit)
+        scored = self.videos.find_similar_scored(user_vec, exclude_ids=seen, limit=limit)
+        if not scored:
+            return []
+
+        # Lý do: chỉ xét video có trọng số > 0 (đã xem một phần hoặc đã thích) và có embedding
+        weights = {it.video_id: self.weight(it) for it in interactions}
+        reason_ids = [vid for vid in seen_emb if weights.get(vid, 0) > 0]
+        cand_emb = self.videos.get_embeddings([vid for vid, _ in scored])
+        reasons: dict[str, tuple[str, float]] = {}
+        if reason_ids and cand_emb:
+            cand_ids = [vid for vid, _ in scored if vid in cand_emb]
+            C = np.stack([cand_emb[v] for v in cand_ids]).astype(np.float64)
+            S = np.stack([seen_emb[v] for v in reason_ids]).astype(np.float64)
+            C /= np.linalg.norm(C, axis=1, keepdims=True)   # embedding đã chuẩn hóa, chuẩn hóa lại cho chắc
+            S /= np.linalg.norm(S, axis=1, keepdims=True)
+            sims = C @ S.T                                   # cosine từng cặp (ứng viên, video đã xem)
+            best = sims.argmax(axis=1)
+            for i, vid in enumerate(cand_ids):
+                reasons[vid] = (reason_ids[best[i]], float(sims[i, best[i]]))
+        titles = self.videos.get_titles(list({r for r, _ in reasons.values()}))
+
+        items = []
+        for vid, score in scored:
+            reason = reasons.get(vid)
+            items.append({
+                "video_id": vid,
+                "match_score": round(score, 4),
+                "reason_video_id": reason[0] if reason else None,
+                "reason_title": titles.get(reason[0]) if reason else None,
+                "reason_score": round(reason[1], 4) if reason else None,
+            })
+        return items
 
     def related_videos(self, video_id: str, limit: int) -> list[str]:
         emb = self.videos.get_embedding(video_id)

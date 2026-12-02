@@ -49,7 +49,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/videos/*/like", "/api/v1/videos/*/progress", "/api/v1/videos/*/violations").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/videos/*/playlists").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/me",
+                        .requestMatchers("/api/v1/me", "/api/v1/me/**",
                                 "/api/v1/playlists/**",
                                 "/api/v1/violations/**").authenticated()
                         // /api/v1/recommendations: JWT tùy chọn (khách nhận video phổ biến)

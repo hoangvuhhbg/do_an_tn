@@ -9,6 +9,8 @@ import UserHome from './pages/recommendation/UserHome.jsx';
 import WatchVideo from './pages/recommendation/WatchVideo.jsx';
 import PlaylistManagement from './pages/playlist/PlaylistManagement.jsx';
 import PlaylistDetail from './pages/playlist/PlaylistDetail.jsx';
+import WatchHistory from './pages/recommendation/WatchHistory.jsx';
+import LikedVideos from './pages/recommendation/LikedVideos.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
 import ReportManagement from './pages/violation/ReportManagement.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -35,6 +37,8 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/playlists" element={<PlaylistManagement />} />
           <Route path="/playlists/:id" element={<PlaylistDetail />} />
+          <Route path="/history" element={<WatchHistory />} />
+          <Route path="/liked" element={<LikedVideos />} />
         </Route>
 
         {/* Chỉ ADMIN */}

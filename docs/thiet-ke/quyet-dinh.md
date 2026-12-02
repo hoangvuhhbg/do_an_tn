@@ -82,6 +82,18 @@
 12. ✅ **Video phổ biến:** điểm = lượt xem + lượt thích trong 30 ngày, bằng điểm thì video mới hơn đứng trước; "Video liên quan" khi fallback loại chính video đang xem. API trả `{ source: "personal" | "related" | "popular", videos: [...] }`, mỗi video gồm id, title, thumbnailUrl, channelName, viewCount (tổng WatchHistory), durationSeconds, createdAt.
 13. ✅ **Cache và timeout:** key Redis `rec:user:{userId}` (JSON danh sách id), TTL 10 phút, chỉ lưu khi có kết quả cá nhân. RecommendationClient timeout 2 giây. `GET /api/v1/recommendations` không bắt buộc JWT.
 
+14. ✅ **Giải thích gợi ý: "Vì bạn đã xem …" và "Phù hợp xx%"** *(bổ sung so với báo cáo, Bước 5b)*.
+    - FastAPI `GET /recommendations/users/{id}` trả thêm `items` (giữ nguyên `video_ids` để client cũ chạy được). Danh sách và thứ tự video **không đổi** so với D11; chỉ thêm giải thích:
+      - `match_score` = cosine giữa video gợi ý và vector sở thích của user (chính là tiêu chí xếp hạng, nên giảm dần theo thứ tự).
+      - Lý do = video user đã xem (một phần) hoặc đã thích có embedding gần video gợi ý nhất (cosine lớn nhất); trả `reason_title`, `reason_score`.
+    - Spring Boot chuyển tiếp `reasonTitle`, `matchScore` trong `VideoCardDTO` (null với video phổ biến / liên quan / playlist). Cache `rec:user:{id}` lưu `[{id, reasonTitle, matchScore}]`; cache định dạng cũ coi như không có.
+    - Giao diện: **phần trăm phù hợp = round((cos + 1) / 2 × 100)** — đưa cosine từ [−1, 1] về [0, 100]. Với dữ liệu thật: cos 0,40 → 70%, 0,69 → 85%.
+15. ✅ **Trang "Lịch sử xem" và "Video đã thích"** *(bổ sung so với báo cáo, Bước 5b)*: hiện chính dữ liệu đầu vào của thuật toán để người dùng hiểu vì sao được gợi ý.
+    - `GET /api/v1/me/history?page=&size=`: mỗi video một dòng (lần xem gần nhất, tổng giây đã xem tối đa bằng thời lượng, đã xem hết chưa), mới nhất trước, chỉ video COMPLETED.
+    - `DELETE /api/v1/me/history/{videoId}`: xóa mọi lượt xem của video đó khỏi lịch sử và xóa cache gợi ý → video không còn ảnh hưởng tới gợi ý.
+    - `GET /api/v1/me/likes?page=&size=`: video đã thích, mới nhất trước. Bỏ thích dùng API toggle sẵn có (D5).
+    - Cần JWT (`/api/v1/me/**`). Trên trang có ghi chú "Hệ thống dùng dữ liệu này để gợi ý cho bạn".
+
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
 - ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.

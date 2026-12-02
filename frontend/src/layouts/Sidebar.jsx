@@ -1,16 +1,24 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { IconDashboard, IconFlag, IconHome, IconPlaylist } from '../components/icons.jsx';
+import { IconClock, IconDashboard, IconFlag, IconHome, IconPlaylist, IconThumbUp } from '../components/icons.jsx';
 
 /**
  * Thanh bên. Mỗi nhóm là một module; thêm mục mới (Video của tôi, Kênh đăng ký…) chỉ cần thêm vào NAV.
- * Nhóm "Quản trị" chỉ hiện với ADMIN.
+ * Nhóm "Của bạn" chỉ hiện khi đã đăng nhập, nhóm "Quản trị" chỉ hiện với ADMIN.
  */
 const NAV = [
   {
     items: [
       { to: '/', label: 'Trang chủ', icon: IconHome, end: true },
       { to: '/playlists', label: 'Danh sách phát', icon: IconPlaylist },
+    ],
+  },
+  {
+    title: 'Của bạn',
+    authOnly: true,
+    items: [
+      { to: '/history', label: 'Lịch sử xem', icon: IconClock },
+      { to: '/liked', label: 'Video đã thích', icon: IconThumbUp },
       // { to: '/my-videos', label: 'Video của tôi', icon: IconVideo },  ← module upload (dự kiến)
     ],
   },
@@ -25,12 +33,12 @@ const NAV = [
 ];
 
 export default function Sidebar({ collapsed }) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isAuthenticated } = useAuth();
   return (
     <aside className={`fixed top-14 bottom-0 left-0 z-30 bg-bg border-r border-line/60 overflow-y-auto transition-[width] duration-200
       ${collapsed ? 'w-[72px]' : 'w-60'}`}>
       <nav className="p-3 space-y-4">
-        {NAV.filter((g) => !g.adminOnly || isAdmin).map((group, gi) => (
+        {NAV.filter((g) => (!g.adminOnly || isAdmin) && (!g.authOnly || isAuthenticated)).map((group, gi) => (
           <div key={gi} className={gi > 0 ? 'pt-4 border-t border-line/60' : ''}>
             {group.title && !collapsed && (
               <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">{group.title}</p>

@@ -22,7 +22,7 @@ import java.util.Optional;
 public class RecommendationCache {
 
     static final Duration TTL = Duration.ofMinutes(10);
-    private static final TypeReference<List<String>> LIST_TYPE = new TypeReference<>() {};
+    private static final TypeReference<List<RecommendationClient.RecItem>> LIST_TYPE = new TypeReference<>() {};
 
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
@@ -31,7 +31,8 @@ public class RecommendationCache {
         return "rec:user:" + userId;
     }
 
-    public Optional<List<String>> get(Long userId) {
+    /** Định dạng cũ (mảng chuỗi id) không đọc được → coi như chưa có cache. */
+    public Optional<List<RecommendationClient.RecItem>> get(Long userId) {
         try {
             String json = redis.opsForValue().get(key(userId));
             return json == null ? Optional.empty() : Optional.of(objectMapper.readValue(json, LIST_TYPE));
@@ -41,7 +42,7 @@ public class RecommendationCache {
         }
     }
 
-    public void put(Long userId, List<String> videoIds) {
+    public void put(Long userId, List<RecommendationClient.RecItem> videoIds) {
         try {
             redis.opsForValue().set(key(userId), objectMapper.writeValueAsString(videoIds), TTL);
         } catch (Exception e) {

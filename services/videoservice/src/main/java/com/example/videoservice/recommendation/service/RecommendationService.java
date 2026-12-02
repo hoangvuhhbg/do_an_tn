@@ -33,15 +33,21 @@ public class RecommendationService {
     public RecommendationResponse forUser(Optional<Long> userId, int limit) {
         if (userId.isPresent()) {
             Long uid = userId.get();
-            List<String> ids = cache.get(uid).orElse(null);
-            if (ids == null) {
+            List<RecommendationClient.RecItem> recs = cache.get(uid).orElse(null);
+            if (recs == null) {
                 // Luôn lấy đủ CACHE_SIZE id rồi cắt theo limit: cache không phụ thuộc limit của lần gọi đầu.
-                ids = client.getRecommendedVideoIds(uid, Math.max(limit, CACHE_SIZE));
-                if (!ids.isEmpty()) {
-                    cache.put(uid, ids);   // chỉ lưu khi có kết quả cá nhân
+                recs = client.getRecommendations(uid, Math.max(limit, CACHE_SIZE));
+                if (!recs.isEmpty()) {
+                    cache.put(uid, recs);   // chỉ lưu khi có kết quả cá nhân (kèm lý do, D14)
                 }
             }
-            List<VideoCardDTO> videos = getVideosByIds(ids.size() > limit ? ids.subList(0, limit) : ids);
+            List<RecommendationClient.RecItem> top = recs.size() > limit ? recs.subList(0, limit) : recs;
+            Map<String, RecommendationClient.RecItem> byId = new HashMap<>();
+            top.forEach(r -> byId.putIfAbsent(r.id(), r));
+            List<VideoCardDTO> videos = getVideosByIds(top.stream().map(RecommendationClient.RecItem::id).toList())
+                    .stream()
+                    .map(v -> v.withReason(byId.get(v.id()).reasonTitle(), byId.get(v.id()).matchScore()))
+                    .toList();
             if (!videos.isEmpty()) {
                 return new RecommendationResponse(RecommendationResponse.PERSONAL, videos);
             }
