@@ -115,3 +115,6 @@ test-results/
 docs/baocao-full.md
 .env
 data/
+
+# Log và PID do start-all.sh tạo
+logs/

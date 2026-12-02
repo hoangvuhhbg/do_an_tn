@@ -51,6 +51,7 @@ Tính năng đầy đủ (mục tiêu): upload, tìm kiếm/xem, bình luận, g
 - **FFmpeg:** phải cài trên máy chạy worker (gọi lệnh `ffmpeg` qua ProcessBuilder).
 
 ### Cách chạy (local)
+**Một lệnh:** `./start-all.sh` (docker compose up → đợi Postgres/Redis/MinIO → user-service, videoservice, worker, FastAPI, frontend chạy nền, đợi từng cổng/health rồi in địa chỉ http://localhost:5173 + tài khoản demo/admin; dịch vụ nào đã chạy sẵn thì bỏ qua; khởi động lạnh ~1–2 phút). Log ở `logs/*.log` (PID ở `logs/pids/`, thư mục `logs/` đã trong .gitignore). Tắt tất cả (kể cả dịch vụ chạy tay, theo cổng): `./stop-all.sh` (dừng cả Docker, dữ liệu giữ nguyên). Các bước thủ công bên dưới dùng khi muốn chạy/debug từng service.
 1. `cp .env.example .env` (lần đầu), `docker compose up -d` (Postgres, Redis, MinIO + tạo bucket). Cài `ffmpeg`, JDK 17, Maven.
 2. Chạy từng service: `cd services/<tên> && mvn spring-boot:run` (thứ tự: user-service, videoservice, TranscodingWorkerService).
 3. Recommendation Service (venv `recsys`, lần đầu `pip install -r requirements.txt`):
