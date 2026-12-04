@@ -1,44 +1,37 @@
-# API Gateway
+# API Gateway (Spring Cloud Gateway, cổng 8080)
 
-## Overview
+Điểm vào duy nhất của client: kiểm tra token JWT (`filter/JwtAuthFilter`) rồi chuyển tiếp yêu cầu tới service
+tương ứng theo bảng định tuyến trong `src/main/resources/application.yaml`. Không dùng Eureka (URL cố định).
 
-The API Gateway serves as the single entry point for all client requests. It routes incoming requests to the appropriate backend microservice.
+## Bảng định tuyến (thứ tự quan trọng)
 
-## Responsibilities
+| Đường dẫn | Service |
+|---|---|
+| `/api/v1/auth/**` | user-service `http://localhost:8081` (`USER_SERVICE_URL`) |
+| `/api/v1/welcome` | user-service |
+| `/api/v1/**` | videoservice `http://localhost:8082` (`VIDEO_SERVICE_URL`) |
 
-- **Request routing**: Forward requests to the correct service
-- **Load balancing**: Distribute traffic (if applicable)
-- **Authentication**: Validate tokens/credentials (optional)
-- **Rate limiting**: Protect services from overload (optional)
-- **CORS handling**: Allow frontend cross-origin requests
-- **Request/Response transformation**: Modify headers, paths as needed
+Không mở đường tới FastAPI (8000) và worker (8083). Video HLS tải thẳng từ MinIO.
 
-## Tech Stack
+## Kiểm tra JWT (bắt chước Spring Security của các service, xét từ trên xuống)
 
-| Component  | Choice             |
-|------------|--------------------|
-| Approach   | *(e.g., Nginx, Express, FastAPI, Kong, Traefik)* |
+| Method | Đường dẫn | Gateway |
+|---|---|---|
+| PATCH | `/api/v1/videos/*/transcode-result` | 403 (API nội bộ, worker gọi thẳng 8082) |
+| * | `/api/v1/auth/**` | công khai |
+| * | `/api/v1/welcome` | bắt buộc JWT |
+| POST | `/api/v1/videos/upload`, `/api/v1/videos/*/like`, `/*/progress`, `/*/violations` | bắt buộc JWT |
+| GET | `/api/v1/videos/*/playlists` | bắt buộc JWT |
+| * | `/api/v1/admin/**` | bắt buộc JWT + role ADMIN (sai role → 403) |
+| * | `/api/v1/me`, `/api/v1/me/**`, `/api/v1/playlists/**`, `/api/v1/violations/**` | bắt buộc JWT |
+| * | còn lại (`/api/v1/recommendations` JWT tùy chọn, `/videos/watch`, `/videos/popular`…) | công khai |
 
-## Routing Table
+Bắt buộc mà thiếu/sai/hết hạn token → 401 JSON. Đường công khai/tùy chọn không bao giờ bị chặn.
+Header `Authorization` được chuyển tiếp nguyên vẹn; các service vẫn tự kiểm tra JWT.
+Secret: `JWT_SECRET_KEY` trong `.env` (cùng với user-service, videoservice).
 
-| External Path        | Target Service | Internal URL                   |
-|----------------------|----------------|--------------------------------|
-| `/api/service-a/*`   | Service A      | `http://service-a:5000/*`      |
-| `/api/service-b/*`   | Service B      | `http://service-b:5000/*`      |
-
-## Running
+## Chạy
 
 ```bash
-# From project root
-docker compose up gateway --build
+cd gateway && mvn spring-boot:run
 ```
-
-## Configuration
-
-The gateway uses Docker Compose networking. Services are accessible by their
-service names defined in `docker-compose.yml` (e.g., `service-a`, `service-b`).
-
-## Notes
-
-- Use service names (not `localhost`) for upstream URLs inside Docker
-- The gateway exposes port 8080 to the host

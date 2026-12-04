@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Không qua gateway: gọi thẳng từng service qua proxy của Vite (tránh CORS).
-// Thứ tự quan trọng: /api/v1/auth phải đứng trước /api/v1.
+// Mọi /api đi qua API Gateway (8080); gateway kiểm tra JWT rồi chuyển tới user-service / videoservice.
+// Trình duyệt chỉ gọi cùng origin 5173 nên không cần CORS.
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -13,8 +13,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/api/v1/auth': { target: 'http://localhost:8081', changeOrigin: true },
-      '/api/v1': { target: 'http://localhost:8082', changeOrigin: true },
+      '/api': { target: 'http://localhost:8080', changeOrigin: true },
     },
   },
 });

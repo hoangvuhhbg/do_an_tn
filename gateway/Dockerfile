@@ -1,8 +1,8 @@
-# API Gateway — Dockerfile
-# Replace with your actual setup.
-# See .ai/prompts/create-dockerfile.md for templates (Node.js, Python, Go, Nginx).
-#
-# Requirements: expose port 8000, route to backend services.
-
-# TODO: Replace with your actual Dockerfile.
-FROM scratch
+# API Gateway (cổng 8080). Build jar trước: mvn -pl gateway -am package -DskipTests
+# Chưa đưa vào docker compose. Khi chạy trong Docker, đặt USER_SERVICE_URL, VIDEO_SERVICE_URL,
+# JWT_SECRET_KEY bằng biến môi trường (mặc định là localhost:8081 / localhost:8082).
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY target/gateway-1.0.0.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]

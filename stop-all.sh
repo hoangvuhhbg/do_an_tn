@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tắt frontend, FastAPI, worker, videoservice, user-service rồi dừng Docker (dữ liệu giữ nguyên).
+# Tắt frontend, FastAPI, worker, gateway, videoservice, user-service rồi dừng Docker (dữ liệu giữ nguyên).
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
@@ -15,13 +15,13 @@ for f in logs/pids/*.pid; do
   kill_tree "$(cat "$f")"; rm -f "$f"
 done
 # Dịch vụ không do start-all.sh bật (chạy tay): tắt theo cổng
-for p in 5173 8000 8081 8082 8083; do
+for p in 5173 8000 8080 8081 8082 8083; do
   pids=$(ss -ltnpH "sport = :$p" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u)
   for pid in $pids; do echo "  cổng $p: tắt tiến trình $pid"; kill_tree "$pid"; done
 done
 echo "▶ Dừng Docker"
 docker compose stop >/dev/null 2>&1
-for p in 5173 8000 8081 8082 8083; do
+for p in 5173 8000 8080 8081 8082 8083; do
   (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null && echo "  ⚠ cổng $p vẫn mở"
 done
 echo "✅ Đã tắt tất cả"

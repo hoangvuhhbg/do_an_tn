@@ -20,6 +20,12 @@
 8. ✅ **Thời gian:** mọi cột thời gian dùng `timestamp` (ERD ghi `date`).
 9. ✅ **Tên thuộc tính:** theo sơ đồ lớp thực thể (`Playlist.user`, `Video.uploader`, `Playlist.playlistItems`, `Violation.resolvedAt`), không theo phần chữ khi hai bên lệch nhau.
 10. ✅ **Ngoài phạm vi 3 module của tôi, không tự làm:** Subscription (thiếu khóa chính trên ERD), chế độ hiển thị của Video, Comment, UserStat/VideoStat. Gặp thì hỏi tôi.
+11. ✅ **API Gateway** *(04/12/2026)*: `gateway/` (Spring Cloud Gateway, cổng **8080**) là điểm vào duy nhất của client, đúng cấu trúc Hình 3.42 (`GatewayApplication`, `filter/JwtAuthFilter`, `application.yaml`).
+    - Định tuyến tĩnh bằng URL cố định, **không dùng Eureka** (báo cáo không có): `/api/v1/auth/**` và `/api/v1/welcome` → user-service 8081, còn lại `/api/v1/**` → videoservice 8082. Không mở đường tới FastAPI 8000 và worker 8083. Video HLS vẫn tải thẳng từ MinIO.
+    - `JwtAuthFilter` (GlobalFilter) kiểm tra token trước khi chuyển tiếp, theo đúng danh sách công khai / bắt buộc / ADMIN trong cấu hình Spring Security của các service. Bắt buộc mà thiếu/sai/hết hạn token → 401, sai role ở `/api/v1/admin/**` → 403. Đường công khai/JWT tùy chọn không bao giờ bị chặn, header `Authorization` chuyển tiếp nguyên vẹn.
+    - Các service **vẫn tự kiểm tra JWT** (phòng thủ hai lớp), vì khi chạy local cổng 8081/8082 vẫn mở trực tiếp.
+    - **`PATCH /api/v1/videos/{id}/transcode-result` là API nội bộ:** chỉ worker gọi trực tiếp videoservice 8082, không mở ra ngoài qua gateway (gateway trả 403). Trước đây gọi được qua proxy Vite, ai cũng có thể đổi trạng thái/objectKey của video.
+    - Frontend: proxy Vite chuyển toàn bộ `/api` → 8080 (cùng origin nên không cần CORS).
 
 ## B. Module Playlist
 

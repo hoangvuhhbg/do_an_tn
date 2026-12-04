@@ -2,7 +2,7 @@ import axios from 'axios';
 
 /**
  * axios dùng chung cho mọi API. baseURL rỗng: đường dẫn /api/v1/... đi qua proxy của Vite
- * (/api/v1/auth → user-service 8081, còn lại → videoservice 8082).
+ * tới API Gateway 8080 (gateway chuyển /api/v1/auth → user-service 8081, còn lại → videoservice 8082).
  */
 export const TOKEN_KEY = 'vh_token';
 

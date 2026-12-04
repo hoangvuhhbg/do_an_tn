@@ -55,7 +55,7 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 ## 4. Xác thực
 - `POST /api/v1/auth/signin` trả chuỗi JWT → lưu `localStorage['vh_token']`; giải mã payload: `sub` = username, `userId`, `role`, `exp`.
 - axios interceptor gắn `Authorization: Bearer …`; gặp 401 (trừ API đăng nhập) → đăng xuất, về `/login?redirect=<trang đang mở>`. Token hết hạn khi đang mở trang cũng tự đăng xuất.
-- Vite proxy (không qua gateway): `/api/v1/auth` → user-service 8081, còn lại `/api/v1` → videoservice 8082. Video HLS tải thẳng từ MinIO (`127.0.0.1:9000/hls-videos/...`, bucket public-read).
+- Vite proxy: toàn bộ `/api` → API Gateway 8080; gateway chuyển `/api/v1/auth/**`, `/api/v1/welcome` → user-service 8081, còn lại `/api/v1/**` → videoservice 8082 (xem `quyet-dinh.md` A11). Video HLS tải thẳng từ MinIO (`127.0.0.1:9000/hls-videos/...`, bucket public-read).
 
 ## 5. Hệ thống thiết kế
 - **Giao diện nền sáng, màu chủ đạo Indigo** (`#4F46E5`), điểm nhấn phụ tím nhạt (`#8B7CF6`) *(03/12/2026: thay Aqua Splash `#85CED1`; nhóm chọn từ 3 phương án đề xuất)*. Mọi màu khai báo tập trung trong `tailwind.config.js`; không dùng màu cứng rải rác (trừ chữ/lớp phủ trên ảnh). Font Inter (hỗ trợ tiếng Việt).

@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Cần các dịch vụ đang chạy: frontend 5173, user-service 8081, videoservice 8082, FastAPI 8000, Postgres, Redis.
+// Cần các dịch vụ đang chạy: frontend 5173, gateway 8080, user-service 8081, videoservice 8082, FastAPI 8000, Postgres, Redis.
 export default defineConfig({
   testDir: './e2e',
   testMatch: /.*\.spec\.js/,

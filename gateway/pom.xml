@@ -12,18 +12,36 @@
 
     <artifactId>gateway</artifactId>
 
+    <properties>
+        <jjwt.version>0.12.5</jjwt.version>
+    </properties>
+
+    <!--
+        Không dùng Eureka (báo cáo không có, định tuyến bằng URL cố định trong application.yaml).
+        Không dùng spring-boot-starter-security: nếu có, Spring Boot tự bật cấu hình mặc định bắt mọi
+        request đăng nhập HTTP Basic (và chặn CSRF) → mọi API bị 401 trước khi tới JwtAuthFilter.
+    -->
     <dependencies>
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-gateway</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security</artifactId>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
         </dependency>
     </dependencies>
 </project>

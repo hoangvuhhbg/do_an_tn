@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Khởi động toàn bộ hệ thống: Docker (Postgres, Redis, MinIO) → user-service → videoservice
-# → TranscodingWorkerService → FastAPI gợi ý → frontend. Log ở logs/, PID ở logs/pids/.
+# → API Gateway → TranscodingWorkerService → FastAPI gợi ý → frontend. Log ở logs/, PID ở logs/pids/.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
@@ -33,11 +33,12 @@ wait_for "Redis"     "docker exec streaming-redis redis-cli ping | grep -q PONG"
 wait_for "MinIO"     "curl -sf http://127.0.0.1:9000/minio/health/live" 90 || exit 1
 
 echo "▶ Dịch vụ ứng dụng (log: logs/*.log)"
-declare -A SVC=( [user-service]=8081 [videoservice]=8082 [worker]=8083 [recommendation]=8000 [frontend]=5173 )
+declare -A SVC=( [user-service]=8081 [videoservice]=8082 [gateway]=8080 [worker]=8083 [recommendation]=8000 [frontend]=5173 )
 already() { port_open "$1" && echo "  $2 đã chạy (cổng $1), bỏ qua" && return 0 || return 1; }
 
 already 8081 user-service      || start_bg user-service services/user-service mvn -q spring-boot:run
 already 8082 videoservice      || { wait_for "user-service" "port_open 8081" 180; start_bg videoservice services/videoservice mvn -q spring-boot:run; }
+already 8080 gateway           || start_bg gateway gateway mvn -q spring-boot:run
 already 8083 worker            || start_bg worker services/TranscodingWorkerService mvn -q spring-boot:run
 already 8000 recommendation    || start_bg recommendation services/recommendation-service \
                                    "$HOME/.pyenv/versions/recsys/bin/uvicorn" app.main:app --port 8000
@@ -49,16 +50,18 @@ fi
 FAIL=0
 wait_for "user-service :8081"   "port_open 8081" 240 || FAIL=1
 wait_for "videoservice :8082"   "port_open 8082" 240 || FAIL=1
+wait_for "gateway :8080"        "port_open 8080" 240 || FAIL=1
 wait_for "worker :8083"         "port_open 8083" 240 || FAIL=1
 wait_for "FastAPI :8000/health" "curl -sf http://127.0.0.1:8000/health" 120 || FAIL=1
 wait_for "frontend :5173"       "curl -sf http://localhost:5173/" 60 || FAIL=1
-wait_for "API qua proxy"        "curl -s -o /dev/null -w '%{http_code}' 'http://localhost:5173/api/v1/videos/popular?limit=1' | grep -q 200" 60 || FAIL=1
+wait_for "API qua gateway"      "curl -s -o /dev/null -w '%{http_code}' 'http://localhost:5173/api/v1/videos/popular?limit=1' | grep -q 200" 60 || FAIL=1
 
 [ $FAIL -eq 0 ] || { echo; echo "✗ Có dịch vụ chưa lên, xem logs/ để biết lỗi."; exit 1; }
 cat <<MSG
 
 ✅ Hệ thống đã sẵn sàng
    Trang chủ : http://localhost:5173
+   Gateway   : http://localhost:8080   (mọi /api đi qua đây)
    Demo      : demo / $(get_env DEMO_PASSWORD)   (Người dùng Demo)
    Admin     : $(get_env ADMIN_USERNAME) / $(get_env ADMIN_PASSWORD)
    MinIO     : http://localhost:9001   |   Tắt tất cả: ./stop-all.sh
