@@ -1,5 +1,6 @@
 package com.example.videoservice.service;
 
+import com.example.videoservice.dto.PublishVideoRequest;
 import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.entity.Video;
@@ -15,8 +16,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.concurrent.TimeUnit;
 
@@ -51,7 +55,7 @@ public class VideoService {
     private static final String TRANSCODING_QUEUE = "transcoding:queue";
 
     @Transactional(rollbackOn = Exception.class)
-    public String uploadVideo(MultipartFile file, Long uploaderId) throws Exception {
+    public String uploadRawVideo(MultipartFile file, Long uploaderId) throws Exception {
         // 1. Kiểm tra và tạo bucket raw nếu chưa tồn tại
         try {
             boolean bucketExists = minioClient.bucketExists(BucketExistsArgs.builder().bucket(rawBucket).build());
@@ -80,7 +84,7 @@ public class VideoService {
         video.setId(videoId);
         video.setObjectKey(rawObjectKey);
         video.setTitle(fileName);
-        video.setStatus(VideoStatus.PENDING.name());
+        video.setStatus(VideoStatus.DRAFT.name());
         video.setUploader(userRepository.getReferenceById(uploaderId));
         videoRepository.save(video);
 
@@ -94,14 +98,35 @@ public class VideoService {
                         .contentType(file.getContentType())
                         .build()
         );
-
-        // 4. Đẩy videoId vào task queue
-        redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
-        log.info("Đã đẩy video ID {} vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
-
         return videoId;
     }
+    @Transactional(rollbackOn = Exception.class)
+    public VideoResponseDTO publishVideo(PublishVideoRequest request) {
+        String videoId = request.getVideoId().trim();
 
+        Video video = videoRepository.findById(videoId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy video: " + videoId));
+
+        if (!VideoStatus.DRAFT.name().equals(video.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Wrong video status");
+        }
+
+        video.setTitle(request.getTitle().trim());
+        video.setDescription(request.getDescription());
+        video.setGenre(request.getGenre());
+        video.setStatus(VideoStatus.PROCESSING.name());
+        videoRepository.save(video);
+
+        // Đẩy videoId vào tasks queue
+        redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
+        log.info("Đã xuất bản video ID {} (PENDING) và đẩy vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
+
+        VideoResponseDTO response = new VideoResponseDTO();
+        response.setVideo(video);
+        return response;
+    }
     String generateKey() {
         byte[] randomBytes = new byte[8];
         new java.security.SecureRandom().nextBytes(randomBytes);

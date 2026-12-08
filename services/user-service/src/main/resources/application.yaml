@@ -9,13 +9,14 @@ spring:
   application:
     name: user-service
   config:
-    # Đọc biến từ file .env ở gốc repo (chạy service từ thư mục services/user-service)
-    import: "optional:file:../../.env[.properties]"
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../../.env[.properties]"
 
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:do_an}
-    username: ${POSTGRES_USER:do_an}
-    password: ${POSTGRES_PASSWORD:do_an_pw}
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:nghvpbm28122004}
     driver-class-name: org.postgresql.Driver
 
   jpa:

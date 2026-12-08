@@ -6,7 +6,7 @@ package com.example.videoservice.entity;
  * BLOCKED: bị khóa do vi phạm. Danh sách, tìm kiếm, gợi ý chỉ lấy COMPLETED.
  */
 public enum VideoStatus {
-    PENDING,
+    DRAFT,
     PROCESSING,
     COMPLETED,
     FAILED,

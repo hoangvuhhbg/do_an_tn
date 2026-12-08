@@ -1,9 +1,11 @@
 package com.example.videoservice.controller;
 
+import com.example.videoservice.dto.PublishVideoRequest;
 import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.security.CurrentUser;
 import com.example.videoservice.service.VideoService;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -38,7 +40,7 @@ public class VideoController {
             ));
         }
         try{
-            String videoId = videoService.uploadVideo(file, CurrentUser.requireId());
+            String videoId = videoService.uploadRawVideo(file, CurrentUser.requireId());
             return ResponseEntity.ok(Map.of(
                     "message", "Upload video thành công!",
                     "videoId", videoId
@@ -48,7 +50,11 @@ public class VideoController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", e.getMessage()));
         }
     }
-
+    @PutMapping("/publish")
+    public ResponseEntity<VideoResponseDTO> publishVideo(
+            @Valid @RequestBody PublishVideoRequest request) {
+        return ResponseEntity.ok(videoService.publishVideo(request));
+    }
     @GetMapping("/watch")
     public ResponseEntity<?> watchVideo(@RequestParam("v") String videoId){
         VideoResponseDTO videoResponseDTO = videoService.findByVideoId(videoId);
