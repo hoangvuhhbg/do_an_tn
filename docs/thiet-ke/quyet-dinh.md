@@ -13,7 +13,8 @@
    - Phía FastAPI: video_id là `str`, user_id là `int`.
 3. ✅ **Người dùng và quản trị viên:** một bảng `users`, có thêm cột `role` (USER / ADMIN), thay cho kế thừa Member → User / Admin trong sơ đồ lớp. Phân quyền bằng Spring Security theo role.
 4. ✅ **Xác thực:** JWT do user-service cấp. Các service khác đọc userId và role từ JWT. Phải sửa lỗi trong `AuthTokenFilter` trước khi làm Playlist và Vi phạm.
-5. ✅ **Trạng thái Video:** giữ PENDING / PROCESSING / COMPLETED / FAILED, thêm **BLOCKED** (bị khóa do vi phạm). Danh sách hiển thị, tìm kiếm và gợi ý chỉ lấy video có trạng thái COMPLETED.
+5. ✅ **Trạng thái Video:** DRAFT / PROCESSING / COMPLETED / FAILED, thêm **BLOCKED** (bị khóa do vi phạm). Danh sách hiển thị, tìm kiếm và gợi ý chỉ lấy video có trạng thái COMPLETED.
+   - *(cập nhật 09/12/2026, theo commit `6cbe3f9` của Vũ)* `PENDING` được thay bằng **`DRAFT`** (bản nháp), khớp sơ đồ tuần tự upload (`DRAFT → PROCESSING → COMPLETED`). Upload tách hai bước: `POST /api/v1/videos/upload` chỉ lưu file + bản ghi DRAFT; `PUT /api/v1/videos/publish` ghi tiêu đề/mô tả/thể loại, chuyển PROCESSING và mới đưa vào hàng đợi transcode. FAILED vẫn giữ (thiết kế không có trạng thái lỗi).
 6. ✅ **DAO → Repository/Service:** mỗi lớp XxxDAO trong thiết kế tương ứng với XxxRepository (truy vấn) + XxxService (nghiệp vụ). Ví dụ PlaylistDAO + PlaylistItemDAO → PlaylistRepository, PlaylistItemRepository, PlaylistService.
 
 7. ✅ **Video có người đăng:** thêm cột `uploader_id` (FK → users.id) vào bảng Video. Lớp Video trong thiết kế có `uploader : User` nhưng ERD thiếu cột này. Cần nó để hiện tên kênh và để admin biết chủ video vi phạm.
