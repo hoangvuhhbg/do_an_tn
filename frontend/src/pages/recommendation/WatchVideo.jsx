@@ -9,6 +9,7 @@ import { getRelated } from '../../api/recommendations';
 import HlsPlayer from '../../components/video/HlsPlayer.jsx';
 import SaveToPlaylistModal from '../../components/video/SaveToPlaylistModal.jsx';
 import ReportModal from '../../components/video/ReportModal.jsx';
+import SubscribeButton from '../../components/video/SubscribeButton.jsx';
 import VideoCard from '../../components/VideoCard.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import Badge from '../../components/Badge.jsx';
@@ -202,6 +203,7 @@ export default function WatchVideo() {
                     <p className="font-semibold truncate">{channel}</p>
                     <p className="text-xs text-muted">Kênh</p>
                   </div>
+                  <div className="ml-3"><SubscribeButton channelId={video.uploader?.id} /></div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button onClick={onLike} disabled={liking}

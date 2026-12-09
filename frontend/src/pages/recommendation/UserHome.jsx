@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getPopular, getRecommendations } from '../../api/recommendations';
+import { getSubscriptionVideos } from '../../api/subscriptions';
 import { errorMessage } from '../../api/client';
 import VideoGrid from '../../components/VideoGrid.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
@@ -10,7 +11,7 @@ import Button from '../../components/Button.jsx';
 import HeroBanner from '../../components/home/HeroBanner.jsx';
 import GenreChips from '../../components/home/GenreChips.jsx';
 import VideoRow from '../../components/home/VideoRow.jsx';
-import { IconAlert, IconFire, IconLogin, IconSparkles } from '../../components/icons.jsx';
+import { IconAlert, IconFire, IconLogin, IconSparkles, IconUsers } from '../../components/icons.jsx';
 import { HOME_GENRES, HOME_GENRE_ROWS, genreLabel, splitGenres } from '../../utils/genres';
 
 const HERO_COUNT = 5; // số phim trong băng chuyền đầu trang
@@ -30,6 +31,7 @@ export default function UserHome() {
   const [data, setData] = useState(null);          // { source, videos } từ /recommendations
   const [genrePopular, setGenrePopular] = useState(null);
   const [rows, setRows] = useState({});             // key -> VideoCard[]
+  const [subVideos, setSubVideos] = useState(null); // "Từ các kênh bạn đăng ký" (F4)
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
 
@@ -65,6 +67,14 @@ export default function UserHome() {
     });
     return () => { alive = false; };
   }, [genre, user?.userId]);
+
+  // Video mới của các kênh đã đăng ký (chỉ khi đăng nhập; lỗi → ẩn mục)
+  useEffect(() => {
+    if (!user) { setSubVideos(null); return undefined; }
+    let alive = true;
+    getSubscriptionVideos(20).then((v) => alive && setSubVideos(v)).catch(() => alive && setSubVideos([]));
+    return () => { alive = false; };
+  }, [user?.userId]);
 
   const personalList = useMemo(() => {
     if (!data || data.source !== 'personal') return [];
@@ -143,6 +153,10 @@ export default function UserHome() {
       {/* Hàng cuộn ngang */}
       {!genre && (
         <div className="pb-6">
+          {user && subVideos?.length > 0 && (
+            <VideoRow title="Từ các kênh bạn đăng ký" icon={IconUsers}
+              subtitle="Video mới nhất của các kênh bạn đã đăng ký" videos={subVideos} />
+          )}
           {user && (
             <VideoRow title="Phổ biến gần đây" icon={IconFire} subtitle="Được cộng đồng xem và thích nhiều nhất 30 ngày qua"
               videos={rows.recent ?? null} />

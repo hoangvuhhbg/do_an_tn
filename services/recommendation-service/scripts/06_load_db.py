@@ -190,6 +190,11 @@ def delete_old_sample(cur):
                           "OR playlist_id IN (SELECT id FROM playlist WHERE user_id IN (SELECT id FROM s_users))"),
         ("playlist", "DELETE FROM playlist WHERE user_id IN (SELECT id FROM s_users)"),
         ("violation", "DELETE FROM violation WHERE video_id IN (SELECT id FROM s_videos) OR user_id IN (SELECT id FROM s_users)"),
+        # Đăng ký kênh (user-service) và thông báo (videoservice), quyết định F (chưa có thì bỏ qua)
+        ("notifications", "DELETE FROM notifications WHERE video_id IN (SELECT id FROM s_videos) "
+                          "OR recipient_id IN (SELECT id FROM s_users)"),
+        ("subscriptions", "DELETE FROM subscriptions WHERE subscriber_id IN (SELECT id FROM s_users) "
+                          "OR channel_id IN (SELECT id FROM s_users)"),
         ("video", "DELETE FROM video WHERE id IN (SELECT id FROM s_videos)"),
         ("users", "DELETE FROM users WHERE id IN (SELECT id FROM s_users)"),
     ]

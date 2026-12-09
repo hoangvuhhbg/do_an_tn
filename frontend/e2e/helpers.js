@@ -90,6 +90,8 @@ export function cleanupE2E() {
     sql(`DELETE FROM ${t} WHERE user_id IN ${ids}`);
   sql(`DELETE FROM playlist_item WHERE playlist_id IN (SELECT id FROM playlist WHERE user_id IN ${ids})`);
   sql(`DELETE FROM playlist WHERE user_id IN ${ids}`);
+  sql(`DELETE FROM subscriptions WHERE subscriber_id IN ${ids} OR channel_id IN ${ids}`);
+  sql(`DELETE FROM notifications WHERE recipient_id IN ${ids}`);
   sql("DELETE FROM users WHERE username LIKE 'e2e\\_%'");
   keys.forEach((id) => redisDel(`rec:user:${id}`));
 }

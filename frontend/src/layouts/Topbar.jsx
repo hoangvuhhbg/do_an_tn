@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import Avatar from '../components/Avatar.jsx';
 import Button from '../components/Button.jsx';
+import NotificationBell from '../components/NotificationBell.jsx';
 import {
   IconDashboard, IconLogin, IconLogout, IconMenu, IconPlaylist, IconSearch, IconUpload, Logo,
 } from '../components/icons.jsx';
@@ -63,6 +64,7 @@ export default function Topbar({ onToggleSidebar }) {
         <Button variant="secondary" icon={IconUpload} onClick={() => toast.info('Tính năng tải video lên sắp ra mắt.')}>
           Tải video lên
         </Button>
+        {user && <NotificationBell />}
         {user ? (
           <div className="relative" ref={menuRef}>
             <button onClick={() => setMenuOpen((v) => !v)} className="ml-1 rounded-full focus-visible:shadow-glow" aria-label="Menu tài khoản">

@@ -42,6 +42,7 @@ export const IconSparkles = (p) => <Svg {...p}><path d="M12 3l1.8 4.7L18.5 9.5l-
 export const IconFire = (p) => <Svg {...p}><path d="M12 22c4 0 7-2.7 7-7 0-3-1.5-5.5-3.5-7.5 0 2.5-1.5 4-3 4 .5-3.5-1.5-6.5-4-8.5 0 4-4.5 6-4.5 12 0 4.3 3.5 7 8 7z" /></Svg>;
 export const IconChevronDown = (p) => <Svg {...p}><path d="m6 9 6 6 6-6" /></Svg>;
 export const IconChevronRight = (p) => <Svg {...p}><path d="m9 6 6 6-6 6" /></Svg>;
+export const IconBell = (p) => <Svg {...p}><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></Svg>;
 export const IconMessage = (p) => <Svg {...p}><path d="M4 5h16v11H8l-4 4z" /></Svg>;
 export const IconLock = (p) => <Svg {...p}><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></Svg>;
 export const IconMore = (p) => <Svg {...p}><circle cx="5" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="19" cy="12" r="1" fill="currentColor" /></Svg>;
