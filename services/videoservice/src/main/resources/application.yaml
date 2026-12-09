@@ -15,8 +15,8 @@ spring:
 
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:do_an}
-    username: ${POSTGRES_USER:postgres}
-    password: ${POSTGRES_PASSWORD:nghvpbm28122004}
+    username: ${POSTGRES_USER:do_an}
+    password: ${POSTGRES_PASSWORD:do_an_pw}
     driver-class-name: org.postgresql.Driver
 
   jpa:
