@@ -31,7 +31,7 @@ Không mở đường tới FastAPI (8000) và worker (8083). Video HLS tải th
 
 Bắt buộc mà thiếu/sai/hết hạn token → 401 JSON. Đường công khai/tùy chọn không bao giờ bị chặn.
 Header `Authorization` được chuyển tiếp nguyên vẹn; các service vẫn tự kiểm tra JWT.
-Secret: `JWT_SECRET_KEY` trong `.env` (cùng với user-service, videoservice).
+Secret: `JWT_SECRET` trong `.env` (cùng với user-service, videoservice).
 
 ## Chạy
 
