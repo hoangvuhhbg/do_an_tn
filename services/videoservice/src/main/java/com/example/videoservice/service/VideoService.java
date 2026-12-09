@@ -17,11 +17,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -124,9 +126,20 @@ public class VideoService {
         video.setStatus(VideoStatus.PROCESSING.name());
         videoRepository.save(video);
 
-        // Đẩy videoId vào tasks queue
-        redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
-        log.info("Đã xuất bản video ID {} (PENDING) và đẩy vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
+        // Đẩy videoId vào hàng đợi SAU KHI commit: nếu đẩy ngay, worker có thể đọc video trước khi
+        // title/description/genre/PROCESSING được ghi xuống DB (hoặc publish bị rollback mà worker vẫn chạy).
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
+                    log.info("Đã xuất bản video ID {} (PROCESSING) và đẩy vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
+                } catch (Exception e) {
+                    // DB đã commit (PROCESSING) nhưng không vào được hàng đợi: video kẹt ở PROCESSING, cần đẩy lại tay
+                    log.error("Không đẩy được video {} vào hàng đợi {}: {}", videoId, TRANSCODING_QUEUE, e.getMessage(), e);
+                }
+            }
+        });
 
         VideoResponseDTO response = new VideoResponseDTO();
         response.setVideo(video);
@@ -162,20 +175,17 @@ public class VideoService {
 
     @Transactional(rollbackOn = Exception.class)
     public void updateTranscodeResult(String videoId, TranscodeResultDTO result) {
-        Video video = videoRepository.findById(videoId)
-                .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
-
-        video.setStatus(result.getStatus());
-
-        if ("COMPLETED".equals(result.getStatus()) && result.getObjectKey() != null) {
-            video.setObjectKey(result.getObjectKey());
+        boolean completed = VideoStatus.COMPLETED.name().equals(result.getStatus());
+        // Câu UPDATE đúng 4 cột (status, objectKey, durationSeconds, updatedAt), không save() cả entity:
+        // tránh ghi đè title/description/genre bằng bản đọc cũ (xem VideoRepository.updateTranscodeResult)
+        int updated = videoRepository.updateTranscodeResult(videoId, result.getStatus(),
+                completed ? result.getObjectKey() : null,
+                completed ? result.getDurationSeconds() : null,
+                LocalDateTime.now());
+        if (updated == 0) {
+            throw new RuntimeException("Video not found: " + videoId);
         }
-        if ("COMPLETED".equals(result.getStatus()) && result.getDurationSeconds() != null) {
-            video.setDurationSeconds(result.getDurationSeconds());
-        }
-
-        videoRepository.save(video);
-        if ("COMPLETED".equals(result.getStatus())) {
+        if (completed) {
             // Module gợi ý: sau khi commit sẽ gọi FastAPI tạo embedding (xem recommendation.service.EmbeddingListener)
             eventPublisher.publishEvent(new VideoCompletedEvent(videoId));
         }

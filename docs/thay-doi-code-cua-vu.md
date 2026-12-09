@@ -92,3 +92,12 @@ Authorization: Bearer <jwt>
 |---|---|---|
 | videoservice `CommentDTO.CreateRequest` | **bỏ trường `level`**; `content` thêm `@Size(max = 255)` (khớp cột varchar(255)) | Client cũ vẫn gửi `level` thì bị bỏ qua. Nội dung quá dài → 400 (trước là 500). |
 | videoservice `CommentService.createComment` | `parentId` phải tồn tại và cùng video, nếu không → 400 (trước: `RuntimeException` → 500, và nhận cả cha thuộc video khác); `level` = 1 hoặc `level` cha + 1 (trước: tin `level` của client, công thức cho kết quả sai nghĩa) | Cây bình luận không lẫn giữa các video; `level` luôn đúng. |
+
+## 09/12/2026 — Race giữa publish và worker transcode (videoservice)
+
+**Lý do:** `publishVideo` đẩy videoId vào Redis *trước khi* transaction commit. Worker nhận ngay, gọi `PATCH transcode-result`; `updateTranscodeResult` đọc cả entity Video (lúc đó còn bản DRAFT: title = tên file, description/genre = null) rồi `save()` toàn bộ cột → có thể ghi đè tiêu đề/mô tả/thể loại vừa publish. Embedding sau đó sinh từ tên file.
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| videoservice `VideoService.publishVideo` | đẩy Redis trong `TransactionSynchronization.afterCommit()` (sau khi commit); Redis lỗi thì chỉ ghi log (video ở PROCESSING, cần đẩy lại tay) | Worker chỉ thấy video khi dữ liệu publish đã nằm trong DB; publish lỗi/rollback thì không có việc transcode thừa. |
+| videoservice `VideoService.updateTranscodeResult` + `VideoRepository.updateTranscodeResult` | câu `UPDATE` chỉ ghi `status`, `objectKey`, `durationSeconds` (chỉ khi COMPLETED, null = giữ nguyên), `updatedAt`; không `save()` cả entity | Không bao giờ ghi đè title/description/genre. Hành vi cũ giữ nguyên: id không tồn tại vẫn lỗi 500, COMPLETED vẫn phát `VideoCompletedEvent` (embedding, thông báo). |
