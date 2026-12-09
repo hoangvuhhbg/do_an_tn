@@ -1,6 +1,7 @@
 package com.example.videoservice.recommendation.repository;
 
 import com.example.videoservice.entity.Video;
+import com.example.videoservice.subscription.service.SubscriberVisibility;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -50,6 +51,16 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
     List<String> findPopularIdsByGenre(@Param("since") LocalDateTime since,
                                        @Param("genre") String genre,
                                        @Param("limit") int limit);
+
+    /**
+     * Video mới nhất của các kênh (mục "Từ các kênh bạn đăng ký", quyết định F4).
+     * Điều kiện hiển thị lấy từ SubscriberVisibility.SQL (một chỗ duy nhất, dùng chung với thông báo NEW_VIDEO).
+     */
+    @Query(value = "SELECT v.id FROM video v WHERE v.uploader_id IN (:uploaderIds) AND "
+            + SubscriberVisibility.SQL
+            + " ORDER BY v.created_at DESC, v.id LIMIT :limit", nativeQuery = true)
+    List<String> findLatestIdsByUploaders(@Param("uploaderIds") Collection<Long> uploaderIds,
+                                          @Param("limit") int limit);
 
     /**
      * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh (display_name, không có thì username),
