@@ -20,7 +20,7 @@
 7. ✅ **Video có người đăng:** thêm cột `uploader_id` (FK → users.id) vào bảng Video. Lớp Video trong thiết kế có `uploader : User` nhưng ERD thiếu cột này. Cần nó để hiện tên kênh và để admin biết chủ video vi phạm.
 8. ✅ **Thời gian:** mọi cột thời gian dùng `timestamp` (ERD ghi `date`).
 9. ✅ **Tên thuộc tính:** theo sơ đồ lớp thực thể (`Playlist.user`, `Video.uploader`, `Playlist.playlistItems`, `Violation.resolvedAt`), không theo phần chữ khi hai bên lệch nhau.
-10. ✅ **Ngoài phạm vi 3 module của tôi, không tự làm:** Subscription (thiếu khóa chính trên ERD), chế độ hiển thị của Video, Comment, UserStat/VideoStat. Gặp thì hỏi tôi.
+10. ✅ **Ngoài phạm vi 3 module của tôi, không tự làm:** ~~Subscription~~ (từ 09/12/2026 đã làm, xem mục F), chế độ hiển thị của Video, Comment, UserStat/VideoStat. Gặp thì hỏi tôi.
 11. ✅ **API Gateway** *(04/12/2026)*: `gateway/` (Spring Cloud Gateway, cổng **8080**) là điểm vào duy nhất của client, đúng cấu trúc Hình 3.42 (`GatewayApplication`, `filter/JwtAuthFilter`, `application.yaml`).
     - Định tuyến tĩnh bằng URL cố định, **không dùng Eureka** (báo cáo không có): `/api/v1/auth/**` và `/api/v1/welcome` → user-service 8081, còn lại `/api/v1/**` → videoservice 8082. Không mở đường tới FastAPI 8000 và worker 8083. Video HLS vẫn tải thẳng từ MinIO.
     - `JwtAuthFilter` (GlobalFilter) kiểm tra token trước khi chuyển tiếp, theo đúng danh sách công khai / bắt buộc / ADMIN trong cấu hình Spring Security của các service. Bắt buộc mà thiếu/sai/hết hạn token → 401, sai role ở `/api/v1/admin/**` → 403. Đường công khai/JWT tùy chọn không bao giờ bị chặn, header `Authorization` chuyển tiếp nguyên vẹn.
@@ -99,6 +99,26 @@
     - `DELETE /api/v1/me/history/{videoId}`: xóa mọi lượt xem của video đó khỏi lịch sử và xóa cache gợi ý → video không còn ảnh hưởng tới gợi ý.
     - `GET /api/v1/me/likes?page=&size=`: video đã thích, mới nhất trước. Bỏ thích dùng API toggle sẵn có (D5).
     - Cần JWT (`/api/v1/me/**`). Trên trang có ghi chú "Hệ thống dùng dữ liệu này để gợi ý cho bạn".
+
+## F. Đăng ký kênh và Thông báo *(bổ sung 09/12/2026)*
+
+1. ✅ **Subscription đặt ở user-service** (quan hệ User–User). Bảng `subscriptions`: `id` (Long, PK), `subscriber_id`, `channel_id` (FK → users.id), `subscribed_at` (timestamp); unique `(subscriber_id, channel_id)`; không tự đăng ký chính mình.
+   Khác ERD: thêm `id` (ERD không có khóa chính, tong-quan mâu thuẫn 8), viết đúng chính tả `subscriber`/`subscribedAt` (sơ đồ ghi `subcriber`/`subcribedAt`), kiểu `timestamp` (ERD ghi `integer(10)`).
+2. ✅ **API công khai** (user-service, gateway có route `/api/v1/subscriptions/**`, `/api/v1/channels/**` → 8081):
+   `POST|DELETE /api/v1/subscriptions/{channelId}` (JWT; tự đăng ký → 400, kênh không tồn tại → 404, đăng ký lại → 200 không lỗi), `GET /api/v1/subscriptions` (JWT; các kênh đã đăng ký), `GET /api/v1/channels/{channelId}` → `{id, name, subscriberCount, subscribed}` (JWT tùy chọn).
+3. ✅ **API nội bộ giữa các service:** videoservice không đọc bảng `subscriptions` mà gọi REST sang user-service:
+   `GET /api/v1/internal/users/{userId}/subscriptions` → `[channelId]`, `GET /api/v1/internal/channels/{channelId}/subscribers` → `[userId]`.
+   - user-service để `permitAll` (service gọi nhau không có JWT, giống `transcode-result`); gateway chặn mọi `/api/v1/internal/**` → 403.
+   - videoservice `SubscriptionClient`: timeout 2 giây, lỗi → danh sách rỗng (giống `RecommendationClient`).
+   - Điểm yếu (như API worker): chạy local cổng 8081 vẫn mở. Hướng phát triển: header bí mật giữa các service / mạng nội bộ Docker.
+4. ✅ **Mục "Từ các kênh bạn đăng ký"** trên trang chủ: `GET /api/v1/me/subscription-videos?limit=` (JWT), video mới nhất của các kênh đã đăng ký. Không cache (cần thấy video mới ngay). Đăng ký kênh không xóa cache gợi ý `rec:user:{id}` vì thuật toán gợi ý không dùng dữ liệu đăng ký.
+5. ✅ **Thông báo** (lấp `NotificationService` trong sơ đồ upload 5.2, bước 15–16; ERD không có thực thể Notification nên là bảng bổ sung). Bảng `notifications` ở videoservice: `id`, `recipient_id` (**chỉ lưu id, không khóa ngoại** vì bảng `users` thuộc user-service), `type`, `video_id` (FK → video), `created_at`, `read_at` (null = chưa đọc); unique `(recipient_id, video_id, type)`.
+   - Hai loại: **VIDEO_READY** cho người đăng (luôn gửi khi video COMPLETED) và **NEW_VIDEO** cho người đăng ký kênh.
+   - Tạo khi video chuyển COMPLETED: listener `VideoCompletedEvent` (sau commit, luồng riêng, như `EmbeddingListener`). user-service lỗi → vẫn có VIDEO_READY, bỏ NEW_VIDEO, ghi log.
+   - Chèn hàng loạt bằng `INSERT … ON CONFLICT DO NOTHING` (một dòng trùng không làm hỏng cả lô; worker báo COMPLETED hai lần cũng không trùng).
+   - **Điều kiện được thấy** (NEW_VIDEO và mục ở ý 4) viết ở một chỗ, hiện là `status = COMPLETED`. Video chưa có chế độ hiển thị (A10); khi thêm thì bổ sung điều kiện "công khai" vào đúng chỗ đó.
+   - API (JWT): `GET /api/v1/me/notifications?page=&size=`, `GET /api/v1/me/notifications/unread-count`, `POST /api/v1/me/notifications/{id}/read`, `POST /api/v1/me/notifications/read-all`. Chỉ hiện thông báo của video còn COMPLETED.
+   - Giao diện: chuông trên thanh trên cùng, hỏi lại số chưa đọc mỗi 30 giây. Đẩy thời gian thực (SSE/WebSocket) ghi vào hướng phát triển.
 
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
