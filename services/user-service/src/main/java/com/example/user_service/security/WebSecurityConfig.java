@@ -4,6 +4,7 @@ import com.example.user_service.service.CustomUserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -50,6 +51,15 @@ public class WebSecurityConfig {
                 )
                 .authorizeHttpRequests(a->
                         a.requestMatchers("/api/v1/auth/**")
+                                .permitAll()
+                                // Trang lỗi của Spring: phải mở, nếu không mọi lỗi 400/404 của API cần JWT bị đổi thành 401
+                                .requestMatchers("/error")
+                                .permitAll()
+                                // API nội bộ: videoservice gọi thẳng 8081 không có JWT; gateway chặn (403)
+                                .requestMatchers("/api/v1/internal/**")
+                                .permitAll()
+                                // Thông tin kênh: JWT tùy chọn (AuthTokenFilter vẫn gắn user nếu có token)
+                                .requestMatchers(HttpMethod.GET, "/api/v1/channels/*")
                                 .permitAll()
                                 .anyRequest()
                                 .authenticated()

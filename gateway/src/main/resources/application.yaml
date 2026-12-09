@@ -21,6 +21,10 @@ spring:
           uri: ${USER_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/api/v1/welcome
+        - id: user-subscriptions
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/subscriptions,/api/v1/subscriptions/**,/api/v1/channels/**
         - id: video-service
           uri: ${VIDEO_SERVICE_URL:http://localhost:8082}
           predicates:

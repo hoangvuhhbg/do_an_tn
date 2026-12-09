@@ -60,9 +60,13 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<Rule> RULES = List.of(
             // Worker gọi thẳng videoservice 8082; không mở qua gateway (xem quyet-dinh.md A11)
             rule(HttpMethod.PATCH, Access.DENY, "/api/v1/videos/*/transcode-result"),
+            // API nội bộ giữa các service (videoservice → user-service 8081), không mở ra ngoài (quyet-dinh.md F3)
+            rule(null, Access.DENY, "/api/v1/internal/**"),
             // user-service
             rule(null, Access.PUBLIC, "/api/v1/auth/**"),
             rule(null, Access.REQUIRED, "/api/v1/welcome"),
+            rule(null, Access.REQUIRED, "/api/v1/subscriptions", "/api/v1/subscriptions/**"),
+            // GET /api/v1/channels/{id}: JWT tùy chọn → không có quy tắc (PUBLIC)
             // videoservice
             rule(HttpMethod.POST, Access.REQUIRED, "/api/v1/videos/upload"),
             rule(HttpMethod.POST, Access.REQUIRED,
