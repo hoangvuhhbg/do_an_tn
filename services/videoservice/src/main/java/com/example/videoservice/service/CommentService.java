@@ -26,20 +26,25 @@ public class CommentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Không tìm thấy video: " + createRequest.videoId()));
 
-        if(createRequest.parentId() != null && !commentRepository.existsById(createRequest.parentId())){
-            throw new RuntimeException("parent comment not found");
+        // level do server tính: bình luận gốc = 1, trả lời = level của cha + 1
+        int level = 1;
+        if (createRequest.parentId() != null) {
+            Comment parent = commentRepository.findById(createRequest.parentId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Bình luận cha không tồn tại: " + createRequest.parentId()));
+            if (!parent.getVideo().getId().equals(video.getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Bình luận cha không thuộc video này");
+            }
+            level = parent.getLevel() + 1;
         }
 
         Comment comment = new Comment();
         comment.setContent(createRequest.content());
         comment.setUserId(userId);
         comment.setParentId(createRequest.parentId());
-        comment.setLevel(setLevel(createRequest.level()));
+        comment.setLevel(level);
         comment.setVideo(video);
         commentRepository.save(comment);
-    }
-    private int setLevel(int level) {
-        if(level < 1) return 1;
-        return Math.max(level + 1, 2);
     }
 }

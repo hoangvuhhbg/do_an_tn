@@ -82,7 +82,13 @@ recommendation (quyết định D6). Trình phát của module xem video gọi A
 ```
 POST /api/v1/comments/upload
 Authorization: Bearer <jwt>
-{ "content": "Nội dung", "videoId": "UujThuYhtvY", "parentId": null, "level": 1 }
+{ "content": "Nội dung", "videoId": "UujThuYhtvY", "parentId": null }
 ```
-`parentId`: id bình luận cha, `null` với bình luận gốc. Không gửi `userId` (có gửi cũng bị bỏ qua). Mã trả về: 200; 400 nội dung rỗng; 401 chưa đăng nhập; 404 video không tồn tại / chưa COMPLETED. `PUT /api/v1/videos/publish` giữ nguyên body, thêm header `Authorization`; 403 nếu không phải chủ video.
+`parentId`: id bình luận cha, `null` với bình luận gốc. Không gửi `userId` và `level` (có gửi cũng bị bỏ qua): server tự tính `level` = 1 nếu không có `parentId`, ngược lại `level` của cha + 1. Mã trả về: 200; 400 nội dung rỗng hoặc dài hơn 255 ký tự, `parentId` không tồn tại hoặc thuộc video khác; 401 chưa đăng nhập; 404 video không tồn tại / chưa COMPLETED. `PUT /api/v1/videos/publish` giữ nguyên body, thêm header `Authorization`; 403 nếu không phải chủ video.
 
+### Bổ sung 09/12/2026 — server tự tính `level`, kiểm tra `parentId`
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| videoservice `CommentDTO.CreateRequest` | **bỏ trường `level`**; `content` thêm `@Size(max = 255)` (khớp cột varchar(255)) | Client cũ vẫn gửi `level` thì bị bỏ qua. Nội dung quá dài → 400 (trước là 500). |
+| videoservice `CommentService.createComment` | `parentId` phải tồn tại và cùng video, nếu không → 400 (trước: `RuntimeException` → 500, và nhận cả cha thuộc video khác); `level` = 1 hoặc `level` cha + 1 (trước: tin `level` của client, công thức cho kết quả sai nghĩa) | Cây bình luận không lẫn giữa các video; `level` luôn đúng. |
