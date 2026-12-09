@@ -1,6 +1,7 @@
 package com.example.videoservice.controller;
 
 import com.example.videoservice.dto.CommentDTO;
+import com.example.videoservice.security.CurrentUser;
 import com.example.videoservice.service.CommentService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +20,7 @@ public class CommentController {
 
     @PostMapping("/upload")
     public ResponseEntity<?> addComment(@Valid @RequestBody CommentDTO.CreateRequest createRequest) {
-        commentService.createComment(createRequest);
+        commentService.createComment(createRequest, CurrentUser.requireId());
         return ResponseEntity.ok().build();
     }
 }

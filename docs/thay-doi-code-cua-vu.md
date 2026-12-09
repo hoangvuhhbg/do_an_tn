@@ -66,3 +66,23 @@ recommendation (quyết định D6). Trình phát của module xem video gọi A
 | File | Trước | Sau | Ảnh hưởng |
 |---|---|---|---|
 | user-service `security/JwtUtil.generateToken` | claim `userId`, `role` | thêm claim `displayName` (bỏ qua nếu null/trống) | Token cũ vẫn hợp lệ; service khác không đọc claim này nên không ảnh hưởng. Frontend dùng `displayName`, không có thì `username`. |
+
+## 09/12/2026 — Phân quyền `/publish` và `/comments/upload` (videoservice + gateway)
+
+**Lý do:** rà soát bảo mật. Hai API đổi dữ liệu nhưng ai cũng gọi được: ai biết `videoId` cũng publish được video nháp của người khác; bình luận nhận `userId` từ body nên đăng được dưới tên bất kỳ ai, kể cả khi chưa đăng nhập.
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| videoservice `VideoService.publishVideo(request, userId)` | thêm tham số `userId`; video không có uploader hoặc uploader khác → 403 (đặt sau bước tìm video nên không tồn tại vẫn 404) | Chỉ chủ video publish được. |
+| videoservice `CommentService.createComment(request, userId)` | `userId` lấy từ JWT; video không tồn tại hoặc chưa COMPLETED (kể cả BLOCKED) → 404 (trước đây tạo `new Video()` chỉ có id, nên video không tồn tại gây lỗi khóa ngoại 500) | Không bình luận được video bị khóa/chưa xử lý xong. |
+| videoservice `CommentDTO.CreateRequest` | **bỏ trường `userId`** | Client cũ vẫn gửi `userId` thì bị bỏ qua (không lỗi). |
+| videoservice `SecurityConfig`, gateway `JwtAuthFilter` | `PUT /api/v1/videos/publish` và `POST /api/v1/comments/upload` cần JWT (thiếu → 401) | Frontend phải gửi `Authorization: Bearer …`. |
+
+**Format request mới cho bình luận** (cần JWT):
+```
+POST /api/v1/comments/upload
+Authorization: Bearer <jwt>
+{ "content": "Nội dung", "videoId": "UujThuYhtvY", "parentId": null, "level": 1 }
+```
+`parentId`: id bình luận cha, `null` với bình luận gốc. Không gửi `userId` (có gửi cũng bị bỏ qua). Mã trả về: 200; 400 nội dung rỗng; 401 chưa đăng nhập; 404 video không tồn tại / chưa COMPLETED. `PUT /api/v1/videos/publish` giữ nguyên body, thêm header `Authorization`; 403 nếu không phải chủ video.
+

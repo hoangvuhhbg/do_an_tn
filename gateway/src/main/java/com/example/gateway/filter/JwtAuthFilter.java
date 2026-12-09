@@ -70,6 +70,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             // videoservice
             rule(HttpMethod.POST, Access.REQUIRED, "/api/v1/videos/upload"),
             rule(HttpMethod.PUT, Access.REQUIRED, "/api/v1/videos/publish"),
+            rule(HttpMethod.POST, Access.REQUIRED, "/api/v1/comments/upload"),
             rule(HttpMethod.POST, Access.REQUIRED,
                     "/api/v1/videos/*/like", "/api/v1/videos/*/progress", "/api/v1/videos/*/violations"),
             rule(HttpMethod.GET, Access.REQUIRED, "/api/v1/videos/*/playlists"),
