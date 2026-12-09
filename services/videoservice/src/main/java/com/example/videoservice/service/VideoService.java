@@ -101,12 +101,17 @@ public class VideoService {
         return videoId;
     }
     @Transactional(rollbackOn = Exception.class)
-    public VideoResponseDTO publishVideo(PublishVideoRequest request) {
+    public VideoResponseDTO publishVideo(PublishVideoRequest request, Long userId) {
         String videoId = request.getVideoId().trim();
 
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy video: " + videoId));
+
+        // Chỉ chủ video (uploader) mới được xuất bản
+        if (video.getUploader() == null || !userId.equals(video.getUploader().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không phải chủ của video này");
+        }
 
         if (!VideoStatus.DRAFT.name().equals(video.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,

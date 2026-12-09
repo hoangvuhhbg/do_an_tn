@@ -69,6 +69,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             // GET /api/v1/channels/{id}: JWT tùy chọn → không có quy tắc (PUBLIC)
             // videoservice
             rule(HttpMethod.POST, Access.REQUIRED, "/api/v1/videos/upload"),
+            rule(HttpMethod.PUT, Access.REQUIRED, "/api/v1/videos/publish"),
             rule(HttpMethod.POST, Access.REQUIRED,
                     "/api/v1/videos/*/like", "/api/v1/videos/*/progress", "/api/v1/videos/*/violations"),
             rule(HttpMethod.GET, Access.REQUIRED, "/api/v1/videos/*/playlists"),

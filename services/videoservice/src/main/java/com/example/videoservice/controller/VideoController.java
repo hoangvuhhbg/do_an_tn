@@ -53,7 +53,7 @@ public class VideoController {
     @PutMapping("/publish")
     public ResponseEntity<VideoResponseDTO> publishVideo(
             @Valid @RequestBody PublishVideoRequest request) {
-        return ResponseEntity.ok(videoService.publishVideo(request));
+        return ResponseEntity.ok(videoService.publishVideo(request, CurrentUser.requireId()));
     }
     @GetMapping("/watch")
     public ResponseEntity<?> watchVideo(@RequestParam("v") String videoId){
