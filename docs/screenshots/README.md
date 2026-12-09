@@ -2,7 +2,7 @@
 
 Chụp tự động bằng Playwright, khung 1440×900, không viền focus, băng chuyền đã chuyển xong.
 Tạo lại: `cd frontend && node e2e/seed-demo.js && npm run shots` (cần các dịch vụ đang chạy).
-Tài khoản `demo` ("Người dùng Demo") đi đúng kịch bản gợi ý: xem hết *Star Wars* + Thích, playlist "Phim yêu thích" (Star Wars, The Empire Strikes Back, Alien, Blade Runner).
+Tài khoản `demo` ("Người dùng Demo") đi đúng kịch bản gợi ý: xem hết *Star Wars* + Thích, playlist "Phim yêu thích" (Star Wars, The Empire Strikes Back, Alien, Blade Runner), đăng ký kênh "VideoHub Originals" và "Góc Điện Ảnh".
 
 | Ảnh | Màn hình | Use case / kịch bản (Chương 3) |
 |---|---|---|
@@ -19,5 +19,9 @@ Tài khoản `demo` ("Người dùng Demo") đi đúng kịch bản gợi ý: xe
 | 11-admin-tong-quan.png | Bảng điều khiển quản trị | UC Quản lý vi phạm: admin xem tổng quan báo cáo |
 | 12-quan-ly-bao-cao.png | Danh sách báo cáo vi phạm | UC Quản lý vi phạm: danh sách báo cáo, Xóa video / Không vi phạm (C4–C5) |
 | 13-admin-xem-video.png | Admin xem video bị báo cáo trước khi xử lý | UC Quản lý vi phạm: xem video bị báo cáo |
+| 14-kenh-dang-ky-trang-chu.png | Trang chủ của `demo`: hàng "Từ các kênh bạn đăng ký" | Đăng ký kênh: video mới của kênh đã đăng ký (quyết định F4) |
+| 15-kenh-da-dang-ky.png | Trang "Kênh đã đăng ký" (số người đăng ký, Hủy đăng ký) | Đăng ký / hủy đăng ký kênh (F2) |
+| 16-thong-bao.png | Chuông thông báo đang mở: "VideoHub Originals đã đăng video mới" | Thông báo NEW_VIDEO (F5) |
 
 Lưu ý: ảnh 08, 11–13 dùng báo cáo của `user7` trên video *Star Trek: First Contact*; báo cáo này được xóa sau khi chụp. Nội dung video đều là file phát chung (Big Buck Bunny) nên khung hình không khớp tên phim.
+Ảnh 16: thông báo được chèn thẳng vào bảng `notifications` để chụp (luồng thật upload → transcode → `NotificationListener` đã kiểm thử riêng), xóa sau khi chụp.

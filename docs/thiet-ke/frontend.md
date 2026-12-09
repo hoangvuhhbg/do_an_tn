@@ -18,6 +18,8 @@ Thiết kế Chương 3 đặt tên lớp giao diện theo file `.jsx`; code gi�
 | `PlaylistDetail.jsx` | Playlist | `src/pages/playlist/PlaylistDetail.jsx` | videoList → bảng; mỗi VideoItem: outVideoThumbnail, outVideoTitle, btnWatchVideo ("Xem video"), btnRemoveVideo ("Xóa khỏi playlist", có xác nhận); btnAddVideo → "Thêm video": hướng dẫn mở video và bấm "Lưu" (luồng "Lưu vào Playlist" đã chốt, không làm thêm màn tìm video); btnBack → về danh sách phát. Thêm "Phát tất cả". |
 | `AdminHome.jsx` | Vi phạm | `src/pages/admin/AdminHome.jsx` | btnReportManagement → thẻ/đường dẫn "Quản lý báo cáo vi phạm"; btnLogout → nút Đăng xuất. Thêm thống kê số báo cáo theo trạng thái và 5 báo cáo chờ mới nhất. "Quản lý video/người dùng" (có trong ảnh image22) → thẻ "Sắp ra mắt". |
 | `ReportManagement.jsx` | Vi phạm | `src/pages/violation/ReportManagement.jsx` | reportList: list\<ReportItem\> (hình: tblReportList) → bảng; mỗi dòng: Chi tiết, **Xem video** (hộp phát video để xác minh — vai trò "WatchVideo" trong sơ đồ tuần tự vi phạm; phát được cả video đã khóa qua `GET /admin/violations/{id}/video`), **Xóa video** (= khóa video, C4), **Không vi phạm** (C5), có ô ghi chú admin. btnBack → "Quay lại trang quản trị". Thêm tab lọc trạng thái (API đã có `?status=`). |
+| *(bổ sung, F2)* | Đăng ký kênh | `src/components/video/SubscribeButton.jsx`, `src/pages/subscription/SubscriptionList.jsx` | Nút "Đăng ký / Đã đăng ký" + số người đăng ký cạnh tên kênh trong `WatchVideo` (kênh của mình: chỉ hiện số; khách: mời đăng nhập); trang "Kênh đã đăng ký" (Hủy đăng ký). |
+| *(bổ sung, F4–F5)* | Đăng ký kênh + Thông báo | `UserHome.jsx` (hàng "Từ các kênh bạn đăng ký"), `src/components/NotificationBell.jsx` | Hàng chỉ hiện khi đăng nhập và có video. Chuông ở `Topbar` (chỉ khi đăng nhập): số chưa đọc (badge đỏ, 9+), hỏi lại mỗi 30 s và khi quay lại tab; mở danh sách 10 thông báo mới nhất, bấm → đánh dấu đã đọc + mở `/watch`; "Đánh dấu tất cả đã đọc". |
 | `SearchBarComponent.jsx` | Tìm kiếm (Vũ) | *chưa làm* — chỗ dự kiến: ô tìm kiếm trong `src/layouts/Topbar.jsx` | Hiện báo "Sắp ra mắt". |
 | `SearchResultPage.jsx` | Tìm kiếm (Vũ) | *chưa làm* — `src/pages/search/` | Route dự kiến `/search?q=`. |
 | `MyVideo.jsx`, `UploadModal.jsx`, `VideoEditor.jsx` | Upload (Vũ) | *chưa làm* — `src/pages/upload/` | Nút "Tải video lên" ở thanh trên hiện báo "Sắp ra mắt"; mục "Video của tôi" đã chừa sẵn (comment) trong `Sidebar.jsx`. |
@@ -29,7 +31,7 @@ Các phần tử con dùng chung: `VideoItem` (playlist, gợi ý, tìm kiếm) 
 
 ```
 frontend/src/
-  api/          client.js (axios + interceptor JWT/401, errorMessage), auth, videos, recommendations, playlists, violations, admin
+  api/          client.js (axios + interceptor JWT/401, errorMessage), auth, videos, recommendations, playlists, violations, admin, subscriptions, notifications
   context/      AuthContext.jsx (JWT, user, login/logout), ToastContext.jsx
   components/   Button, Input/Textarea, Modal/ConfirmModal, Toast, Skeleton, EmptyState, VideoCard, VideoGrid, Thumbnail, Avatar, Badge, Spinner, icons
     routes/     ProtectedRoute (cần đăng nhập), AdminRoute (role ADMIN)
@@ -48,6 +50,7 @@ frontend/src/
 | `/watch?v={id}` | WatchVideo | công khai; Thích / Lưu / Báo cáo cần đăng nhập |
 | `/playlists`, `/playlists/:id` | PlaylistManagement, PlaylistDetail | cần đăng nhập |
 | `/history`, `/liked` | WatchHistory, LikedVideos | cần đăng nhập |
+| `/subscriptions` | SubscriptionList | cần đăng nhập |
 | `/admin`, `/admin/reports` | AdminHome, ReportManagement | chỉ ADMIN (USER thấy trang "Không có quyền truy cập") |
 
 Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; backend vẫn kiểm tra (`/api/v1/admin/**` → 403 với USER).
@@ -55,7 +58,7 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 ## 4. Xác thực
 - `POST /api/v1/auth/signin` trả chuỗi JWT → lưu `localStorage['vh_token']`; giải mã payload: `sub` = username, `userId`, `role`, `exp`.
 - axios interceptor gắn `Authorization: Bearer …`; gặp 401 (trừ API đăng nhập) → đăng xuất, về `/login?redirect=<trang đang mở>`. Token hết hạn khi đang mở trang cũng tự đăng xuất.
-- Vite proxy: toàn bộ `/api` → API Gateway 8080; gateway chuyển `/api/v1/auth/**`, `/api/v1/welcome` → user-service 8081, còn lại `/api/v1/**` → videoservice 8082 (xem `quyet-dinh.md` A11). Video HLS tải thẳng từ MinIO (`127.0.0.1:9000/hls-videos/...`, bucket public-read).
+- Vite proxy: toàn bộ `/api` → API Gateway 8080; gateway chuyển `/api/v1/auth/**`, `/api/v1/welcome`, `/api/v1/subscriptions/**`, `/api/v1/channels/**` → user-service 8081, còn lại `/api/v1/**` → videoservice 8082 (xem `quyet-dinh.md` A11). Video HLS tải thẳng từ MinIO (`127.0.0.1:9000/hls-videos/...`, bucket public-read).
 
 ## 5. Hệ thống thiết kế
 - **Giao diện nền sáng, màu chủ đạo Indigo** (`#4F46E5`), điểm nhấn phụ tím nhạt (`#8B7CF6`) *(03/12/2026: thay Aqua Splash `#85CED1`; nhóm chọn từ 3 phương án đề xuất)*. Mọi màu khai báo tập trung trong `tailwind.config.js`; không dùng màu cứng rải rác (trừ chữ/lớp phủ trên ảnh). Font Inter (hỗ trợ tiếng Việt).

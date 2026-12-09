@@ -75,6 +75,11 @@ export function sql(query) {
     '-d', env.POSTGRES_DB || 'do_an', '-At', '-c', query],
   { env: { ...process.env, PGPASSWORD: env.POSTGRES_PASSWORD }, encoding: 'utf8' }).trim();
 }
+/** Giờ địa phương 'YYYY-MM-DD HH:MM:SS' (backend ghi LocalDateTime theo giờ máy; localtimestamp của Postgres là UTC). */
+export function localTs(msAgo = 0) {
+  const d = new Date(Date.now() - msAgo - new Date().getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 19).replace('T', ' ');
+}
 export const redisDel = (pattern) => {
   try {
     execFileSync('docker', ['exec', 'streaming-redis', 'sh', '-c',

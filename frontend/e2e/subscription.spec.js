@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { newTestUser, loginUI, MOVIES, cleanupE2E, sql } from './helpers.js';
+import { newTestUser, loginUI, MOVIES, cleanupE2E, sql, localTs } from './helpers.js';
 
 // Star Wars thuộc kênh "VideoHub Originals" (kenh1) — quyet-dinh.md D10.
 const CHANNEL = 'VideoHub Originals';
@@ -46,13 +46,14 @@ test('chuông thông báo: số chưa đọc, mở thông báo → trang xem vid
   const uid = sql(`SELECT id FROM users WHERE username = '${u.username}'`);
   // Giả lập listener đã tạo thông báo NEW_VIDEO (luồng thật cần upload + transcode, đã test bằng curl)
   sql(`INSERT INTO notifications (recipient_id, type, video_id, created_at)
-       VALUES (${uid}, 'NEW_VIDEO', '${MOVIES.starWars.id}', localtimestamp)`);
+       VALUES (${uid}, 'NEW_VIDEO', '${MOVIES.starWars.id}', '${localTs()}')`);
   await loginUI(page, u.username);
 
   await expect(page.getByTestId('notification-badge')).toHaveText('1');
   await page.getByTestId('notification-bell').click();
   const item = page.getByTestId('notification-item').first();
   await expect(item).toContainText(`${CHANNEL} đã đăng video mới: Star Wars`);
+  await expect(item).toContainText('vừa xong');
   await item.click();
   await expect(page).toHaveURL(new RegExp(`/watch\\?v=${MOVIES.starWars.id}`));
   await expect(page.getByTestId('notification-badge')).toHaveCount(0);

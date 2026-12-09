@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, tokenOf, newTestUser, loginUI, blurAll, MOVIES, ADMIN, sql, cleanupE2E } from './helpers.js';
+import { api, tokenOf, newTestUser, loginUI, blurAll, MOVIES, ADMIN, sql, cleanupE2E, localTs } from './helpers.js';
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../docs/screenshots');
 const shot = async (page, name) => {
@@ -21,6 +21,7 @@ async function settleCarousel(page) {
 
 test.describe.configure({ mode: 'serial' });
 test.afterAll(() => {
+  sql(`DELETE FROM notifications WHERE recipient_id = (SELECT id FROM users WHERE username = 'demo') AND video_id = '${MOVIES.jedi.id}'`);
   sql(`UPDATE video SET status='COMPLETED' WHERE id='${MOVIES.firstContact.id}'`);
   sql(`DELETE FROM violation WHERE video_id='${MOVIES.firstContact.id}'`);
   cleanupE2E();
@@ -73,6 +74,28 @@ test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
   await page.goto('/liked');
   await expect(page.getByText('Star Wars').first()).toBeVisible();
   await shot(page, '10-video-da-thich.png');
+
+  // 14–16: đăng ký kênh + thông báo (quyết định F). demo đã đăng ký kenh1, kenh2 trong seed-demo.js.
+  await page.goto('/');
+  const subSection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Từ các kênh bạn đăng ký' }) });
+  await expect(subSection).toBeVisible();
+  await subSection.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -90));
+  await shot(page, '14-kenh-dang-ky-trang-chu.png');
+  await page.goto('/subscriptions');
+  await expect(page.getByTestId('subscription-list')).toBeVisible();
+  await shot(page, '15-kenh-da-dang-ky.png');
+  // Thông báo chèn trực tiếp để chụp (luồng thật: upload → transcode → NotificationListener), xóa ở afterAll
+  sql(`INSERT INTO notifications (recipient_id, type, video_id, created_at)
+       SELECT id, 'NEW_VIDEO', '${MOVIES.jedi.id}', '${localTs(12 * 60000)}' FROM users WHERE username = 'demo'
+       ON CONFLICT DO NOTHING`);
+  await page.goto('/');
+  await expect(page.getByTestId('notification-badge')).toBeVisible();
+  await page.getByTestId('notification-bell').click();
+  await expect(page.getByTestId('notification-item').first()).toBeVisible();
+  await page.waitForTimeout(400);
+  await shot(page, '16-thong-bao.png');
+  await page.keyboard.press('Escape');
 
   // 08: báo cáo vi phạm — dùng user mẫu user7 cho dữ liệu trông thật; báo cáo bị xóa ở afterAll
   sql(`DELETE FROM violation WHERE video_id='${MOVIES.firstContact.id}'`);
