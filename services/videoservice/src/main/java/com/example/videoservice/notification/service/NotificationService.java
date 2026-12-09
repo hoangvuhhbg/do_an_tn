@@ -26,6 +26,8 @@ import java.util.List;
 public class NotificationService {
 
     static final int MAX_PAGE_SIZE = 50;
+    /** Giới hạn page để page * size không tràn int (offset âm gây lỗi 500). */
+    static final int MAX_PAGE = 10_000;
 
     /**
      * ON CONFLICT DO NOTHING: dòng trùng (recipient, video, type) bị PostgreSQL bỏ qua riêng dòng đó,
@@ -82,7 +84,7 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public PageDTO<NotificationDTO> list(Long userId, int page, int size) {
         int s = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
-        List<Object[]> rows = notificationRepository.findRows(userId, s + 1, Math.max(page, 0) * s);
+        List<Object[]> rows = notificationRepository.findRows(userId, s + 1, Math.max(0, Math.min(page, MAX_PAGE)) * s);
         boolean hasMore = rows.size() > s;
         List<NotificationDTO> items = rows.subList(0, Math.min(rows.size(), s)).stream()
                 .map(r -> new NotificationDTO(

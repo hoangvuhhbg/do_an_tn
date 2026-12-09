@@ -1,12 +1,12 @@
 package com.example.user_service.service;
 
 import com.example.user_service.Entity.Subscription;
+import com.example.user_service.Entity.Role;
 import com.example.user_service.Entity.User;
 import com.example.user_service.dto.ChannelDTO;
 import com.example.user_service.repository.SubscriptionRepository;
 import com.example.user_service.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,14 +30,8 @@ public class SubscriptionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự đăng ký kênh của chính mình");
         }
         User channel = requireChannel(channelId);
-        if (!subscriptionRepository.existsBySubscriberIdAndChannelId(subscriberId, channelId)) {
-            try {
-                subscriptionRepository.saveAndFlush(
-                        new Subscription(userRepository.getReferenceById(subscriberId), channel));
-            } catch (DataIntegrityViolationException e) {
-                // Hai request đăng ký cùng lúc: request kia đã chèn trước, coi như đã đăng ký
-            }
-        }
+        // ON CONFLICT DO NOTHING: đăng ký trùng (kể cả hai request song song) vẫn thành công, không lỗi 500
+        subscriptionRepository.insertIgnoreDuplicate(subscriberId, channelId);
         return toDTO(channel, true);
     }
 
@@ -76,7 +70,9 @@ public class SubscriptionService {
     }
 
     private User requireChannel(Long channelId) {
+        // Tài khoản ADMIN không phải kênh: coi như không tồn tại (tránh lộ username admin và đăng ký admin)
         return userRepository.findById(channelId)
+                .filter(u -> u.getRole() != Role.ADMIN)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy kênh: " + channelId));
     }
 

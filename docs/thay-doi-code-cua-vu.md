@@ -101,3 +101,10 @@ Authorization: Bearer <jwt>
 |---|---|---|
 | videoservice `VideoService.publishVideo` | đẩy Redis trong `TransactionSynchronization.afterCommit()` (sau khi commit); Redis lỗi thì chỉ ghi log (video ở PROCESSING, cần đẩy lại tay) | Worker chỉ thấy video khi dữ liệu publish đã nằm trong DB; publish lỗi/rollback thì không có việc transcode thừa. |
 | videoservice `VideoService.updateTranscodeResult` + `VideoRepository.updateTranscodeResult` | câu `UPDATE` chỉ ghi `status`, `objectKey`, `durationSeconds` (chỉ khi COMPLETED, null = giữ nguyên), `updatedAt`; không `save()` cả entity | Không bao giờ ghi đè title/description/genre. Hành vi cũ giữ nguyên: id không tồn tại vẫn lỗi 500, COMPLETED vẫn phát `VideoCompletedEvent` (embedding, thông báo). |
+
+## 09/12/2026 — Dọn các mục nhỏ sau review
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| videoservice `VideoService.updateTranscodeResult` | id không tồn tại → 404 (trước: `RuntimeException` → 500); log publish ghi "PROCESSING" thay "PENDING" | Worker gặp video đã bị xóa nhận 404 rõ ràng. |
+| `Video.java`, `User.java` | khôi phục Javadoc bị mất ở commit `6cbe3f9` (lấy từ commit trước đó, chỉ sửa chữ PENDING → DRAFT trong chú thích) | Không đổi code. |

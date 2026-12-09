@@ -5,12 +5,21 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 public interface SubscriptionRepository extends JpaRepository<Subscription, Long> {
 
     boolean existsBySubscriberIdAndChannelId(Long subscriberId, Long channelId);
+
+    /** Chèn không lỗi khi trùng (hai request song song): ON CONFLICT DO NOTHING dựa vào unique (subscriber, channel). */
+    @Modifying
+    @Transactional
+    @Query(value = "INSERT INTO subscriptions (subscriber_id, channel_id, subscribed_at) "
+            + "VALUES (:subscriberId, :channelId, now()) ON CONFLICT (subscriber_id, channel_id) DO NOTHING",
+            nativeQuery = true)
+    int insertIgnoreDuplicate(@Param("subscriberId") Long subscriberId, @Param("channelId") Long channelId);
 
     long countByChannelId(Long channelId);
 

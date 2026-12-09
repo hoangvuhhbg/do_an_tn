@@ -28,6 +28,7 @@
     - **`PATCH /api/v1/videos/{id}/transcode-result` là API nội bộ:** chỉ worker gọi trực tiếp videoservice 8082, không mở ra ngoài qua gateway (gateway trả 403). Trước đây gọi được qua proxy Vite, ai cũng có thể đổi trạng thái/objectKey của video.
     - Frontend: proxy Vite chuyển toàn bộ `/api` → 8080 (cùng origin nên không cần CORS).
     - **Điểm yếu đã biết và hướng phát triển (gộp):** mọi API nội bộ gồm `PATCH /videos/*/transcode-result` (worker → videoservice 8082) và `/api/v1/internal/**` (videoservice → user-service 8081, mục F3) chỉ được bảo vệ ở gateway. Chạy local thì cổng 8081/8082 vẫn mở và các API này `permitAll`, nên ai truy cập được mạng nội bộ có thể đổi trạng thái/`objectKey`/thời lượng của mọi video hoặc đọc danh sách đăng ký. Cách khắc phục: (1) header bí mật giữa các service (vd. `X-Internal-Token`, giá trị trong `.env`, worker và client gắn vào, service kiểm tra trước khi xử lý); (2) hoặc chạy các service trong mạng nội bộ Docker, chỉ mở cổng gateway ra ngoài. Chưa làm vì đồ án chạy local một máy.
+    - **Hướng phát triển — video kẹt PROCESSING:** `publishVideo` đẩy videoId vào Redis *sau khi commit* (tránh race với worker). Nếu Redis lỗi đúng lúc đó, DB đã là PROCESSING nhưng không có việc trong hàng đợi `transcoding:queue` (chỉ ghi log lỗi), video kẹt PROCESSING mãi. Khắc phục: job định kỳ (`@Scheduled`) quét video PROCESSING quá lâu (vd. > 30 phút, theo `updated_at`) rồi đẩy lại vào hàng đợi hoặc chuyển FAILED. Chưa làm vì đồ án chạy local, Redis ít khi lỗi.
 
 ## B. Module Playlist
 

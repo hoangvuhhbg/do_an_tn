@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
+// "user" là từ khóa trong PostgreSQL nên đặt tên bảng là "users" (quyết định A3)
 @Table(name = "users")
 @Data
 @NoArgsConstructor

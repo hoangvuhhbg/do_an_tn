@@ -183,7 +183,7 @@ public class VideoService {
                 completed ? result.getDurationSeconds() : null,
                 LocalDateTime.now());
         if (updated == 0) {
-            throw new RuntimeException("Video not found: " + videoId);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy video: " + videoId);
         }
         if (completed) {
             // Module gợi ý: sau khi commit sẽ gọi FastAPI tạo embedding (xem recommendation.service.EmbeddingListener)
