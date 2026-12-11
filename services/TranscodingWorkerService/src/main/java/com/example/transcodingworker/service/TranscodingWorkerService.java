@@ -20,7 +20,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.file.*;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Stream;
@@ -49,6 +51,9 @@ public class TranscodingWorkerService {
     private static final String QUEUE_KEY = "transcoding:queue";
     private final ExecutorService workerExecutor = Executors.newSingleThreadExecutor();
     private volatile boolean running = true;
+
+    private record VideoMeta(int height, Integer durationSeconds) {}
+    private record Rendition(String name, int height, String maxrate, String bufsize, String audioBitrate, int crf) {}
 
     @PostConstruct
     public void startWorker() {
@@ -87,37 +92,33 @@ public class TranscodingWorkerService {
         try {
             Files.createDirectories(hlsOutputDir);
 
-            // 1. Báo sang videoservice cập nhật trạng thái PROCESSING
-            notifyVideoService(videoId, new TranscodeResultDTO("PROCESSING", null));
-
-            // 2. Tải tệp gốc từ bucket raw-videos về thư mục tạm
+            // Tải tệp gốc từ bucket raw-videos về thư mục tạm
             String rawObjectName = videoId + ".mp4";
             downloadFromMinio(rawBucket, rawObjectName, rawFilePath);
 
-            // 2b. Đọc thời lượng thật của file bằng ffprobe (lỗi thì null, không làm hỏng transcode)
-            Integer durationSeconds = probeDurationSeconds(rawFilePath);
+            // Đọc chiều cao gốc và thời lượng bằng ffprobe
+            VideoMeta meta = probeVideoInfo(rawFilePath);
 
-            // 3. Chạy FFmpeg chuyển mã sang HLS
-            runFfmpegTranscode(rawFilePath, hlsOutputDir);
+            // Chạy FFmpeg chuyển mã đa độ phân giải sang HLS
+            runFfmpegTranscode(rawFilePath, hlsOutputDir, meta.height());
 
-            // 4. Đảm bảo bucket hls-videos tồn tại rồi đẩy toàn bộ file HLS lên
+            // Đảm bảo bucket hls-videos tồn tại rồi đẩy toàn bộ thư mục con lên
             ensureBucketExists(hlsBucket);
             uploadDirectoryToMinio(hlsOutputDir, hlsBucket, videoId);
 
-            // 5. Báo sang videoservice cập nhật trạng thái COMPLETED và objectKey mới
-            String hlsObjectKey = videoId + "/playlist.m3u8";
-            notifyVideoService(videoId, new TranscodeResultDTO("COMPLETED", hlsObjectKey, durationSeconds));
+            // Báo sang videoservice cập nhật trạng thái COMPLETED và objectKey trỏ tới master.m3u8
+            String hlsObjectKey = videoId + "/master.m3u8";
+            notifyVideoService(videoId, new TranscodeResultDTO("COMPLETED", hlsObjectKey, meta.durationSeconds()));
 
-            // 6. Xóa file gốc trên bucket raw-videos để giải phóng dung lượng
+            // Xóa file gốc trên bucket raw-videos để giải phóng dung lượng
             deleteFromMinio(rawBucket, rawObjectName);
 
-            log.info("Hoàn tất chuyển mã video ID: {}", videoId);
+            log.info("Hoàn tất chuyển mã đa độ phân giải video ID: {}", videoId);
 
         } catch (Exception e) {
             log.error("Chuyển mã thất bại cho video ID {}: {}", videoId, e.getMessage(), e);
             notifyVideoService(videoId, new TranscodeResultDTO("FAILED", null));
         } finally {
-            // 7. Luôn dọn dẹp thư mục tạm cục bộ trên máy Worker
             cleanupLocalDirectory(tempDir);
         }
     }
@@ -154,42 +155,104 @@ public class TranscodingWorkerService {
         }
     }
 
-    /** Thời lượng file (giây, làm tròn) bằng ffprobe; trả null nếu lỗi. */
-    private Integer probeDurationSeconds(Path inputFile) {
+    // 2. SỬA HÀM NÀY: Lấy cả chiều cao (height) và thời lượng (duration)
+    private VideoMeta probeVideoInfo(Path inputFile) {
+        int height = 720; // Mặc định nếu ffprobe lỗi
+        Integer durationSeconds = null;
         try {
-            Process p = new ProcessBuilder("ffprobe", "-v", "error", "-show_entries", "format=duration",
-                    "-of", "csv=p=0", inputFile.toAbsolutePath().toString())
-                    .redirectErrorStream(true).start();
-            String out;
+            Process p = new ProcessBuilder(
+                    "ffprobe", "-v", "error",
+                    "-select_streams", "v:0",
+                    "-show_entries", "stream=height:format=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    inputFile.toAbsolutePath().toString()
+            ).redirectErrorStream(true).start();
+
+            List<String> lines;
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                out = r.readLine();
+                lines = r.lines().filter(s -> !s.isBlank()).toList();
             }
-            if (p.waitFor() != 0 || out == null) {
-                log.warn("ffprobe không đọc được thời lượng {}: {}", inputFile, out);
-                return null;
+            if (p.waitFor() == 0 && lines.size() >= 2) {
+                height = Integer.parseInt(lines.get(0).trim());
+                durationSeconds = (int) Math.round(Double.parseDouble(lines.get(1).trim()));
+                log.info("Thông số video gốc: {}p, thời lượng {} giây", height, durationSeconds);
             }
-            int seconds = (int) Math.round(Double.parseDouble(out.trim()));
-            log.info("Thời lượng video: {} giây", seconds);
-            return seconds;
         } catch (Exception e) {
             log.warn("Lỗi chạy ffprobe: {}", e.getMessage());
-            return null;
         }
+        return new VideoMeta(height, durationSeconds);
     }
 
-    private void runFfmpegTranscode(Path inputFile, Path outputDir) throws Exception {
-        String[] ffmpegCmd = {
-                "ffmpeg",
-                "-y",
+    // 3. SỬA HÀM NÀY: Render đa độ phân giải (chỉ render các mức <= sourceHeight)
+    private void runFfmpegTranscode(Path inputFile, Path outputDir, int sourceHeight) throws Exception {
+        List<Rendition> allProfiles = List.of(
+                new Rendition("720p", 720, "2800k", "4200k", "128k", 23),
+                new Rendition("480p", 480, "1400k", "2100k", "96k", 24),
+                new Rendition("360p", 360, "800k",  "1200k", "64k", 25)
+        );
+
+        List<Rendition> targets = allProfiles.stream()
+                .filter(r -> r.height() <= sourceHeight)
+                .toList();
+
+        // Nếu video gốc nhỏ hơn 360p (ví dụ 240p), giữ nguyên kích thước gốc
+        if (targets.isEmpty()) {
+            targets = List.of(new Rendition(sourceHeight + "p", sourceHeight, "600k", "900k", "64k", 25));
+        }
+
+        int count = targets.size();
+        StringBuilder filterComplex = new StringBuilder();
+        StringBuilder varStreamMap = new StringBuilder();
+
+        if (count == 1) {
+            Rendition r = targets.get(0);
+            Files.createDirectories(outputDir.resolve(r.name()));
+            filterComplex.append("[0:v]scale=-2:").append(r.height()).append("[v0]");
+            varStreamMap.append("v:0,a:0,name:").append(r.name());
+        } else {
+            filterComplex.append("[0:v]split=").append(count);
+            for (int i = 0; i < count; i++) {
+                filterComplex.append("[vin").append(i).append("]");
+            }
+            filterComplex.append(";");
+
+            for (int i = 0; i < count; i++) {
+                Rendition r = targets.get(i);
+                Files.createDirectories(outputDir.resolve(r.name()));
+                filterComplex.append("[vin").append(i).append("]scale=-2:").append(r.height()).append("[v").append(i).append("]");
+                if (i < count - 1) filterComplex.append(";");
+
+                varStreamMap.append("v:").append(i).append(",a:").append(i).append(",name:").append(r.name());
+                if (i < count - 1) varStreamMap.append(" ");
+            }
+        }
+
+        List<String> ffmpegCmd = new ArrayList<>(List.of(
+                "ffmpeg", "-y",
                 "-i", inputFile.toAbsolutePath().toString(),
+                "-filter_complex", filterComplex.toString()
+        ));
+
+        for (int i = 0; i < count; i++) {
+            Rendition r = targets.get(i);
+            ffmpegCmd.addAll(List.of(
+                    "-map", "[v" + i + "]", "-map", "0:a?",
+                    "-c:v:" + i, "libx264", "-preset", "veryfast", "-crf", String.valueOf(r.crf()),
+                    "-maxrate:v:" + i, r.maxrate(), "-bufsize:v:" + i, r.bufsize(),
+                    "-c:a:" + i, "aac", "-b:a:" + i, r.audioBitrate()
+            ));
+        }
+
+        ffmpegCmd.addAll(List.of(
+                "-f", "hls",
                 "-hls_time", "5",
-                "-hls_list_size", "0",
-                "-hls_segment_filename", outputDir.resolve("segment_%03d.ts").toAbsolutePath().toString(),
-                "-c:v", "libx264",
-                "-preset", "veryfast",
-                "-c:a", "aac",
-                outputDir.resolve("playlist.m3u8").toAbsolutePath().toString()
-        };
+                "-hls_playlist_type", "vod",
+                "-hls_flags", "independent_segments",
+                "-master_pl_name", "master.m3u8",
+                "-var_stream_map", varStreamMap.toString(),
+                "-hls_segment_filename", outputDir.toAbsolutePath() + "/%v/segment_%03d.ts",
+                outputDir.toAbsolutePath() + "/%v/playlist.m3u8"
+        ));
 
         ProcessBuilder pb = new ProcessBuilder(ffmpegCmd);
         pb.redirectErrorStream(true);
@@ -215,12 +278,13 @@ public class TranscodingWorkerService {
         }
     }
 
+    // 4. SỬA HÀM NÀY: Giữ nguyên đường dẫn thư mục con (vd: 720p/segment_000.ts) khi upload lên MinIO
     private void uploadDirectoryToMinio(Path sourceDir, String bucket, String targetPrefix) throws Exception {
         try (Stream<Path> paths = Files.walk(sourceDir)) {
             for (Path filePath : paths.filter(Files::isRegularFile).toList()) {
-                String fileName = filePath.getFileName().toString();
-                String objectName = targetPrefix + "/" + fileName;
-                String contentType = fileName.endsWith(".m3u8")
+                String relativePath = sourceDir.relativize(filePath).toString().replace("\\", "/");
+                String objectName = targetPrefix + "/" + relativePath;
+                String contentType = relativePath.endsWith(".m3u8")
                         ? "application/vnd.apple.mpegurl"
                         : "video/MP2T";
 
