@@ -6,49 +6,101 @@ import { IconAlert } from '../icons.jsx';
  * Trình phát HLS (videoPlayer trong thiết kế). Dùng hls.js; Safari phát HLS sẵn nên dùng thẳng thẻ <video>.
  * ref trả về thẻ <video> để trang cha đọc currentTime (ghi tiến độ xem).
  */
-const HlsPlayer = forwardRef(function HlsPlayer({ src, poster, autoPlay = true, className = '', ...events }, ref) {
-  const videoRef = useRef(null);
-  const [error, setError] = useState(null);
-  useImperativeHandle(ref, () => videoRef.current);
+const HlsPlayer = forwardRef(function HlsPlayer(
+    { src, poster, autoPlay = true, className = '', ...events },
+    ref
+) {
+    const videoRef = useRef(null);
+    const hlsRef = useRef(null);
+    const [error, setError] = useState(null);
+    const [levels, setLevels] = useState([]);
+    const [currentLevel, setCurrentLevel] = useState(-1); // -1 = Tự động (ABR)
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !src) return undefined;
-    setError(null);
-    let hls;
-    if (Hls.isSupported()) {
-      hls = new Hls({ enableWorker: true });
-      hls.loadSource(src);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, (_, data) => {
-        if (!data.fatal) return;
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
-        else setError('Không tải được video. Kiểm tra MinIO đang chạy và bucket hls-videos cho phép đọc công khai.');
-      });
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = src;
-    } else {
-      setError('Trình duyệt không hỗ trợ phát HLS.');
-    }
-    if (autoPlay) video.play().catch(() => {}); // trình duyệt có thể chặn tự phát
-    return () => {
-      hls?.destroy();
+    useImperativeHandle(ref, () => videoRef.current);
+
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video || !src) return undefined;
+
+        setError(null);
+        setLevels([]);
+        setCurrentLevel(-1);
+
+        let hls;
+        if (Hls.isSupported()) {
+            hls = new Hls({ enableWorker: true });
+            hlsRef.current = hls;
+
+            hls.loadSource(src);
+            hls.attachMedia(video);
+
+            hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+                setLevels(data.levels || []);
+                if (autoPlay) video.play().catch(() => {});
+            });
+
+            hls.on(Hls.Events.ERROR, (_, data) => {
+                if (!data.fatal) return;
+                if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                    hls.recoverMediaError();
+                } else {
+                    setError('Không tải được video. Kiểm tra MinIO đang chạy và bucket hls-videos cho phép đọc công khai.');
+                }
+            });
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = src;
+            if (autoPlay) video.play().catch(() => {});
+        } else {
+            setError('Trình duyệt không hỗ trợ phát HLS.');
+        }
+
+        return () => {
+            hls?.destroy();
+            hlsRef.current = null;
+        };
+    }, [src, autoPlay]);
+
+    const handleQualityChange = (e) => {
+        const level = Number(e.target.value);
+        setCurrentLevel(level);
+        if (hlsRef.current) {
+            hlsRef.current.currentLevel = level;
+        }
     };
-  }, [src, autoPlay]);
 
-  return (
-    <div className={`relative bg-black overflow-hidden ${className}`}>
-      <video ref={videoRef} poster={poster} controls playsInline className="w-full h-full" {...events} />
-      {error && (
-        <div className="absolute inset-0 grid place-items-center bg-black/80 p-8 text-center">
-          <div>
-            <IconAlert className="w-10 h-10 mx-auto text-warning" />
-            <p className="mt-3 text-sm text-muted max-w-md">{error}</p>
-          </div>
+    return (
+        <div className={`relative bg-black overflow-hidden group ${className}`}>
+            <video ref={videoRef} poster={poster} controls playsInline className="w-full h-full" {...events} />
+
+            {levels.length > 1 && !error && (
+                <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-lg bg-black/75 border border-white/15 px-2.5 py-1 text-xs text-white opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                    <label htmlFor="hls-quality" className="text-white/80">Chất lượng:</label>
+                    <select
+                        id="hls-quality"
+                        value={currentLevel}
+                        onChange={handleQualityChange}
+                        className="bg-transparent text-white font-semibold outline-none cursor-pointer"
+                    >
+                        <option value={-1} className="bg-neutral-900 text-white">Tự động</option>
+                        {levels.map((lvl, idx) => (
+                            <option key={idx} value={idx} className="bg-neutral-900 text-white">
+                                {lvl.height ? `${lvl.height}p` : `Mức ${idx + 1}`}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+
+            {error && (
+                <div className="absolute inset-0 grid place-items-center bg-black/80 p-8 text-center">
+                    <div>
+                        <IconAlert className="w-10 h-10 mx-auto text-warning" />
+                        <p className="mt-3 text-sm text-muted max-w-md">{error}</p>
+                    </div>
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  );
+    );
 });
 
 export default HlsPlayer;

@@ -12,6 +12,8 @@ import PlaylistDetail from './pages/playlist/PlaylistDetail.jsx';
 import WatchHistory from './pages/recommendation/WatchHistory.jsx';
 import LikedVideos from './pages/recommendation/LikedVideos.jsx';
 import SubscriptionList from './pages/subscription/SubscriptionList.jsx';
+import MyVideo from './pages/upload/MyVideo.jsx';
+import VideoEditor from './pages/upload/VideoEditor.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
 import ReportManagement from './pages/violation/ReportManagement.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -41,6 +43,8 @@ export default function App() {
           <Route path="/history" element={<WatchHistory />} />
           <Route path="/liked" element={<LikedVideos />} />
           <Route path="/subscriptions" element={<SubscriptionList />} />
+          <Route path="/my-videos" element={<MyVideo />} />
+          <Route path="/my-videos/:videoId/edit" element={<VideoEditor />} />
         </Route>
 
         {/* Chỉ ADMIN */}

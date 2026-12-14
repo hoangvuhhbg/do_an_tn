@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { IconClock, IconDashboard, IconFlag, IconHome, IconPlaylist, IconThumbUp, IconUsers } from '../components/icons.jsx';
+import { IconClock, IconDashboard, IconFlag, IconHome, IconPlaylist, IconThumbUp, IconUsers, IconVideo } from '../components/icons.jsx';
 
 /**
  * Thanh bên. Mỗi nhóm là một module; thêm mục mới (Video của tôi, Kênh đăng ký…) chỉ cần thêm vào NAV.
@@ -20,7 +20,7 @@ const NAV = [
       { to: '/history', label: 'Lịch sử xem', icon: IconClock },
       { to: '/liked', label: 'Video đã thích', icon: IconThumbUp },
       { to: '/subscriptions', label: 'Kênh đã đăng ký', icon: IconUsers },
-      // { to: '/my-videos', label: 'Video của tôi', icon: IconVideo },  ← module upload (dự kiến)
+      { to: '/my-videos', label: 'Video của tôi', icon: IconVideo },
     ],
   },
   {

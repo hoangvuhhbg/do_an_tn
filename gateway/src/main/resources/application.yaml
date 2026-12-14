@@ -5,13 +5,13 @@ spring:
   application:
     name: gateway
   config:
-    # Đọc biến từ file .env ở gốc repo (chạy gateway từ thư mục gateway/, chỉ sâu 1 cấp nên là ../.env)
-    import: "optional:file:../.env[.properties]"
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
   cloud:
     gateway:
       # Bảng định tuyến. Thứ tự quan trọng: route khớp đầu tiên được dùng,
       # nên các đường của user-service phải đứng trước /api/v1/** của videoservice.
-      # Không có route tới FastAPI (8000) và worker (8083); video HLS tải thẳng từ MinIO.
       routes:
         - id: user-auth
           uri: ${USER_SERVICE_URL:http://localhost:8081}

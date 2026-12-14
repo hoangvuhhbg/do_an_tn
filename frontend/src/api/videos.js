@@ -6,6 +6,37 @@ export async function getVideo(videoId) {
   return res.data;
 }
 
+/**
+ * Tải file video thô (.mp4) lên MinIO (tạo bản ghi trạng thái DRAFT).
+ * Trả về { message, videoId }. Đặt timeout: 0 để không bị ngắt khi file lớn.
+ */
+export async function uploadRawVideo(file, onProgress) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await client.post('/api/v1/videos/upload', formData, {
+    timeout: 0,
+    onUploadProgress: (evt) => {
+      if (!onProgress || !evt.total) return;
+      onProgress(Math.min(100, Math.round((evt.loaded * 100) / evt.total)));
+    },
+  });
+  return res.data;
+}
+
+/**
+ * Cập nhật thông tin và xuất bản bản nháp (DRAFT → PROCESSING, đẩy vào hàng đợi transcode).
+ * Trả về { video, url }.
+ */
+export async function publishVideo({ videoId, title, description, genre }) {
+  const res = await client.put('/api/v1/videos/publish', {
+    videoId,
+    title,
+    description,
+    genre,
+  });
+  return res.data;
+}
+
 /** Module gợi ý: thích / bỏ thích (toggle) → { liked, likeCount }. */
 export async function getLike(videoId) {
   return (await client.get(`/api/v1/videos/${videoId}/like`)).data;

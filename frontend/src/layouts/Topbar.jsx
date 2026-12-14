@@ -6,7 +6,7 @@ import Avatar from '../components/Avatar.jsx';
 import Button from '../components/Button.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
 import {
-  IconDashboard, IconLogin, IconLogout, IconMenu, IconPlaylist, IconSearch, IconUpload, Logo,
+  IconDashboard, IconLogin, IconLogout, IconMenu, IconPlaylist, IconSearch, IconUpload, IconVideo, Logo,
 } from '../components/icons.jsx';
 
 /**
@@ -61,7 +61,7 @@ export default function Topbar({ onToggleSidebar }) {
       </form>
 
       <div className="flex items-center gap-2 shrink-0">
-        <Button variant="secondary" icon={IconUpload} onClick={() => toast.info('Tính năng tải video lên sắp ra mắt.')}>
+        <Button variant="secondary" icon={IconUpload} onClick={() => navigate('/my-videos?upload=1')}>
           Tải video lên
         </Button>
         {user && <NotificationBell />}
@@ -79,6 +79,7 @@ export default function Topbar({ onToggleSidebar }) {
                     <p className="text-xs text-muted">{isAdmin ? 'Quản trị viên' : 'Người dùng'}</p>
                   </div>
                 </div>
+                <MenuItem icon={IconVideo} onClick={() => go('/my-videos')}>Video của tôi</MenuItem>
                 <MenuItem icon={IconPlaylist} onClick={() => go('/playlists')}>Danh sách phát của tôi</MenuItem>
                 {isAdmin && <MenuItem icon={IconDashboard} onClick={() => go('/admin')}>Trang quản trị</MenuItem>}
                 <div className="my-1 border-t border-line" />
