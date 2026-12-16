@@ -122,6 +122,59 @@
    - API (JWT): `GET /api/v1/me/notifications?page=&size=`, `GET /api/v1/me/notifications/unread-count`, `POST /api/v1/me/notifications/{id}/read`, `POST /api/v1/me/notifications/read-all`. Chỉ hiện thông báo của video còn COMPLETED.
    - Giao diện: chuông trên thanh trên cùng, hỏi lại số chưa đọc mỗi 30 giây. Đẩy thời gian thực (SSE/WebSocket) ghi vào hướng phát triển.
 
+## G. Module Tìm kiếm *(bổ sung 16/12/2026)*
+
+1. ✅ **Cách tìm:** kết hợp hai phần, bỏ trùng, chỉ video COMPLETED (A5):
+   1. Video **khớp tiêu đề** đứng trước.
+   2. Sau đó là video **gần nghĩa** với từ khóa: đổi từ khóa thành vector bằng `all-MiniLM-L6-v2`, so cosine với `video.embedding`.
+   - Lý do đặt tiêu đề trước: video có tiêu đề tiếng Việt phải tìm được khi gõ đúng tiêu đề (mô hình chỉ hiểu tiếng Anh), và tên riêng không bị xếp sai. Khớp nghiệp vụ 3.1.1 "video có tiêu đề hoặc nội dung liên quan nhất".
+   - **Khớp tiêu đề = từ khóa nằm ở đầu một từ bất kỳ**, không khớp giữa từ: `position(' ' || lower(:q) in ' ' || lower(title)) > 0`. "war" khớp "War Games", "Star Wars", không khớp "Edward Scissorhands". Không dùng regex/LIKE để chữ có dấu và ký tự `%`, `_` hoạt động đúng; hai vế đều `normalize(…, NFC)` vì một chữ có dấu có thể được lưu theo hai cách mã hóa.
+   - Thứ tự trong phần tiêu đề: trùng cả tiêu đề → bắt đầu bằng trọn từ khóa → chứa trọn từ khóa → chỉ khớp phần đầu của từ ("war" – "Warriors"); bằng nhau thì video mới hơn trước.
+2. ✅ **API:** `GET /api/v1/videos/search?q=&limit=` (công khai, mặc định 24, tối đa 50) → `{ source, videos }`. `q` trống hoặc dài hơn 200 ký tự → 400. Code ở package `search` của videoservice; FastAPI có thêm `GET /search/videos?q=&limit=` → `{video_ids}`.
+
+   | FastAPI | Khớp tiêu đề | Theo nghĩa | `source` | `videos` |
+   |---|---|---|---|---|
+   | Bình thường | có | có | `semantic` | tiêu đề trước, rồi theo nghĩa, bỏ trùng |
+   | Bình thường | có | không | `semantic` | chỉ phần khớp tiêu đề |
+   | Bình thường | không | có | `semantic` | chỉ phần theo nghĩa |
+   | Bình thường | không | không | `semantic` | rỗng → "Không tìm thấy kết quả phù hợp…" |
+   | Lỗi / quá 2 giây | có hoặc không | – | `title` | phần khớp tiêu đề (có thể rỗng) |
+
+   - **Dự phòng khi FastAPI lỗi, cùng tinh thần với D3:** module gợi ý chuyển sang video phổ biến, module tìm kiếm chuyển sang chỉ khớp tiêu đề. Timeout 2 giây, ghi log WARN. Giao diện chỉ hiện một dòng nhỏ "Đang hiển thị kết quả khớp tiêu đề", không phải thông báo lỗi.
+   - Phân biệt "FastAPI lỗi" (`title`) với "chạy bình thường nhưng không có kết quả" (`semantic` + rỗng): `RecommendationClient.searchVideoIds` trả `Optional` rỗng khi lỗi, khác danh sách rỗng.
+   - Không trả `matchScore`: nhãn "Phù hợp xx%" mang nghĩa hợp sở thích người dùng (D14).
+3. ✅ **Ngưỡng `SEARCH_MIN_SCORE = 0.33`** (`app/config.py`): truy vấn vector luôn trả video "gần nhất" kể cả khi gõ bừa, nên bỏ video có cosine với từ khóa dưới 0,33. Căn cứ: đo 34 từ khóa trên 1633 video COMPLETED (16/12/2026), một số dòng tiêu biểu:
+
+   | Từ khóa | Cosine cao nhất | Số video ≥ 0,30 | Số video ≥ 0,33 |
+   |---|---|---|---|
+   | `shark` | 0,54 (Jaws) | 9 | 7 |
+   | `batman` | 0,65 (Batman) | 31 | 13 |
+   | `dinosaurs on an island` | 0,49 (Jurassic Park) | 15 | 9 |
+   | `romantic comedy in new york` | 0,66 (Manhattan) | 595 | 431 |
+   | 8 từ khóa vô nghĩa / ngoài chủ đề (`asdfghjkl`, `how to cook pasta`, `lập trình`…) | 0,22–0,29 | 0 | 0 |
+   | `yoga for beginners` | 0,31 | 1 | 0 |
+   | `phim hành động` | 0,332 | 2 | 1 |
+   | `qqqq` | 0,345 | 1 | 1 |
+   | `hướng dẫn nấu phở` | 0,385 | 6 | 3 |
+
+   **Hạn chế đã biết** (ngưỡng không chặn hết nhiễu; nâng ngưỡng nữa sẽ mất kết quả đúng):
+   - `phim hành động` → "Die xue shuang xiong"; `qqqq` → "I.Q."; `hướng dẫn nấu phở` → "Madame Butterfly", "Ma vie en rose", "Ciao, Professore!". Nguyên nhân: mô hình chỉ học tiếng Anh, chữ lạ bị kéo về phía tên phim nước ngoài hoặc chuỗi giống mặt chữ.
+   - `ring` → "Golden Earrings" (giống mặt chữ, không đúng nghĩa).
+   - `shark` → "Swimming with Sharks" (phim hài về Hollywood) đứng trước "Jaws", do ưu tiên khớp tiêu đề.
+   - Đầu từ chỉ tính sau dấu cách: "man" không khớp "Spider-Man". Gõ tiếng Việt không dấu ("nau pho") không khớp tiêu đề có dấu.
+4. ✅ **Bù embedding:** D2 chỉ gọi tạo embedding một lần khi video COMPLETED; FastAPI tắt đúng lúc đó thì video không bao giờ tìm được theo nghĩa. Nay mỗi lần khởi động, FastAPI tạo embedding cho mọi video COMPLETED còn thiếu (lỗi chỉ ghi log).
+5. ✅ **Lịch sử tìm kiếm** (`WebCache` trong sơ đồ tuần tự): lưu ở localStorage, riêng từng người dùng/khách, tối đa 10 từ khóa, xóa được từng mục.
+6. ✅ **Khác thiết kế (tim-kiem.md):**
+
+   | Thiết kế | Code | Lý do |
+   |---|---|---|
+   | `VideoDAO.analysisWord(String): Vector[]` | `EmbeddingModel.encode` (FastAPI), trả một vector | Mô hình chạy bằng Python; một câu tìm = một vector |
+   | `VideoDAO.searchVideo(Vector)` | `RecommendationService.search_videos` (FastAPI) trả id + `SearchVideoRepository.findIdsByTitle` (videoservice) | Giống module gợi ý; thêm phần khớp tiêu đề |
+   | Tuần tự: RestController → VideoDAO → Video | Thêm chặng videoservice → FastAPI | Hệ quả của hai dòng trên |
+   | Ví dụ từ khóa "Lập trình" | Tìm theo nghĩa chỉ hỗ trợ tiếng Anh | Mô hình và dữ liệu đều tiếng Anh; nên đổi ví dụ trong báo cáo |
+   | Tiêu đề "in nổi từ khóa" | Không tô từ khóa | Kết quả theo nghĩa thường không chứa từ khóa |
+7. ✅ **Chưa làm, ghi vào hướng phát triển:** gợi ý từ khóa từ Redis (`SearchDAO.getSuggestion`; thiết kế không nói ai ghi từ khóa vào Redis), nút Lọc (`btnFilter`), tìm tiếng Việt theo nghĩa (cần mô hình đa ngữ) và không dấu, chỉ mục HNSW (chưa cần với ~1600 video).
+
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
 - ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.
