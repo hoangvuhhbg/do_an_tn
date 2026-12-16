@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Gọi Recommendation Service (FastAPI). Mọi lỗi (không kết nối được, quá thời gian, lỗi HTTP)
@@ -64,6 +65,24 @@ public class RecommendationClient {
 
     public List<String> getRelatedVideoIds(String videoId, int limit) {
         return getIds("/recommendations/videos/{videoId}/related?limit={limit}", videoId, limit);
+    }
+
+    /**
+     * Tìm video gần nghĩa với từ khóa (module tìm kiếm, quyết định G2). Phân biệt hai trường hợp:
+     * Optional.empty() = FastAPI lỗi / quá thời gian; Optional chứa danh sách rỗng = chạy bình thường nhưng không có kết quả.
+     */
+    public Optional<List<String>> searchVideoIds(String query, int limit) {
+        try {
+            IdsResponse body = restClient.get().uri("/search/videos?q={q}&limit={limit}", query, limit)
+                    .retrieve().body(IdsResponse.class);
+            if (body != null && body.videoIds() != null) {
+                return Optional.of(body.videoIds());
+            }
+            log.warn("Recommendation Service trả nội dung không hợp lệ (tìm kiếm)");
+        } catch (Exception e) {
+            log.warn("Recommendation Service lỗi (tìm kiếm), chỉ khớp tiêu đề: {}", e.getMessage());
+        }
+        return Optional.empty();
     }
 
     /** Yêu cầu FastAPI sinh embedding cho video (quyết định D2). */
