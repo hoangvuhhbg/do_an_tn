@@ -15,4 +15,5 @@ DATABASE_URL = (
 MODEL_NAME = "all-MiniLM-L6-v2"   # giống script 04_embed.py
 EMBEDDING_DIM = 384
 LIKE_ALPHA = 0.5                   # hệ số α cộng vào trọng số khi user đã thích video
-COMPLETED_STATUS = "COMPLETED"     # chỉ gợi ý video xem được (loại BLOCKED, PENDING...)
+SEARCH_MIN_SCORE = 0.33            # tìm kiếm theo nghĩa: bỏ video có cosine với từ khóa thấp hơn mức này (G3)
+COMPLETED_STATUS = "COMPLETED"    # chỉ gợi ý video xem được (loại BLOCKED, PENDING...)
