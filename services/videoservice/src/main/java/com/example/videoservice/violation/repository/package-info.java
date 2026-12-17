@@ -1,4 +1,0 @@
-/**
- * violation: Spring Data JPA (truy vấn, thay cho lớp DAO trong thiết kế).
- */
-package com.example.videoservice.violation.repository;

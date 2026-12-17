@@ -29,6 +29,10 @@
     - Frontend: proxy Vite chuyển toàn bộ `/api` → 8080 (cùng origin nên không cần CORS).
     - **Điểm yếu đã biết và hướng phát triển (gộp):** mọi API nội bộ gồm `PATCH /videos/*/transcode-result` (worker → videoservice 8082) và `/api/v1/internal/**` (videoservice → user-service 8081, mục F3) chỉ được bảo vệ ở gateway. Chạy local thì cổng 8081/8082 vẫn mở và các API này `permitAll`, nên ai truy cập được mạng nội bộ có thể đổi trạng thái/`objectKey`/thời lượng của mọi video hoặc đọc danh sách đăng ký. Cách khắc phục: (1) header bí mật giữa các service (vd. `X-Internal-Token`, giá trị trong `.env`, worker và client gắn vào, service kiểm tra trước khi xử lý); (2) hoặc chạy các service trong mạng nội bộ Docker, chỉ mở cổng gateway ra ngoài. Chưa làm vì đồ án chạy local một máy.
     - **Hướng phát triển — video kẹt PROCESSING:** `publishVideo` đẩy videoId vào Redis *sau khi commit* (tránh race với worker). Nếu Redis lỗi đúng lúc đó, DB đã là PROCESSING nhưng không có việc trong hàng đợi `transcoding:queue` (chỉ ghi log lỗi), video kẹt PROCESSING mãi. Khắc phục: job định kỳ (`@Scheduled`) quét video PROCESSING quá lâu (vd. > 30 phút, theo `updated_at`) rồi đẩy lại vào hàng đợi hoặc chuyển FAILED. Chưa làm vì đồ án chạy local, Redis ít khi lỗi.
+12. ✅ **Cấu trúc package videoservice: chia theo lớp** *(17/12/2026, theo đề nghị của Vũ)*: mọi controller ở `controller/`, service ở `service/`, repository ở `repository/`, entity ở `entity/`, DTO ở `dto/`, thêm `config/`, `event/`. Trước đó mỗi module của Chiêu có package riêng (`playlist/`, `violation/`, `recommendation/`, `search/`, `subscription/`, `notification/`), mỗi package có `controller/service/...` riêng, nên nhìn như "service trong service".
+    - Chỉ đổi dòng `package`/`import` của 63 lớp + 2 test, không đổi logic; `SubscriptionClient` vào `service/` (cạnh `RecommendationClient`); xóa các `package-info.java`, ghi chú của chúng chuyển vào `docs/thiet-ke/cau-truc-videoservice.md`.
+    - Ranh giới module giờ tra bằng bảng "module → file" trong `cau-truc-videoservice.md`. Tên lớp không được trùng giữa các module (cùng package).
+    - Báo cáo: videoservice là **một** service (một process, cổng 8082) gồm nhiều module nghiệp vụ; hệ thống theo hướng microservice ở mức dịch vụ (gateway, user-service, videoservice, worker, Recommendation Service). Dùng chung một CSDL là đánh đổi có chủ ý để chạy trên một máy; hướng phát triển: mỗi service một CSDL.
 
 ## B. Module Playlist
 
@@ -58,7 +62,7 @@
 4. ✅ **Video phổ biến:** không có cột lượt xem. Xếp hạng theo (số lượt xem từ WatchHistory + số lượt thích) trong 30 ngày gần nhất.
 5. ✅ **Like:** unique (user_id, video_id). Bấm lần nữa thì bỏ thích (toggle). Mỗi lần thích/bỏ thích thì xóa cache gợi ý của user.
 6. ✅ **Ghi lịch sử xem:** dùng chung một API ghi tiến độ xem với module Xem video (của bạn cùng nhóm), không làm hai chỗ. Module gợi ý chỉ đọc WatchHistory. Không có cột lượt xem: `updateView()` của module xem video được hiểu là ghi một bản ghi WatchHistory, lượt xem = đếm WatchHistory.
-   - API: `POST /api/v1/videos/{id}/progress` body `{ "watchedSeconds": số giây thật lấy từ trình phát }` (cần JWT). Module xem video chưa có API ghi tiến độ nên làm ở package recommendation; module xem video dùng lại API này.
+   - API: `POST /api/v1/videos/{id}/progress` body `{ "watchedSeconds": số giây thật lấy từ trình phát }` (cần JWT). Module xem video chưa có API ghi tiến độ nên làm trong module gợi ý (`VideoInteractionController`, `WatchHistoryService`); module xem video dùng lại API này.
    - `watch_duration_seconds = min(watchedSeconds, durationSeconds)`, `completed` khi ≥ 90% thời lượng.
    - **Gộp trong 30 phút:** trình phát gửi tiến độ nhiều lần trong một lượt xem; nếu lượt xem gần nhất của (user, video) trong vòng 30 phút thì cập nhật bản ghi đó (lấy số giây lớn hơn, cập nhật `watchedAt`), ngược lại tạo bản ghi mới. Tránh một lượt xem bị đếm thành nhiều lượt.
    - Thích/bỏ thích: `POST /api/v1/videos/{id}/like` (toggle, trả `{liked, likeCount}`), `GET` cùng đường dẫn trả trạng thái (khách: `liked=false`).
@@ -130,7 +134,7 @@
    - Lý do đặt tiêu đề trước: video có tiêu đề tiếng Việt phải tìm được khi gõ đúng tiêu đề (mô hình chỉ hiểu tiếng Anh), và tên riêng không bị xếp sai. Khớp nghiệp vụ 3.1.1 "video có tiêu đề hoặc nội dung liên quan nhất".
    - **Khớp tiêu đề = từ khóa nằm ở đầu một từ bất kỳ**, không khớp giữa từ: `position(' ' || lower(:q) in ' ' || lower(title)) > 0`. "war" khớp "War Games", "Star Wars", không khớp "Edward Scissorhands". Không dùng regex/LIKE để chữ có dấu và ký tự `%`, `_` hoạt động đúng; hai vế đều `normalize(…, NFC)` vì một chữ có dấu có thể được lưu theo hai cách mã hóa.
    - Thứ tự trong phần tiêu đề: trùng cả tiêu đề → bắt đầu bằng trọn từ khóa → chứa trọn từ khóa → chỉ khớp phần đầu của từ ("war" – "Warriors"); bằng nhau thì video mới hơn trước.
-2. ✅ **API:** `GET /api/v1/videos/search?q=&limit=` (công khai, mặc định 24, tối đa 50) → `{ source, videos }`. `q` trống hoặc dài hơn 200 ký tự → 400. Code ở package `search` của videoservice; FastAPI có thêm `GET /search/videos?q=&limit=` → `{video_ids}`.
+2. ✅ **API:** `GET /api/v1/videos/search?q=&limit=` (công khai, mặc định 24, tối đa 50) → `{ source, videos }`. `q` trống hoặc dài hơn 200 ký tự → 400. Code ở videoservice (`SearchController`, `SearchService`, `SearchVideoRepository`); FastAPI có thêm `GET /search/videos?q=&limit=` → `{video_ids}`.
 
    | FastAPI | Khớp tiêu đề | Theo nghĩa | `source` | `videos` |
    |---|---|---|---|---|

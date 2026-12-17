@@ -5,7 +5,7 @@ import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.entity.Video;
 import com.example.videoservice.entity.VideoStatus;
-import com.example.videoservice.recommendation.event.VideoCompletedEvent;
+import com.example.videoservice.event.VideoCompletedEvent;
 import com.example.videoservice.repository.UserRepository;
 import com.example.videoservice.repository.VideoRepository;
 import io.minio.*;
