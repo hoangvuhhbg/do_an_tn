@@ -27,14 +27,19 @@ export async function uploadRawVideo(file, onProgress) {
  * Cập nhật thông tin và xuất bản bản nháp (DRAFT → PROCESSING, đẩy vào hàng đợi transcode).
  * Trả về { video, url }.
  */
-export async function publishVideo({ videoId, title, description, genre }) {
-  const res = await client.put('/api/v1/videos/publish', {
-    videoId,
-    title,
-    description,
-    genre,
-  });
-  return res.data;
+export async function publishVideo(payload, thumbnailFile) {
+    const formData = new FormData();
+    formData.append(
+        'request',
+        new Blob([JSON.stringify(payload)], { type: 'application/json' })
+    );
+    if (thumbnailFile) {
+        formData.append('thumbnailFile', thumbnailFile);
+    }
+    const res = await client.put('/api/v1/videos/publish', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
 }
 
 /** Module gợi ý: thích / bỏ thích (toggle) → { liked, likeCount }. */

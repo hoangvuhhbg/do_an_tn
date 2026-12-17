@@ -51,6 +51,7 @@ minio:
   bucket:
     raw: raw-videos
     hls: hls-videos
+    thumbnail: thumbnails
 
 # JWT: phải cùng secret với user-service
 jwt:
