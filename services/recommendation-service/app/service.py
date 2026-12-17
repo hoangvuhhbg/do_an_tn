@@ -1,7 +1,7 @@
 """RecommendationService: thuật toán gợi ý dựa trên nội dung (content-based)."""
 import numpy as np
 
-from .config import LIKE_ALPHA
+from .config import LIKE_ALPHA, SEARCH_MIN_SCORE
 from .embedding import EmbeddingModel, build_text
 from .repositories import Interaction, InteractionRepository, VideoRepository
 
@@ -92,9 +92,21 @@ class RecommendationService:
             return []
         return self.videos.find_similar(emb, exclude_ids=[video_id], limit=limit)
 
+    def search_videos(self, query: str, limit: int) -> list[str]:
+        """Tìm kiếm theo nghĩa (tim-kiem.md): analysisWord = encode từ khóa thành vector,
+        searchVideo = video có embedding gần vector đó nhất. Truy vấn luôn trả video "gần nhất" kể cả khi
+        từ khóa vô nghĩa, nên bỏ các video dưới SEARCH_MIN_SCORE."""
+        vector = self.model.encode(query)
+        scored = self.videos.find_similar_scored(vector, exclude_ids=[], limit=limit)
+        return [vid for vid, score in scored if score >= SEARCH_MIN_SCORE]
+
     def generate_embedding(self, video_id: str) -> bool:
         video = self.videos.get_video(video_id)
         if video is None:
             return False
         text = build_text(video.title, video.genre, video.description)
         return self.videos.update_embedding(video_id, self.model.encode(text))
+
+    def backfill_embeddings(self) -> int:
+        """Tạo embedding cho video COMPLETED còn thiếu (FastAPI tắt đúng lúc video transcode xong). Trả số video đã bù."""
+        return sum(self.generate_embedding(vid) for vid in self.videos.find_ids_without_embedding())

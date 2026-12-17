@@ -14,14 +14,13 @@ import LikedVideos from './pages/recommendation/LikedVideos.jsx';
 import SubscriptionList from './pages/subscription/SubscriptionList.jsx';
 import MyVideo from './pages/upload/MyVideo.jsx';
 import VideoEditor from './pages/upload/VideoEditor.jsx';
+import SearchResultPage from './pages/search/SearchResultPage.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
 import ReportManagement from './pages/violation/ReportManagement.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 /**
- * Bảng route của hệ thống. Thêm module mới (upload, tìm kiếm…) = thêm <Route> vào nhóm phù hợp:
- *   công khai: /search?q=…            → pages/search/SearchResultPage.jsx (dự kiến)
- *   cần đăng nhập: /my-videos, /upload → pages/upload/MyVideo.jsx, VideoEditor.jsx (dự kiến)
+ * Bảng route của hệ thống. Thêm trang mới = thêm <Route> vào nhóm phù hợp (công khai / cần đăng nhập / chỉ ADMIN).
  */
 export default function App() {
   return (
@@ -35,6 +34,7 @@ export default function App() {
         {/* Công khai */}
         <Route path="/" element={<UserHome />} />
         <Route path="/watch" element={<WatchVideo />} />
+        <Route path="/search" element={<SearchResultPage />} />
 
         {/* Cần đăng nhập */}
         <Route element={<ProtectedRoute />}>

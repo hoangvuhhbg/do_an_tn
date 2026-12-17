@@ -5,19 +5,18 @@ import { useToast } from '../context/ToastContext.jsx';
 import Avatar from '../components/Avatar.jsx';
 import Button from '../components/Button.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
+import SearchBarComponent from '../components/search/SearchBarComponent.jsx';
 import {
-  IconDashboard, IconLogin, IconLogout, IconMenu, IconPlaylist, IconSearch, IconUpload, IconVideo, Logo,
+  IconDashboard, IconLogin, IconLogout, IconMenu, IconPlaylist, IconUpload, IconVideo, Logo,
 } from '../components/icons.jsx';
 
 /**
- * Thanh trên: logo, ô tìm kiếm, nút tải video lên, đăng nhập / avatar + menu.
- * Tìm kiếm và tải lên thuộc module của bạn cùng nhóm → tạm báo "Sắp ra mắt".
+ * Thanh trên: logo, ô tìm kiếm (SearchBarComponent), nút tải video lên, đăng nhập / avatar + menu.
  */
 export default function Topbar({ onToggleSidebar }) {
   const { user, isAdmin, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -26,11 +25,6 @@ export default function Topbar({ onToggleSidebar }) {
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, []);
-
-  function onSearch(e) {
-    e.preventDefault();
-    toast.info('Tính năng tìm kiếm video sắp ra mắt.');
-  }
 
   function onLogout() {
     setMenuOpen(false);
@@ -50,15 +44,7 @@ export default function Topbar({ onToggleSidebar }) {
         <Link to="/" aria-label="Trang chủ VideoHub"><Logo /></Link>
       </div>
 
-      <form onSubmit={onSearch} className="flex-1 flex justify-center">
-        <div className="flex w-full max-w-[600px]">
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm kiếm video"
-            className="flex-1 h-10 px-4 bg-surface border border-line rounded-l-full text-sm placeholder:text-subtle focus:outline-none focus:border-accent/70" />
-          <button type="submit" className="h-10 px-5 bg-surface-2 border border-l-0 border-line rounded-r-full text-muted hover:text-fg" aria-label="Tìm kiếm">
-            <IconSearch />
-          </button>
-        </div>
-      </form>
+      <SearchBarComponent />
 
       <div className="flex items-center gap-2 shrink-0">
         <Button variant="secondary" icon={IconUpload} onClick={() => navigate('/my-videos?upload=1')}>

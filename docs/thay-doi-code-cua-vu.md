@@ -35,8 +35,8 @@
 **Cùng đợt (không phải logic của Vũ):** `security/SecurityConfig` — `/api/v1/recommendations/**` bỏ bắt buộc đăng nhập
 (khách nhận video phổ biến); thêm `POST /api/v1/videos/*/like` và `/progress` cần đăng nhập. Các API cũ giữ nguyên.
 
-**API ghi tiến độ xem:** module xem video chưa có, nên làm `POST /api/v1/videos/{id}/progress` trong package
-recommendation (quyết định D6). Trình phát của module xem video gọi API này, không làm thêm API thứ hai.
+**API ghi tiến độ xem:** module xem video chưa có, nên làm `POST /api/v1/videos/{id}/progress` trong module
+gợi ý (quyết định D6; nay ở `controller/VideoInteractionController`, xem A12). Trình phát của module xem video gọi API này, không làm thêm API thứ hai.
 
 **Dữ liệu:** video test `0c_i7mZcyKY` chuyển `BLOCKED`; file phát chung của video mẫu là `VM3b0HLgF10`
 (Big Buck Bunny, 120 giây, tài khoản `chieu`).
@@ -108,3 +108,15 @@ Authorization: Bearer <jwt>
 |---|---|---|
 | videoservice `VideoService.updateTranscodeResult` | id không tồn tại → 404 (trước: `RuntimeException` → 500); log publish ghi "PROCESSING" thay "PENDING" | Worker gặp video đã bị xóa nhận 404 rõ ràng. |
 | `Video.java`, `User.java` | khôi phục Javadoc bị mất ở commit `6cbe3f9` (lấy từ commit trước đó, chỉ sửa chữ PENDING → DRAFT trong chú thích) | Không đổi code. |
+
+## 17/12/2026 — Chia package videoservice theo lớp (theo đề nghị của Vũ, quyết định A12)
+
+**Lý do:** Vũ thấy các package `playlist/`, `violation/`, `recommendation/`… có `controller/service/...` riêng nên khó theo dõi; thống nhất dồn file vào thư mục chung theo lớp.
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| 63 lớp của Chiêu (`playlist`, `violation`, `recommendation`, `search`, `subscription`, `notification`) | chuyển vào `controller/`, `service/`, `repository/`, `entity/`, `dto/`, `config/`, `event/`; sửa dòng `package`/`import`; xóa `package-info.java` | Không đổi logic, API, bảng CSDL. |
+| videoservice `service/VideoService.java` (của Vũ) | **chỉ** sửa một dòng `import` của `VideoCompletedEvent` → `com.example.videoservice.event.VideoCompletedEvent` | Không đổi logic. |
+| Test `search/SearchServiceTest`, `search/SearchVideoRepositoryTest` | → `service/`, `repository/` | 21/21 test vẫn qua. |
+
+Bảng module → file: `docs/thiet-ke/cau-truc-videoservice.md`. **Khi tạo lớp mới:** không đặt trùng tên với lớp có sẵn (giờ cùng package).

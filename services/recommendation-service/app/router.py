@@ -28,6 +28,13 @@ def get_related_videos(video_id: str, limit: int = Query(10, ge=1, le=100),
     return RecommendationResponse(video_ids=service.related_videos(video_id, limit))
 
 
+@router.get("/search/videos", response_model=RecommendationResponse)
+def search_videos(q: str = Query(min_length=1, max_length=200), limit: int = Query(24, ge=1, le=100),
+                  service: RecommendationService = Depends(get_service)):
+    """Không có video nào đủ gần nghĩa → 200 với danh sách rỗng (backend phân biệt với trường hợp lỗi)."""
+    return RecommendationResponse(video_ids=service.search_videos(q, limit))
+
+
 @router.post("/embeddings/{video_id}", response_model=EmbeddingResponse)
 def create_embedding(video_id: str, service: RecommendationService = Depends(get_service)):
     if not service.generate_embedding(video_id):

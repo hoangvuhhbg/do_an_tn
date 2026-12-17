@@ -70,6 +70,10 @@ class VideoRepository:
     def get_video(self, video_id: str) -> Video | None:
         return self.session.get(Video, video_id)
 
+    def find_ids_without_embedding(self) -> list[str]:
+        return list(self.session.scalars(
+            select(Video.id).where(Video.status == COMPLETED_STATUS, Video.embedding.is_(None))))
+
 
 class InteractionRepository:
     def __init__(self, session: Session):
