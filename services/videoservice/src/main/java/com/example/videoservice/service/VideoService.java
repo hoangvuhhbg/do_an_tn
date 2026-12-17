@@ -23,7 +23,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.InputStream;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -51,10 +53,17 @@ public class VideoService {
     @Value("${minio.bucket.hls}")
     private String hlsBucket;
 
+    @Value("${minio.bucket.thumbnail:thumbnails}")
+    private String thumbnailBucket;
+
     @Value("${minio.endpoint}")
     private String minioEndpoint;
 
     private static final String TRANSCODING_QUEUE = "transcoding:queue";
+
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/webp"
+    );
 
     @Transactional(rollbackOn = Exception.class)
     public String uploadRawVideo(MultipartFile file, Long uploaderId) throws Exception {
@@ -103,14 +112,13 @@ public class VideoService {
         return videoId;
     }
     @Transactional(rollbackOn = Exception.class)
-    public VideoResponseDTO publishVideo(PublishVideoRequest request, Long userId) {
+    public VideoResponseDTO publishVideo(PublishVideoRequest request, MultipartFile thumbnailFile, Long userId) {
         String videoId = request.getVideoId().trim();
 
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy video: " + videoId));
 
-        // Chỉ chủ video (uploader) mới được xuất bản
         if (video.getUploader() == null || !userId.equals(video.getUploader().getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không phải chủ của video này");
         }
@@ -124,6 +132,10 @@ public class VideoService {
         video.setDescription(request.getDescription());
         video.setGenre(request.getGenre());
         video.setStatus(VideoStatus.PROCESSING.name());
+        if (thumbnailFile != null && !thumbnailFile.isEmpty()) {
+            String thumbnailUrl = saveThumbnail(video.getId(), thumbnailFile);
+            video.setThumbnailUrl(thumbnailUrl);
+        }
         videoRepository.save(video);
 
         // Đẩy videoId vào hàng đợi SAU KHI commit: nếu đẩy ngay, worker có thể đọc video trước khi
@@ -190,5 +202,36 @@ public class VideoService {
             eventPublisher.publishEvent(new VideoCompletedEvent(videoId));
         }
         log.info("Đã cập nhật trạng thái video {} thành {}", videoId, result.getStatus());
+    }
+    private String saveThumbnail(String videoId, MultipartFile file) {
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
+            throw new IllegalArgumentException("Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WEBP.");
+        }
+        String objectKey = videoId;
+        try (InputStream is = file.getInputStream()) {
+            boolean bucketExists = minioClient.bucketExists(
+                    BucketExistsArgs.builder().bucket(thumbnailBucket).build()
+            );
+            if (!bucketExists) {
+                minioClient.makeBucket(MakeBucketArgs.builder().bucket(thumbnailBucket).build());
+            }
+
+            minioClient.putObject(
+                    PutObjectArgs.builder()
+                            .bucket(thumbnailBucket)
+                            .object(objectKey)
+                            .stream(is, file.getSize(), -1)
+                            .contentType(contentType)
+                            .build()
+            );
+
+            String base = minioEndpoint.endsWith("/")
+                    ? minioEndpoint.substring(0, minioEndpoint.length() - 1)
+                    : minioEndpoint;
+            return base + "/" + thumbnailBucket + "/" + objectKey;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi lưu thumbnail lên MinIO cho video " + videoId, e);
+        }
     }
 }
