@@ -14,9 +14,8 @@ import { IconAlert, IconArrowLeft, IconLock, IconPlay, IconPlaylist, IconPlus, I
 import { formatDate, formatDuration, formatViews } from '../../utils/format';
 
 /**
- * PlaylistDetail.jsx — chi tiết một danh sách phát.
- * videoList → bảng; mỗi dòng: outVideoThumbnail, outVideoTitle, btnWatchVideo, btnRemoveVideo.
- * btnAddVideo → hướng dẫn dùng nút "Lưu" ở trang xem video; btnBack → về PlaylistManagement.
+ * Chi tiết playlist. Theo thiết kế: btnRemoveVideo bỏ video, btnWatchVideo mở video,
+ * btnAddVideo chỉ hướng dẫn dùng nút Save ở trang xem.
  */
 export default function PlaylistDetail() {
   const { id } = useParams();
@@ -82,7 +81,7 @@ export default function PlaylistDetail() {
     <div className="page">
       {back}
       <div className="grid grid-cols-[360px_minmax(0,1fr)] gap-8 items-start">
-        {/* ---- thẻ thông tin playlist ---- */}
+        {/* thẻ thông tin playlist */}
         <section className="sticky top-20 rounded-2xl overflow-hidden border border-line bg-gradient-to-b from-accent/25 via-surface to-surface p-6">
           {playlist ? (
             <>
@@ -103,7 +102,7 @@ export default function PlaylistDetail() {
           )}
         </section>
 
-        {/* ---- danh sách video ---- */}
+        {/* danh sách video */}
         <section className="card overflow-hidden">
           <div className="grid grid-cols-[48px_176px_minmax(0,1fr)_auto] gap-4 items-center px-5 py-3 border-b border-line table-head">
             <span className="text-center">#</span><span>Thumbnail</span><span>Title</span><span className="pr-2">Actions</span>

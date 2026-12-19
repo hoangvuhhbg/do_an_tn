@@ -9,7 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** Danh sách phát (lớp Playlist, Chương 3): id, name, createdAt, user. Số video đếm khi truy vấn (B2). */
+/** Danh sách phát. Số video không lưu mà đếm khi truy vấn. */
 @Entity
 @Table(name = "playlist", indexes = @Index(name = "idx_playlist_user", columnList = "user_id"))
 @Getter

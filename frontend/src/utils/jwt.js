@@ -1,5 +1,5 @@
 /**
- * Giải mã phần payload của JWT (không kiểm tra chữ ký — việc đó do backend làm).
+ * Giải mã phần payload của JWT (không kiểm tra chữ ký, việc đó do backend làm).
  * JWT của user-service: sub = username, userId, role (USER/ADMIN), exp (giây).
  */
 export function decodeJwt(token) {

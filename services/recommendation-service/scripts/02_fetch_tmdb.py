@@ -93,10 +93,11 @@ def tmdb_year(result: dict):
 
 
 def name_similarity(a: str, b: str) -> float:
-    """Độ giống 0-100 giữa hai tên đã chuẩn hóa, có phạt khi số thứ tự phần phim khác nhau:
-    - cả hai có số nhưng khác nhau ('Line of Duty 2' vs 'Line of Duty 3'): gần như chắc chắn khác phim;
-    - chỉ một bên có số ('Supercop' vs 'Supercop 2'): có thể là phần tiếp theo, cũng có thể
-      MovieLens chỉ bỏ số ('Star Trek: The Wrath of Khan' vs 'Star Trek II: ...') -> phạt nhẹ."""
+    """Độ giống 0-100 giữa hai tên đã chuẩn hóa. Trừ điểm khi số phần phim khác nhau:
+    - cả hai có số mà khác nhau ('Line of Duty 2' và 'Line of Duty 3'): gần như chắc là phim khác
+    - chỉ một bên có số ('Supercop' và 'Supercop 2'): có thể là phần tiếp theo, cũng có thể
+      do MovieLens bỏ số ('Star Trek: The Wrath of Khan'), nên chỉ trừ nhẹ
+    """
     sim = fuzz.token_sort_ratio(a, b)
     na, nb = numbers_in(a), numbers_in(b)
     if na and nb and na != nb:

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** API quản trị viên (role ADMIN, cấu hình ở SecurityConfig: /api/v1/admin/**). */
+/** API quản lý vi phạm, chỉ ADMIN (cấu hình ở SecurityConfig). */
 @RestController
 @RequestMapping("/api/v1/admin/violations")
 @RequiredArgsConstructor

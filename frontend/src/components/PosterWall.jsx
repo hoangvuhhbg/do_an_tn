@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getPopular } from '../api/recommendations';
 
-/**
- * Nền trang đăng nhập/đăng ký: lưới ảnh phim (video phổ biến) mờ, các cột cuộn dọc rất chậm ngược chiều nhau.
- * Lỗi API → không vẽ gì (giữ nền gradient sẵn có).
- */
+/** Nền trang đăng nhập: các cột ảnh phim cuộn chậm ngược chiều nhau. Lỗi API thì giữ nền gradient. */
 export default function PosterWall() {
   const [images, setImages] = useState([]);
   useEffect(() => {

@@ -32,17 +32,14 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Kiểm tra JWT trước khi chuyển tiếp yêu cầu tới service.
- * Spring Cloud Gateway chạy trên WebFlux (không phải servlet) nên đây là một GlobalFilter.
+ * Kiểm tra JWT trước khi chuyển tiếp. Gateway chạy trên WebFlux nên dùng GlobalFilter.
  *
- * Danh sách quy tắc bắt chước đúng cấu hình Spring Security của các service
- * (videoservice SecurityConfig, user-service WebSecurityConfig), xét từ trên xuống, quy tắc khớp đầu tiên được dùng:
- *   - DENY      : API nội bộ, không mở ra ngoài (403).
- *   - REQUIRED  : bắt buộc JWT hợp lệ (thiếu/sai/hết hạn → 401).
- *   - ADMIN     : bắt buộc JWT hợp lệ và role ADMIN (sai role → 403).
- *   - PUBLIC    : công khai hoặc JWT tùy chọn; không bao giờ chặn, kể cả token hết hạn.
- * Đường dẫn không khớp quy tắc nào → PUBLIC (videoservice: anyRequest().permitAll()).
- * Header Authorization luôn được chuyển tiếp nguyên vẹn; các service vẫn tự kiểm tra JWT lần nữa.
+ * Quy tắc giống cấu hình Spring Security của hai service, xét từ trên xuống, khớp đầu tiên thì dùng:
+ *   DENY      API nội bộ, trả 403
+ *   REQUIRED  cần JWT hợp lệ, không có thì 401
+ *   ADMIN     cần thêm role ADMIN, sai role thì 403
+ *   PUBLIC    không chặn, kể cả token hết hạn
+ * Không khớp quy tắc nào thì coi như PUBLIC. Header Authorization giữ nguyên, service vẫn tự kiểm tra lại.
  */
 @Component
 @Slf4j
@@ -58,15 +55,15 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     }
 
     private static final List<Rule> RULES = List.of(
-            // Worker gọi thẳng videoservice 8082; không mở qua gateway (xem quyet-dinh.md A11)
+            // worker gọi thẳng videoservice, không mở ra ngoài
             rule(HttpMethod.PATCH, Access.DENY, "/api/v1/videos/*/transcode-result"),
-            // API nội bộ giữa các service (videoservice → user-service 8081), không mở ra ngoài (quyet-dinh.md F3)
+            // API nội bộ giữa videoservice và user-service
             rule(null, Access.DENY, "/api/v1/internal/**"),
             // user-service
             rule(null, Access.PUBLIC, "/api/v1/auth/**"),
             rule(null, Access.REQUIRED, "/api/v1/welcome"),
             rule(null, Access.REQUIRED, "/api/v1/subscriptions", "/api/v1/subscriptions/**"),
-            // GET /api/v1/channels/{id}: JWT tùy chọn → không có quy tắc (PUBLIC)
+            // GET /api/v1/channels/{id} không cần JWT nên không có quy tắc
             // videoservice
             rule(HttpMethod.POST, Access.REQUIRED, "/api/v1/videos/upload"),
             rule(HttpMethod.PUT, Access.REQUIRED, "/api/v1/videos/publish"),
@@ -77,7 +74,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             rule(null, Access.ADMIN, "/api/v1/admin/**"),
             rule(null, Access.REQUIRED,
                     "/api/v1/me", "/api/v1/me/**", "/api/v1/playlists/**", "/api/v1/violations/**")
-            // Còn lại (vd. /api/v1/recommendations: JWT tùy chọn, /videos/watch, /videos/popular...) → PUBLIC
+            // còn lại (gợi ý, xem video, video phổ biến...) là PUBLIC
     );
 
     private static Rule rule(HttpMethod method, Access access, String... paths) {
@@ -121,7 +118,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
         }
     }
 
-    /** Token hợp lệ (chữ ký, hạn dùng) và có đủ claim userId, role như videoservice yêu cầu; ngược lại rỗng. */
+    /** Token hợp lệ và có đủ userId, role thì trả claims, không thì rỗng. */
     private Optional<Claims> parseToken(ServerHttpRequest request) {
         String header = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (header == null || !header.startsWith("Bearer ")) {

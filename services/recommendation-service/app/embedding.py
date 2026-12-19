@@ -10,7 +10,7 @@ class EmbeddingModel:
         self.model = SentenceTransformer(model_name, device="cpu")
 
     def encode(self, text: str) -> list[float]:
-        """Vector đã chuẩn hóa độ dài = 1 (khi đó cosine similarity = tích vô hướng)."""
+        """Vector đã chuẩn hóa độ dài 1, nên cosine chính là tích vô hướng."""
         vec = self.model.encode(text, normalize_embeddings=True, convert_to_numpy=True)
         return vec.astype("float32").tolist()
 

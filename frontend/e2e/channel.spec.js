@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { api, newTestUser, loginUI, MOVIES, ADMIN, cleanupE2E, sql } from './helpers.js';
 
-// Trang kênh (quyet-dinh.md mục I). Star Wars thuộc kênh "VideoHub Originals" (kenh1).
+// Trang kênh. Star Wars thuộc kênh "VideoHub Originals" (kenh1).
 const CHANNEL = 'VideoHub Originals';
 const channelId = () => sql(`SELECT uploader_id FROM video WHERE id = '${MOVIES.starWars.id}'`);
 const cards = (page) => page.getByTestId('channel-videos').locator('h3');

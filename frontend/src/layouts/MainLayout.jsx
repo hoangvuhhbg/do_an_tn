@@ -16,7 +16,7 @@ export default function MainLayout() {
       <Topbar onToggleSidebar={toggle} />
       <Sidebar collapsed={collapsed} />
       <main className={`pt-14 transition-[padding] duration-200 ${collapsed ? 'pl-[72px]' : 'pl-60'}`}>
-        {/* key theo đường dẫn: mỗi lần chuyển trang chạy hiệu ứng hiện dần (đổi ?v= / ?genre= thì không) */}
+        {/* key theo đường dẫn để mỗi lần đổi trang chạy lại hiệu ứng hiện dần */}
         <div key={pathname} className="animate-page-in">
           <Outlet />
         </div>

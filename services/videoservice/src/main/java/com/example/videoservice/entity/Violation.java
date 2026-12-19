@@ -10,7 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** Báo cáo vi phạm (lớp Violation, Chương 3). admin = quản trị viên xử lý, null khi còn PENDING. */
+/** Báo cáo vi phạm. admin còn null khi báo cáo đang chờ. */
 @Entity
 @Table(name = "violation", indexes = {
         @Index(name = "idx_violation_video_status", columnList = "video_id, status"),

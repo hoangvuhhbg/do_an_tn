@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-/** Thông báo của người đang đăng nhập. Nằm dưới /api/v1/me/** nên đã bắt buộc JWT ở cả service lẫn gateway. */
+/** Thông báo của người đang đăng nhập. */
 @RestController
 @RequestMapping("/api/v1/me/notifications")
 @RequiredArgsConstructor

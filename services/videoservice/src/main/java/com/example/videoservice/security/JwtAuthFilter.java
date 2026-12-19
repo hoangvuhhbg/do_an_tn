@@ -15,9 +15,8 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Mỗi request: đọc header "Authorization: Bearer <token>", nếu hợp lệ thì đặt AuthUser vào SecurityContext.
- * Token sai/không có → không đặt gì; API cần đăng nhập sẽ trả 401 (RestAuthHandlers).
- * Không đánh dấu @Component để Spring Boot không tự đăng ký thêm lần nữa ngoài security chain.
+ * Đọc header Authorization, token hợp lệ thì đặt AuthUser vào SecurityContext.
+ * Không gắn @Component để Spring Boot khỏi đăng ký filter này lần nữa.
  */
 @RequiredArgsConstructor
 @Slf4j

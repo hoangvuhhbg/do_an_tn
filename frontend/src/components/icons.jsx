@@ -49,9 +49,8 @@ export const IconMore = (p) => <Svg {...p}><circle cx="5" cy="12" r="1" fill="cu
 export const IconSettings = (p) => <Svg {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></Svg>;
 
 /**
- * Logo VideoHub: hai khung xếp chồng (gợi danh sách phát / kho video), khung trước có tam giác phát.
- * Tam giác căn theo trọng tâm (centroid) trùng tâm khung trước. Màu lấy từ token brand / accent.
- * Favicon (public/favicon.svg) là bản giản lược, tam giác to hơn để rõ ở 16 px.
+ * Logo: hai khung xếp chồng, khung trước có tam giác phát.
+ * Favicon (public/favicon.svg) vẽ tam giác to hơn cho dễ nhìn.
  */
 export function Logo({ className = '' }) {
   return (

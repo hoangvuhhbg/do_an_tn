@@ -44,7 +44,7 @@ export default function WatchVideo() {
     const [reportOpen, setReportOpen] = useState(false);
     const [expanded, setExpanded] = useState(false);
 
-    // ---- tải dữ liệu ----
+    // tải dữ liệu
     useEffect(() => {
         if (!videoId) return undefined;
         let alive = true;
@@ -63,7 +63,7 @@ export default function WatchVideo() {
         return () => { alive = false; };
     }, [videoId, isAuthenticated]);
 
-    // ---- ghi tiến độ xem ----
+    // ghi tiến độ xem
     const playerRef = useRef(null);
     const watched = useRef({ seconds: 0, sent: 0, last: null });
 
@@ -108,7 +108,7 @@ export default function WatchVideo() {
     };
     const onSeeking = (e) => { watched.current.last = e.currentTarget.currentTime; };
 
-    // ---- thao tác ----
+    // thao tác
     const requireLogin = (what) => {
         if (isAuthenticated) return true;
         toast.info(`Sign in to ${what}.`, {
@@ -167,7 +167,7 @@ export default function WatchVideo() {
             </button>
 
             <div className="grid grid-cols-[minmax(0,1fr)_400px] gap-8">
-                {/* ---- cột trái: trình phát + thông tin ---- */}
+                {/* cột trái: trình phát và thông tin */}
                 <div className="min-w-0">
                     {data ? (
                         playable ? (
@@ -256,7 +256,7 @@ export default function WatchVideo() {
                     )}
                 </div>
 
-                {/* ---- cột phải: video liên quan ---- */}
+                {/* cột phải: video liên quan */}
                 <aside>
                     <h2 className="text-lg font-bold mb-4">Related videos</h2>
                     <div className="space-y-4">

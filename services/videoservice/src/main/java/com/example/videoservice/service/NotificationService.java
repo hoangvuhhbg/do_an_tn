@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Tạo và đọc thông báo (quyết định F5). */
+/** Tạo và đọc thông báo. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -29,10 +29,7 @@ public class NotificationService {
     /** Giới hạn page để page * size không tràn int (offset âm gây lỗi 500). */
     static final int MAX_PAGE = 10_000;
 
-    /**
-     * ON CONFLICT DO NOTHING: dòng trùng (recipient, video, type) bị PostgreSQL bỏ qua riêng dòng đó,
-     * các dòng khác trong lô vẫn được chèn. saveAll() thì một dòng trùng làm hỏng cả lô.
-     */
+    /** Dùng ON CONFLICT DO NOTHING vì với saveAll(), một dòng trùng sẽ làm hỏng cả lô. */
     static final String INSERT_SQL = "INSERT INTO notifications (recipient_id, type, video_id, created_at) "
             + "VALUES (?, ?, ?, ?) ON CONFLICT (recipient_id, video_id, type) DO NOTHING";
 
@@ -42,9 +39,8 @@ public class NotificationService {
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * Video vừa chuyển COMPLETED: VIDEO_READY cho người đăng (luôn gửi), NEW_VIDEO cho người đăng ký kênh
-     * nếu video thỏa SubscriberVisibility. user-service lỗi → danh sách người đăng ký rỗng → chỉ có VIDEO_READY.
-     * Gọi lại nhiều lần cho cùng video không tạo bản ghi trùng.
+     * Video vừa COMPLETED: gửi VIDEO_READY cho người đăng, NEW_VIDEO cho người đăng ký kênh.
+     * user-service lỗi thì chỉ có VIDEO_READY. Gọi lại nhiều lần cũng không tạo trùng.
      */
     public void notifyVideoCompleted(String videoId) {
         Video video = videoRepository.findById(videoId).orElse(null);

@@ -8,7 +8,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 
 const MAX = 1000; // khớp ViolationService.MAX_TEXT
 
-/** Hộp "Báo cáo video" (quyết định C1, C2): chọn 1 trong 5 lý do + mô tả. */
+/** Hộp báo cáo video: chọn lý do và nhập mô tả. */
 export default function ReportModal({ open, onClose, videoId, videoTitle }) {
   const toast = useToast();
   const [reason, setReason] = useState('');

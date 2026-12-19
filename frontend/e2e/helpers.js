@@ -16,7 +16,7 @@ export const env = Object.fromEntries(
 export const DEMO_PASSWORD = env.DEMO_PASSWORD;
 export const ADMIN = { username: env.ADMIN_USERNAME || 'admin', password: env.ADMIN_PASSWORD };
 
-/** id video mẫu = base64url(sha256("movielens:" + tmdb_id)[:8]) (script 06). */
+/** id video mẫu, tính giống script 06. */
 export const sampleVideoId = (tmdbId) =>
   crypto.createHash('sha256').update(`movielens:${tmdbId}`).digest().subarray(0, 8).toString('base64url');
 export const MOVIES = {
@@ -110,7 +110,7 @@ export function cleanupE2E() {
   keys.forEach((id) => redisDel(`rec:user:${id}`));
 }
 
-/** Tắt animation/blur con trỏ để ảnh/ kiểm thử ổn định. */
+/** Tắt animation và con trỏ nhấp nháy để ảnh chụp ổn định. */
 export async function blurAll(page) {
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(0, 0);

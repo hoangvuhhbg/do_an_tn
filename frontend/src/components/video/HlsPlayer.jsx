@@ -3,8 +3,8 @@ import Hls from 'hls.js';
 import { IconAlert } from '../icons.jsx';
 
 /**
- * Trình phát HLS (videoPlayer trong thiết kế). Dùng hls.js; Safari phát HLS sẵn nên dùng thẳng thẻ <video>.
- * ref trả về thẻ <video> để trang cha đọc currentTime (ghi tiến độ xem).
+ * Trình phát HLS (videoPlayer trong thiết kế). Safari phát HLS được sẵn, trình duyệt khác dùng hls.js.
+ * ref trỏ tới thẻ <video> để trang cha đọc currentTime.
  */
 const HlsPlayer = forwardRef(function HlsPlayer(
     { src, poster, autoPlay = true, className = '', ...events },

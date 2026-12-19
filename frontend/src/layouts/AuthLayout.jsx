@@ -2,7 +2,7 @@ import { Link, Outlet } from 'react-router-dom';
 import { Logo } from '../components/icons.jsx';
 import PosterWall from '../components/PosterWall.jsx';
 
-/** Bố cục trang đăng nhập / đăng ký: nửa trái là lưới ảnh phim chuyển động chậm + giới thiệu, nửa phải là thẻ form. */
+/** Trang đăng nhập / đăng ký: bên trái là tường poster, bên phải là form. */
 export default function AuthLayout() {
   return (
     <div className="min-h-screen grid grid-cols-[1.1fr_1fr] bg-surface">

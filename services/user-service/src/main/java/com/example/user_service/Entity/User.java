@@ -6,7 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-// "user" là từ khóa trong PostgreSQL nên đặt tên bảng là "users" (quyết định A3)
+// "user" là từ khóa của PostgreSQL nên đặt tên bảng là users
 @Table(name = "users")
 @Data
 @NoArgsConstructor
@@ -26,7 +26,7 @@ public class User {
     @Column(nullable = false, length = 20)
     private Role role = Role.USER;
 
-    /** Tên hiển thị (Member.displayName trong thiết kế), ví dụ tên kênh "Phim Kinh Điển". Không bắt buộc. */
+    /** Tên hiển thị, cũng là tên kênh. Có thể để trống. */
     @Column(name = "display_name")
     private String displayName;
 }

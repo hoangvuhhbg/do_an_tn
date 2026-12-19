@@ -13,10 +13,7 @@ import VideoGrid from '../../components/VideoGrid.jsx';
 import SubscribeButton from '../../components/video/SubscribeButton.jsx';
 import { IconAlert, IconUsers, IconVideo } from '../../components/icons.jsx';
 
-/**
- * Trang kênh /channel/:id (quyết định mục I): thông tin kênh (user-service) + video của kênh,
- * mới nhất trước (videoservice), bấm "Load more" để xem thêm.
- */
+/** Trang kênh: thông tin lấy từ user-service, video lấy từ videoservice. */
 export default function ChannelPage() {
   const { id } = useParams();
   // key={id}: chuyển sang kênh khác thì tạo lại từ đầu, không lẫn dữ liệu của kênh cũ
@@ -53,7 +50,7 @@ function Channel({ channelId }) {
     setLoadingMore(true);
     getChannelVideos(channelId, page + 1)
       .then((d) => {
-        // Kênh vừa đăng thêm video thì trang sau bị lệch: bỏ video đã có
+        // Kênh vừa đăng thêm video thì trang sau bị lệch nên lọc bỏ video đã có
         setVideos((old) => [...old, ...d.items.filter((v) => !old.some((o) => o.id === v.id))]);
         setHasMore(d.hasMore);
         setPage(page + 1);

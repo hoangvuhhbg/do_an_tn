@@ -1,7 +1,6 @@
 /**
- * Lịch sử tìm kiếm lưu ở trình duyệt (WebCache trong sơ đồ tuần tự tìm kiếm: getMatchedHistory, saveHistory).
- * Mỗi người dùng một danh sách riêng (khách: "guest"), mới nhất trước, tối đa 10 từ khóa.
- * Từ khóa đã xóa khỏi lịch sử được nhớ riêng để không hiện lại ở phần gợi ý chung của chính người đó.
+ * Lịch sử tìm kiếm lưu ở trình duyệt (WebCache trong thiết kế), riêng từng người dùng, tối đa 10 từ.
+ * Từ đã xóa được nhớ lại để phần gợi ý chung không hiện nó ra nữa.
  */
 const MAX_ITEMS = 10;
 const MAX_HIDDEN = 100;
@@ -43,7 +42,7 @@ export function removeHistory(userId, keyword) {
   return write(keyOf(userId), getHistory(userId).filter((x) => !same(x, keyword)));
 }
 
-/** Các từ khóa đã tìm có chứa chữ đang gõ (chưa gõ gì → tất cả). */
+/** Các từ khóa đã tìm có chứa chữ đang gõ (chưa gõ gì thì trả tất cả). */
 export function matchHistory(list, text) {
   const t = text.trim().toLowerCase();
   return list.filter((x) => x.toLowerCase().includes(t));

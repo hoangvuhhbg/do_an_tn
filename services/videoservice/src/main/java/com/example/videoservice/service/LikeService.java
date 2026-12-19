@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Thích / bỏ thích (toggle, quyết định D5). Mỗi lần đổi thì xóa cache gợi ý của user. */
+/** Thích / bỏ thích. Mỗi lần đổi thì xóa cache gợi ý. */
 @Service
 @RequiredArgsConstructor
 public class LikeService {
@@ -52,7 +52,7 @@ public class LikeService {
         return new LikeStatusDTO(liked, likeRepository.countByVideo_Id(videoId));
     }
 
-    /** Chỉ tương tác được với video đang COMPLETED (không phải đang xử lý, lỗi hay bị khóa). */
+    /** Chỉ cho tương tác với video COMPLETED. */
     static Video requireCompleted(VideoRepository repo, String videoId) {
         Video video = repo.findById(videoId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));

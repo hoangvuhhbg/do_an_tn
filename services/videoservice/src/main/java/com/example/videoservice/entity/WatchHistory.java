@@ -9,10 +9,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/**
- * Lịch sử xem (lớp WatchHistory, Chương 3). Mỗi lượt xem là một bản ghi; lượt xem của video = số bản ghi
- * (quyết định D6). Module gợi ý chỉ đọc bảng này.
- */
+/** Lịch sử xem. Mỗi lượt xem là một bản ghi, số lượt xem của video là số bản ghi. */
 @Entity
 @Table(name = "watch_history", indexes = {
         @Index(name = "idx_watch_history_user", columnList = "user_id"),

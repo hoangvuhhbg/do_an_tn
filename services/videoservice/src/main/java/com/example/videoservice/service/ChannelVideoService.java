@@ -9,8 +9,8 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Danh sách video của trang kênh (quyết định mục I). "Kênh" chính là người đăng (Video.uploader).
- * Không kiểm tra kênh có tồn tại hay không: thông tin kênh (và lỗi 404) do user-service trả.
+ * Video cho trang kênh, kênh ở đây là người đăng.
+ * Không kiểm tra kênh có tồn tại không, việc đó user-service lo.
  */
 @Service
 @RequiredArgsConstructor

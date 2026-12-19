@@ -20,7 +20,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Nghiệp vụ playlist (PlaylistDAO + PlaylistItemDAO). Chỉ chủ sở hữu được thao tác (B4): người khác nhận 403. */
+/** Nghiệp vụ playlist. Chỉ chủ playlist được xem và sửa, người khác bị 403. */
 @Service
 @RequiredArgsConstructor
 public class PlaylistService {
@@ -64,7 +64,7 @@ public class PlaylistService {
     @Transactional(readOnly = true)
     public PlaylistDetailDTO detail(Long userId, Long playlistId) {
         Playlist p = requireOwned(userId, playlistId);
-        // getVideosByIds chỉ trả video COMPLETED nên video BLOCKED tự ẩn; giữ thứ tự thêm vào
+        // video bị khóa tự ẩn vì getVideosByIds chỉ trả COMPLETED
         var videos = recommendationService.getVideosByIds(itemRepository.findVideoIds(p.getId()));
         return new PlaylistDetailDTO(p.getId(), p.getName(), p.getCreatedAt(), videos);
     }

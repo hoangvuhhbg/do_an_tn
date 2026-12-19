@@ -15,7 +15,7 @@ public interface WatchHistoryRepository extends JpaRepository<WatchHistory, Long
     Optional<WatchHistory> findFirstByUser_IdAndVideo_IdOrderByWatchedAtDesc(Long userId, String videoId);
 
     /**
-     * Trang "Lịch sử xem" (D15): mỗi video một dòng — lần xem gần nhất, tổng giây đã xem, đã xem hết chưa.
+     * Trang "Lịch sử xem": mỗi video một dòng, gồm lần xem gần nhất, tổng giây đã xem, đã xem hết chưa.
      * Mới nhất trước, chỉ video COMPLETED. Trả: video_id, last_watched_at, total_seconds, completed.
      */
     @Query(value = """

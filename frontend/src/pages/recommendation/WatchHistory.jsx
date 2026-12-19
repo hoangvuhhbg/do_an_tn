@@ -23,8 +23,8 @@ function groupOf(value) {
 }
 
 /**
- * Lịch sử xem (D15, bổ sung so với báo cáo): mỗi video một dòng, lần xem gần nhất trước.
- * Xóa khỏi lịch sử → gợi ý thay đổi (backend xóa cache gợi ý).
+ * Lịch sử xem, mỗi video một dòng, mới xem đứng trước.
+ * Xóa một video khỏi đây thì gợi ý cũng thay đổi.
  */
 export default function WatchHistory() {
   usePageTitle('Watch history');

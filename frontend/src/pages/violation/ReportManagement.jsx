@@ -38,9 +38,8 @@ const VIDEO_STATUS = {
 };
 
 /**
- * ReportManagement.jsx — danh sách báo cáo vi phạm (reportList → bảng, btnBack → "Back to admin dashboard").
- * Mỗi ReportItem: Chi tiết, Xem video (để xác thực vi phạm — vai trò WatchVideo trong sơ đồ tuần tự),
- * Xóa video (= khóa video, quyết định C4), Không vi phạm (C5).
+ * Danh sách báo cáo vi phạm. Mỗi dòng xem được chi tiết, xem video để xác minh,
+ * rồi khóa video hoặc bác bỏ báo cáo.
  */
 export default function ReportManagement() {
   usePageTitle('Violation reports');
@@ -90,7 +89,7 @@ export default function ReportManagement() {
       setAction(null);
       setDetail(null);
       setWatching(null);
-      load(); // resolve ảnh hưởng nhiều báo cáo cùng video → tải lại
+      load(); // khóa video làm đổi nhiều báo cáo cùng video nên tải lại
     } catch (e) {
       toast.error(errorMessage(e, { 409: 'This report has already been handled.' }));
       if (e.response?.status === 409) { setAction(null); load(); }
@@ -174,7 +173,7 @@ export default function ReportManagement() {
                     <td className="px-2 py-3 text-center text-muted whitespace-nowrap" title={formatDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</td>
                     <td className="px-2 py-3 text-center"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
                     <td className="px-3 py-3">
-                      {/* Nhóm nút căn giữa: hàng 1 xem xét (trung tính), hàng 2 quyết định (màu theo hành động) */}
+                      {/* Hàng trên là nút xem, hàng dưới là nút xử lý */}
                       <div className="mx-auto grid grid-cols-2 gap-2 w-[280px]">
                         <Button size="sm" variant="secondary" icon={IconInfo} onClick={() => setDetail(r)} className="w-full">Details</Button>
                         <Button size="sm" variant="secondary" icon={IconPlay} onClick={() => openVideo(r)} className="w-full [&>svg]:text-accent">Watch video</Button>
@@ -193,7 +192,7 @@ export default function ReportManagement() {
         )}
       </section>
 
-      {/* ---- Chi tiết báo cáo ---- */}
+      {/* Chi tiết báo cáo */}
       <Modal open={!!detail} onClose={() => setDetail(null)} title={`Report #${detail?.id ?? ''}`} size="md"
         footer={detail && (
           <>
@@ -216,7 +215,7 @@ export default function ReportManagement() {
         )}
       </Modal>
 
-      {/* ---- Xem video để xác minh (phát được cả video đã khóa) ---- */}
+      {/* Xem video để xác minh, kể cả video đã khóa */}
       <Modal open={!!watching} onClose={() => setWatching(null)} size="xl"
         title={watching?.video?.title || watching?.report.video.title || 'Watch video'}
         subtitle={watching?.video && `Channel: ${watching.video.uploader || 'unknown'} · Video ID: ${watching.video.id}`}
@@ -249,7 +248,7 @@ export default function ReportManagement() {
         )}
       </Modal>
 
-      {/* ---- Xác nhận xử lý ---- */}
+      {/* Xác nhận xử lý */}
       <ConfirmModal open={!!action} onClose={() => setAction(null)} onConfirm={confirmAction} loading={busy}
         variant={action?.type === 'resolve' ? 'danger' : 'primary'}
         title={action?.type === 'resolve' ? 'Remove (block) this video?' : 'Confirm no violation?'}

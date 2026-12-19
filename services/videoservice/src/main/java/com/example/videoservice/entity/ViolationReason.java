@@ -1,6 +1,6 @@
 package com.example.videoservice.entity;
 
-/** Lý do báo cáo cố định (quyết định C2). */
+/** Các lý do báo cáo. */
 public enum ViolationReason {
     COPYRIGHT("Copyright infringement"),
     NOT_FOR_CHILDREN("Not suitable for children"),

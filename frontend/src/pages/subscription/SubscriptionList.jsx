@@ -11,7 +11,7 @@ import Skeleton from '../../components/Skeleton.jsx';
 import { IconAlert, IconUsers } from '../../components/icons.jsx';
 import { formatCompact } from '../../utils/format';
 
-/** Kênh đã đăng ký (quyết định F2): danh sách + nút Hủy đăng ký. */
+/** Danh sách kênh đã đăng ký, có nút hủy. */
 export default function SubscriptionList() {
   usePageTitle('Subscriptions');
   const toast = useToast();

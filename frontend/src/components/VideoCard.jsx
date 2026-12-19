@@ -8,13 +8,11 @@ import { splitGenres, genreLabel } from '../utils/genres';
 import { IconPlay, IconSparkles } from './icons.jsx';
 
 /**
- * Thẻ video (VideoItem trong thiết kế): thumbnail + thời lượng, tiêu đề, tên kênh, lượt xem, thời gian đăng.
- * video = VideoCardDTO { id, title, thumbnailUrl, channelName, channelId, viewCount, durationSeconds, createdAt }.
- * horizontal: dạng ngang cho cột "Video liên quan".
- * Gợi ý cá nhân có thêm matchScore (cosine) và reasonTitle → nhãn "Phù hợp xx%" và dòng "Vì bạn đã xem …" (D14).
+ * Thẻ video (VideoItem trong thiết kế). horizontal là dạng ngang cho cột video liên quan.
+ * Gợi ý cá nhân có thêm matchScore và reasonTitle.
  *
- * Bấm vào đâu trên thẻ cũng mở video, trừ tên / avatar kênh (mở trang kênh). HTML không cho link lồng trong link,
- * nên thẻ là một div: link tiêu đề được kéo giãn phủ cả thẻ (after:inset-0), link kênh nổi lên trên (z-10).
+ * Bấm đâu trên thẻ cũng mở video, riêng tên kênh mở trang kênh. HTML không cho lồng link trong link,
+ * nên link tiêu đề được kéo phủ cả thẻ (after:inset-0) và link kênh đặt nổi lên trên (z-10).
  */
 export default function VideoCard({ video, horizontal = false }) {
   const to = `/watch?v=${encodeURIComponent(video.id)}`;
@@ -35,7 +33,7 @@ export default function VideoCard({ video, horizontal = false }) {
     </div>
   );
   const reason = video.reasonTitle && (
-    // Nổi lên trên lớp phủ để còn tooltip (dòng bị cắt ngắn); bấm vẫn mở video
+    // Nổi trên lớp phủ để vẫn hiện tooltip, bấm vẫn mở video
     <Link to={to} tabIndex={-1} className="relative z-10 block text-[12px] text-accent mt-1 truncate"
       title={`Because you watched ${video.reasonTitle}`}>
       Because you watched <span className="font-semibold">{video.reasonTitle}</span>
@@ -82,7 +80,7 @@ export default function VideoCard({ video, horizontal = false }) {
         </span>
       </div>
       <div className="flex gap-3 mt-3">
-        {/* Cùng đích với tên kênh bên dưới nên bỏ khỏi thứ tự Tab */}
+        {/* Trùng link với tên kênh bên dưới nên bỏ khỏi thứ tự Tab */}
         <ChannelLink channelId={video.channelId} className="self-start shrink-0 flex"
           linkClassName="relative z-10 rounded-full" tabIndex={-1} aria-hidden="true">
           <Avatar name={channel} size={36} />

@@ -7,16 +7,14 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-/** Phần khớp tiêu đề của VideoDAO.searchVideo (phần theo nghĩa nằm ở FastAPI). Chỉ lấy video COMPLETED (A5). */
+/** Phần tìm theo tiêu đề. Phần tìm theo nghĩa nằm ở FastAPI. */
 public interface SearchVideoRepository extends Repository<Video, String> {
 
     /**
-     * Video có từ khóa nằm ở ĐẦU MỘT TỪ bất kỳ trong tiêu đề, không phân biệt hoa thường: "war" khớp "War Games",
-     * "Star Wars" nhưng không khớp "Edward Scissorhands". Cách làm: thêm dấu cách vào trước cả hai chuỗi rồi tìm chuỗi con.
-     * Không dùng LIKE/regex nên ký tự % _ ( ... trong từ khóa là chữ thường, và tiếng Việt có dấu khớp đúng.
-     * normalize(NFC): cùng một chữ có dấu có thể được lưu theo hai cách mã hóa, đưa về một dạng rồi mới so.
-     * Thứ tự: trùng cả tiêu đề → bắt đầu bằng trọn từ khóa → chứa trọn từ khóa → chỉ khớp phần đầu của từ
-     * ("war" – "Warriors"); bằng nhau thì video mới hơn trước.
+     * Từ khóa phải nằm ở đầu một từ: "war" khớp "War Games", "Star Wars" nhưng không khớp "Edward".
+     * Thêm dấu cách vào đầu hai chuỗi rồi tìm chuỗi con. Không dùng LIKE để % và _ được coi là chữ thường.
+     * normalize(NFC) vì một chữ tiếng Việt có dấu có thể được mã hóa theo hai cách.
+     * Thứ tự: trùng cả tiêu đề, bắt đầu bằng từ khóa, chứa trọn từ, cuối cùng là khớp một phần từ.
      */
     @Query(value = """
             SELECT s.id

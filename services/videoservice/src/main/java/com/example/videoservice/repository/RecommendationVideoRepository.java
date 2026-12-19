@@ -11,15 +11,14 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Các truy vấn đọc của VideoDAO trong thiết kế gợi ý (getVideosByIds, getPopularVideos), cùng danh sách video
- * theo người đăng (kênh đã đăng ký, trang kênh).
- * Chỉ đọc, chỉ lấy video COMPLETED (quyết định A5, D8).
+ * Các truy vấn lấy thẻ video (getVideosByIds, getPopularVideos trong thiết kế) và video theo kênh.
+ * Chỉ lấy video COMPLETED.
  */
 public interface RecommendationVideoRepository extends Repository<Video, String> {
 
     /**
-     * Video phổ biến (quyết định D4): điểm = số lượt xem (WatchHistory) + số lượt thích trong khoảng từ :since.
-     * Bằng điểm thì video mới hơn đứng trước. :excludeId = video đang xem ('' nếu không loại).
+     * Điểm phổ biến = lượt xem + lượt thích tính từ :since, bằng điểm thì video mới hơn đứng trước.
+     * :excludeId là video đang xem, để '' nếu không loại.
      */
     @Query(value = """
             SELECT v.id FROM video v
@@ -35,10 +34,7 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
                                 @Param("excludeId") String excludeId,
                                 @Param("limit") int limit);
 
-    /**
-     * Video phổ biến trong một thể loại (trang chủ, Bước 5b): cùng cách tính điểm như findPopularIds,
-     * chỉ lấy video có :genre trong cột genre ("Action, Sci-Fi" → ['Action','Sci-Fi']).
-     */
+    /** Giống findPopularIds nhưng chỉ lấy video thuộc :genre. */
     @Query(value = """
             SELECT v.id FROM video v
             LEFT JOIN (SELECT video_id, count(*) AS c FROM watch_history
@@ -54,8 +50,8 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
                                        @Param("limit") int limit);
 
     /**
-     * Video mới nhất của các kênh (mục "Từ các kênh bạn đăng ký", quyết định F4).
-     * Điều kiện hiển thị lấy từ SubscriberVisibility.SQL (một chỗ duy nhất, dùng chung với thông báo NEW_VIDEO).
+     * Video mới nhất của các kênh đã đăng ký.
+     * Điều kiện hiển thị dùng chung SubscriberVisibility.SQL với phần thông báo.
      */
     @Query(value = "SELECT v.id FROM video v WHERE v.uploader_id IN (:uploaderIds) AND "
             + SubscriberVisibility.SQL
@@ -63,10 +59,7 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
     List<String> findLatestIdsByUploaders(@Param("uploaderIds") Collection<Long> uploaderIds,
                                           @Param("limit") int limit);
 
-    /**
-     * Video của một kênh cho trang kênh (quyết định mục I), mới nhất trước; offset để phân trang.
-     * Cùng điều kiện hiển thị với mục "Từ các kênh bạn đăng ký" (SubscriberVisibility.SQL).
-     */
+    /** Video của một kênh, mới nhất trước, offset để phân trang. */
     @Query(value = "SELECT v.id FROM video v WHERE v.uploader_id = :uploaderId AND "
             + SubscriberVisibility.SQL
             + " ORDER BY v.created_at DESC, v.id LIMIT :limit OFFSET :offset", nativeQuery = true)
@@ -75,10 +68,9 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
                                    @Param("offset") long offset);
 
     /**
-     * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh (display_name, không có thì username),
-     * tổng lượt xem, duration_seconds, created_at, genre, mô tả (tối đa 300 ký tự), id kênh.
-     * Id kênh = null nếu người đăng là ADMIN (ADMIN không phải kênh, user-service trả 404).
-     * Không giữ thứ tự của :ids (service tự sắp lại).
+     * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh, lượt xem, duration_seconds, created_at,
+     * genre, mô tả (tối đa 300 ký tự), id kênh (null nếu người đăng là ADMIN).
+     * Thứ tự trả về không theo :ids, service tự sắp lại.
      */
     @Query(value = """
             SELECT v.id, v.title, v.thumbnail_url, coalesce(nullif(u.display_name, ''), u.username),

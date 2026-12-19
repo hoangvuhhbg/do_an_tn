@@ -7,10 +7,8 @@ const GRADIENTS = [
 ];
 
 /**
- * Ảnh thu nhỏ khung 16:9.
- *  - Ảnh ngang (backdrop TMDb, ảnh chụp video): tràn khung (object-cover).
- *  - Ảnh dọc (poster): 2 lớp — nền là chính ảnh phóng to + làm mờ, trên là ảnh đầy đủ (object-contain).
- *  - Không có ảnh: nền gradient + chữ cái đầu tiêu đề.
+ * Ảnh thu nhỏ 16:9. Ảnh ngang thì tràn khung; ảnh dọc (poster) thì đặt lên nền chính nó làm mờ;
+ * không có ảnh thì hiện chữ cái đầu của tiêu đề.
  */
 export default function Thumbnail({ src, title = '', duration, className = '', rounded = 'rounded-xl' }) {
   const [failed, setFailed] = useState(false);

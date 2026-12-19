@@ -2,10 +2,7 @@ package com.example.videoservice.dto;
 
 import java.util.List;
 
-/**
- * Kết quả trả cho frontend.
- * source = "personal" (gợi ý cá nhân / liên quan theo nội dung) hoặc "popular" (fallback video phổ biến).
- */
+/** source cho biết danh sách là gợi ý (cá nhân, liên quan) hay video phổ biến. */
 public record RecommendationResponse(String source, List<VideoCardDTO> videos) {
     public static final String PERSONAL = "personal";
     public static final String RELATED = "related";

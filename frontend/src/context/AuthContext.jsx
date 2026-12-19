@@ -16,10 +16,7 @@ function initialToken() {
   return token;
 }
 
-/**
- * Trạng thái đăng nhập: JWT lưu ở localStorage, user = { userId, username, role } giải mã từ JWT.
- * Thay cho "lấy user từ session" trong thiết kế.
- */
+/** Trạng thái đăng nhập. JWT lưu ở localStorage, user giải mã từ JWT (thay cho session trong thiết kế). */
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(initialToken);
   const user = useMemo(() => userFromToken(token), [token]);
@@ -41,7 +38,7 @@ export function AuthProvider({ children }) {
     setToken(null);
   }, []);
 
-  // Gặp 401 (token hết hạn / sai) → đăng xuất và về trang đăng nhập, giữ trang đang mở để quay lại.
+  // Gặp 401 thì đăng xuất, về trang đăng nhập và nhớ trang đang mở.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       logout();

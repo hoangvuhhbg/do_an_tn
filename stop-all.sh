@@ -3,7 +3,7 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-kill_tree() { # PID của nhóm tiến trình (setsid) → TERM, rồi KILL nếu còn
+kill_tree() { # PID của nhóm tiến trình (setsid): TERM trước, còn chạy thì KILL
   local pid=$1
   kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null
   for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || return 0; sleep 1; done

@@ -13,7 +13,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     boolean existsBySubscriberIdAndChannelId(Long subscriberId, Long channelId);
 
-    /** Chèn không lỗi khi trùng (hai request song song): ON CONFLICT DO NOTHING dựa vào unique (subscriber, channel). */
+    /** ON CONFLICT DO NOTHING để hai request cùng lúc không gây lỗi trùng. */
     @Modifying
     @Transactional
     @Query(value = "INSERT INTO subscriptions (subscriber_id, channel_id, subscribed_at) "

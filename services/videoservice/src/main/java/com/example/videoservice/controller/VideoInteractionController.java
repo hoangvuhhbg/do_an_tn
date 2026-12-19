@@ -11,7 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-/** Tương tác của người dùng với video: thích (toggle) và ghi tiến độ xem. */
+/** Thích video và ghi tiến độ xem. */
 @RestController
 @RequestMapping("/api/v1/videos/{videoId}")
 @RequiredArgsConstructor

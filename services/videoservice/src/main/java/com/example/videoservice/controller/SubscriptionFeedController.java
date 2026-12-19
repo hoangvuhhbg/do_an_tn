@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Trang chủ: "Từ các kênh bạn đăng ký". Nằm dưới /api/v1/me/** nên đã bắt buộc JWT ở cả service lẫn gateway. */
+/** Mục "Từ các kênh bạn đăng ký" ở trang chủ. */
 @RestController
 @RequestMapping("/api/v1/me")
 @RequiredArgsConstructor

@@ -28,7 +28,7 @@ test.afterAll(() => {
 });
 
 test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
-  // Đưa tài khoản demo về đúng kịch bản: lịch sử chỉ có Star Wars (các lần chạy trước có thể làm lịch sử lệch)
+  // Đưa lịch sử của demo về chỉ còn Star Wars, vì lần chạy trước có thể đã thêm video khác
   const demoToken = await tokenOf('demo');
   const hist = (await api.get('/api/v1/me/history?page=0&size=100', demoToken)).data;
   for (const v of hist.videos || hist.content || hist.items || []) {
@@ -59,7 +59,7 @@ test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
   await page.goto(`/watch?v=${MOVIES.jedi.id}`);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Favorite Movies')).toBeVisible();
-  await shot(page, '05-luu-playlist.png');   // không bấm lưu → playlist demo giữ 4 phim
+  await shot(page, '05-luu-playlist.png');   // không bấm lưu để playlist demo vẫn có 4 phim
 
   await page.goto('/playlists');
   await expect(page.getByText('Favorite Movies')).toBeVisible();
@@ -75,7 +75,7 @@ test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
   await expect(page.getByText('Star Wars').first()).toBeVisible();
   await shot(page, '10-video-da-thich.png');
 
-  // 14–16: đăng ký kênh + thông báo (quyết định F). demo đã đăng ký kenh1, kenh2 trong seed-demo.js.
+  // 14–16: đăng ký kênh và thông báo (demo đã đăng ký kênh trong seed-demo.js)
   await page.goto('/');
   const subSection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'From your subscriptions' }) });
   await expect(subSection).toBeVisible();
@@ -85,7 +85,7 @@ test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
   await page.goto('/subscriptions');
   await expect(page.getByTestId('subscription-list')).toBeVisible();
   await shot(page, '15-kenh-da-dang-ky.png');
-  // Thông báo chèn trực tiếp để chụp (luồng thật: upload → transcode → NotificationListener), xóa ở afterAll
+  // Chèn thẳng thông báo vào DB để chụp, xóa ở afterAll
   sql(`INSERT INTO notifications (recipient_id, type, video_id, created_at)
        SELECT id, 'NEW_VIDEO', '${MOVIES.jedi.id}', '${localTs(12 * 60000)}' FROM users WHERE username = 'demo'
        ON CONFLICT DO NOTHING`);
@@ -97,7 +97,7 @@ test('chụp toàn bộ màn hình demo', async ({ page, browser }) => {
   await shot(page, '16-thong-bao.png');
   await page.keyboard.press('Escape');
 
-  // 08: báo cáo vi phạm — dùng user mẫu user7 cho dữ liệu trông thật; báo cáo bị xóa ở afterAll
+  // 08: báo cáo vi phạm, dùng user7 cho giống dữ liệu thật; xóa báo cáo ở afterAll
   sql(`DELETE FROM violation WHERE video_id='${MOVIES.firstContact.id}'`);
   const p2 = await (await browser.newContext()).newPage();
   await loginUI(p2, 'user7');

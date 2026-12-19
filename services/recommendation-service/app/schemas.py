@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 
 class RecommendationItem(BaseModel):
-    """Giải thích cho một video gợi ý (D14)."""
+    """Lý do gợi ý một video."""
     video_id: str
     match_score: float                 # cosine với vector sở thích của user
     reason_video_id: str | None = None # video đã xem/thích gần nhất với video này
@@ -12,7 +12,7 @@ class RecommendationItem(BaseModel):
 
 
 class RecommendationResponse(BaseModel):
-    video_ids: list[str]   # đã sắp xếp, phù hợp nhất đứng đầu (giữ nguyên để client cũ vẫn chạy)
+    video_ids: list[str]   # xếp video phù hợp nhất lên đầu
     items: list[RecommendationItem] | None = None   # chỉ có ở API gợi ý cá nhân
 
 

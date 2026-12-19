@@ -41,13 +41,13 @@ class RecommendationService:
         return [item["video_id"] for item in self.recommend_for_user_explained(user_id, limit)]
 
     def recommend_for_user_explained(self, user_id: int, limit: int) -> list[dict]:
-        """Gợi ý cá nhân (thuật toán D11) kèm giải thích (D14, bổ sung so với báo cáo):
-          - match_score: cosine giữa video gợi ý và vector sở thích (chính là tiêu chí xếp hạng);
-          - reason_*: video đã xem/thích có embedding gần video gợi ý nhất, kèm cosine giữa hai video.
-        Danh sách và thứ tự giống hệt khi không giải thích."""
+        """Gợi ý cá nhân, kèm giải thích cho từng video:
+          - match_score: cosine giữa video gợi ý và vector sở thích, cũng là điểm xếp hạng
+          - reason_*: video đã xem hoặc thích gần với video gợi ý nhất
+        """
         interactions = self.interactions.get_user_interactions(user_id)
         if not interactions:
-            return []   # chưa có lịch sử -> backend lấy video phổ biến
+            return []   # chưa có lịch sử, backend sẽ lấy video phổ biến
         seen = [it.video_id for it in interactions]
         seen_emb = self.videos.get_embeddings(seen)
         user_vec = self.build_user_vector(interactions, seen_emb)
@@ -57,7 +57,7 @@ class RecommendationService:
         if not scored:
             return []
 
-        # Lý do: chỉ xét video có trọng số > 0 (đã xem một phần hoặc đã thích) và có embedding
+        # lý do chỉ chọn trong các video đã xem hoặc thích và có embedding
         weights = {it.video_id: self.weight(it) for it in interactions}
         reason_ids = [vid for vid in seen_emb if weights.get(vid, 0) > 0]
         cand_emb = self.videos.get_embeddings([vid for vid, _ in scored])
@@ -93,9 +93,9 @@ class RecommendationService:
         return self.videos.find_similar(emb, exclude_ids=[video_id], limit=limit)
 
     def search_videos(self, query: str, limit: int) -> list[str]:
-        """Tìm kiếm theo nghĩa (tim-kiem.md): analysisWord = encode từ khóa thành vector,
-        searchVideo = video có embedding gần vector đó nhất. Truy vấn luôn trả video "gần nhất" kể cả khi
-        từ khóa vô nghĩa, nên bỏ các video dưới SEARCH_MIN_SCORE."""
+        """Tìm theo nghĩa: mã hóa từ khóa thành vector rồi lấy video gần nhất.
+        Gõ từ vô nghĩa vẫn ra video "gần nhất", nên bỏ các video dưới SEARCH_MIN_SCORE.
+        """
         vector = self.model.encode(query)
         scored = self.videos.find_similar_scored(vector, exclude_ids=[], limit=limit)
         return [vid for vid, score in scored if score >= SEARCH_MIN_SCORE]
@@ -108,5 +108,5 @@ class RecommendationService:
         return self.videos.update_embedding(video_id, self.model.encode(text))
 
     def backfill_embeddings(self) -> int:
-        """Tạo embedding cho video COMPLETED còn thiếu (FastAPI tắt đúng lúc video transcode xong). Trả số video đã bù."""
+        """Tạo embedding cho các video COMPLETED còn thiếu. Trả về số video đã tạo."""
         return sum(self.generate_embedding(vid) for vid in self.videos.find_ids_without_embedding())

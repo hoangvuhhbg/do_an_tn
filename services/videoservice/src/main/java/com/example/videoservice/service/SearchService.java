@@ -21,8 +21,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Tìm kiếm video (quyết định mục G): video khớp tiêu đề đứng trước, sau đó là video gần nghĩa với từ khóa, bỏ trùng.
- * FastAPI lỗi → chỉ còn phần khớp tiêu đề, cùng tinh thần dự phòng của module gợi ý (D3).
+ * Kết quả gồm video khớp tiêu đề rồi tới video gần nghĩa, bỏ trùng.
+ * FastAPI lỗi thì chỉ còn phần khớp tiêu đề.
  */
 @Service
 @RequiredArgsConstructor
@@ -91,7 +91,7 @@ public class SearchService {
                 .toList();
     }
 
-    /** Gộp khoảng trắng / ký tự điều khiển thành một dấu cách, bỏ ở hai đầu. Trống hoặc quá dài → 400. */
+    /** Gộp khoảng trắng / ký tự điều khiển thành một dấu cách, bỏ ở hai đầu. Trống hoặc quá dài thì 400. */
     private static String normalize(String raw) {
         String q = raw == null ? "" : raw.replaceAll("[\\s\\p{Cntrl}]+", " ").trim();
         if (q.isEmpty()) {

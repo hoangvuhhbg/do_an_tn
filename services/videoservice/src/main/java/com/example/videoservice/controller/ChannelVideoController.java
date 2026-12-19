@@ -6,7 +6,7 @@ import com.example.videoservice.service.ChannelVideoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-/** Video của một kênh (trang kênh). Công khai, không cần JWT (quyết định mục I). */
+/** Video của một kênh, không cần đăng nhập. */
 @RestController
 @RequestMapping("/api/v1/videos")
 @RequiredArgsConstructor

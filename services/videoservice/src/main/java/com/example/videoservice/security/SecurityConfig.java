@@ -18,9 +18,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 /**
- * Phân quyền của videoservice (stateless, chỉ dựa vào JWT).
- * - Các API công khai cũ của module xem video/bình luận giữ nguyên (permitAll) để không đổi hành vi.
- * - API của playlist / vi phạm, thích, ghi tiến độ xem cần đăng nhập; gợi ý thì JWT tùy chọn; /api/v1/admin/** cần role ADMIN.
+ * Phân quyền dựa hoàn toàn vào JWT.
+ * API xem video và bình luận để công khai như cũ. Playlist, báo cáo, thích và ghi tiến độ cần đăng nhập.
+ * /api/v1/admin/** cần role ADMIN.
  */
 @Configuration
 @RequiredArgsConstructor
@@ -60,7 +60,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Không dùng đăng nhập bằng mật khẩu ở service này; bean rỗng để Spring Boot không sinh mật khẩu mặc định. */
+    /** Bean rỗng để Spring Boot khỏi tạo mật khẩu mặc định. */
     @Bean
     public UserDetailsService userDetailsService() {
         return new InMemoryUserDetailsManager();
