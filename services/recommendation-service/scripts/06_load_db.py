@@ -39,7 +39,8 @@ from common import (BACKDROP_BASE, EMBEDDINGS_META, EMBEDDINGS_NPY, MOVIES_CLEAN
 load_dotenv(REPO_ROOT / ".env")
 # video thật dùng làm file phát chung cho video mẫu
 SHARED_VIDEO_ID = os.getenv("SAMPLE_SHARED_VIDEO_ID", "0c_i7mZcyKY").strip()
-SHARED_OBJECT_KEY = f"{SHARED_VIDEO_ID}/playlist.m3u8"  # key HLS trong bucket hls-videos
+# key HLS trong bucket hls-videos: worker hiện tạo master.m3u8, video transcode trước đây là playlist.m3u8
+SHARED_OBJECT_KEYS = (f"{SHARED_VIDEO_ID}/master.m3u8", f"{SHARED_VIDEO_ID}/playlist.m3u8")
 HLS_BUCKET = "hls-videos"
 MINIO_ENDPOINT = "http://127.0.0.1:9000"
 
@@ -119,8 +120,8 @@ def load_ratings(df):
 # ---------------------------------------------------------------------------
 # Các bước ghi DB
 # ---------------------------------------------------------------------------
-def check_shared_file():
-    url = f"{MINIO_ENDPOINT}/{HLS_BUCKET}/{SHARED_OBJECT_KEY}"
+def check_shared_file(object_key):
+    url = f"{MINIO_ENDPOINT}/{HLS_BUCKET}/{object_key}"
     try:
         with urllib.request.urlopen(url, timeout=5) as resp:
             body = resp.read(200).decode(errors="replace")
@@ -157,12 +158,12 @@ def fix_schema(cur):
         print(f"Đã sửa object_key cho {cur.rowcount} video COMPLETED còn đuôi .mp4")
     cur.execute("SELECT status, object_key, duration_seconds FROM video WHERE id = %s", (SHARED_VIDEO_ID,))
     row = cur.fetchone()
-    if row is None or row[0] != "COMPLETED" or row[1] != SHARED_OBJECT_KEY:
-        raise SystemExit(f"Video {SHARED_VIDEO_ID} không ở trạng thái COMPLETED với object_key {SHARED_OBJECT_KEY}: {row}")
+    if row is None or row[0] != "COMPLETED" or row[1] not in SHARED_OBJECT_KEYS:
+        raise SystemExit(f"Video {SHARED_VIDEO_ID} không ở trạng thái COMPLETED với object_key thuộc {SHARED_OBJECT_KEYS}: {row}")
     if not row[2] or row[2] <= 0:
         raise SystemExit(f"Video {SHARED_VIDEO_ID} chưa có duration_seconds (upload lại qua worker có ffprobe).")
     print(f"Thời lượng file phát chung: {row[2]} giây")
-    return int(row[2])
+    return row[1], int(row[2])
 
 
 def delete_old_sample(cur):
@@ -228,7 +229,7 @@ def assign_channels(canon) -> dict:
     return out
 
 
-def insert_videos(cur, canon, emb, channel_ids, duration, created_at):
+def insert_videos(cur, canon, emb, channel_ids, object_key, duration, created_at):
     backdrops = load_backdrops()
     n_backdrop = 0
     chan_idx = assign_channels(canon)
@@ -246,7 +247,7 @@ def insert_videos(cur, canon, emb, channel_ids, duration, created_at):
             created = created_at[m["video_id"]]
             desc = m["description"] if isinstance(m["description"], str) else None
             channel = channel_ids[chan_idx[m["video_id"]]]
-            yield (m["video_id"], SHARED_OBJECT_KEY, m["title"], "COMPLETED", channel,
+            yield (m["video_id"], object_key, m["title"], "COMPLETED", channel,
                    desc, m["genres"], duration, thumb, created, created, vec_literal(emb[int(m["row"])]))
 
     copy_rows(cur, "COPY video (id, object_key, title, status, uploader_id, description, genre, duration_seconds, "
@@ -352,20 +353,20 @@ def main():
                   "video_id": df["video_id"]}).to_csv(VIDEO_ID_MAP_CSV, index=False)
     print(f"Đã ghi {VIDEO_ID_MAP_CSV.relative_to(REPO_ROOT)}")
 
-    check_shared_file()
     # Một hash cho mọi tài khoản mẫu (cùng mật khẩu). Cost 10 giống BCryptPasswordEncoder mặc định.
     pw_hash = bcrypt.hashpw(demo_pw.encode(), bcrypt.gensalt(rounds=10)).decode()
 
     with psycopg.connect(conninfo) as conn:      # một transaction: lỗi giữa chừng thì không ghi gì
         with conn.cursor() as cur:
-            duration = fix_schema(cur)
+            object_key, duration = fix_schema(cur)
+            check_shared_file(object_key)
             print("Xóa dữ liệu mẫu cũ...")
             delete_old_sample(cur)
             channel_ids, user_ids = insert_users(cur, pw_hash)
             now = datetime.now().replace(microsecond=0)
             watched = watch_times(ratings, now)
             created_at = created_times(canon, ratings, watched, now)
-            insert_videos(cur, canon, emb, channel_ids, duration, created_at)
+            insert_videos(cur, canon, emb, channel_ids, object_key, duration, created_at)
             n_completed, first, last = insert_interactions(cur, ratings, user_ids, duration, watched)
             print(f"Lượt xem: completed {n_completed}, thời gian từ {first} đến {last}")
         conn.commit()
