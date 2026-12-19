@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -32,11 +33,12 @@ class SearchServiceTest {
     @Mock RecommendationClient client;
     @Mock SearchVideoRepository searchRepository;
     @Mock RecommendationService recommendationService;
+    @Mock StringRedisTemplate redisTemplate;
     SearchService service;
 
     @BeforeEach
     void setUp() {
-        service = new SearchService(client, searchRepository, recommendationService);
+        service = new SearchService(client, searchRepository, recommendationService, redisTemplate);
         lenient().when(recommendationService.getVideosByIds(anyList())).thenAnswer(i ->
                 i.<List<String>>getArgument(0).stream()
                         .map(id -> new VideoCardDTO(id, id, null, null, 0, null, null, null)).toList());

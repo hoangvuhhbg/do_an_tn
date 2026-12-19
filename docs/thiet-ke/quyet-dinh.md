@@ -168,7 +168,7 @@
    - `shark` → "Swimming with Sharks" (phim hài về Hollywood) đứng trước "Jaws", do ưu tiên khớp tiêu đề.
    - Đầu từ chỉ tính sau dấu cách: "man" không khớp "Spider-Man". Gõ tiếng Việt không dấu ("nau pho") không khớp tiêu đề có dấu.
 4. ✅ **Bù embedding:** D2 chỉ gọi tạo embedding một lần khi video COMPLETED; FastAPI tắt đúng lúc đó thì video không bao giờ tìm được theo nghĩa. Nay mỗi lần khởi động, FastAPI tạo embedding cho mọi video COMPLETED còn thiếu (lỗi chỉ ghi log).
-5. ✅ **Lịch sử tìm kiếm** (`WebCache` trong sơ đồ tuần tự): lưu ở localStorage, riêng từng người dùng/khách, tối đa 10 từ khóa, xóa được từng mục.
+5. ✅ **Lịch sử tìm kiếm** (`WebCache` trong sơ đồ tuần tự): lưu ở localStorage, riêng từng người dùng/khách, tối đa 10 từ khóa, xóa được từng mục. Gợi ý từ khóa chung của hệ thống lưu ở Redis (G8).
 6. ✅ **Khác thiết kế (tim-kiem.md):**
 
    | Thiết kế | Code | Lý do |
@@ -178,7 +178,13 @@
    | Tuần tự: RestController → VideoDAO → Video | Thêm chặng videoservice → FastAPI | Hệ quả của hai dòng trên |
    | Ví dụ từ khóa "Lập trình" | Tìm theo nghĩa chỉ hỗ trợ tiếng Anh | Mô hình và dữ liệu đều tiếng Anh; nên đổi ví dụ trong báo cáo |
    | Tiêu đề "in nổi từ khóa" | Không tô từ khóa | Kết quả theo nghĩa thường không chứa từ khóa |
-7. ✅ **Chưa làm, ghi vào hướng phát triển:** gợi ý từ khóa từ Redis (`SearchDAO.getSuggestion`; thiết kế không nói ai ghi từ khóa vào Redis), nút Lọc (`btnFilter`), tìm tiếng Việt theo nghĩa (cần mô hình đa ngữ) và không dấu, chỉ mục HNSW (chưa cần với ~1600 video).
+7. ✅ **Chưa làm, ghi vào hướng phát triển:** nút Lọc (`btnFilter`), tìm tiếng Việt theo nghĩa (cần mô hình đa ngữ) và không dấu, chỉ mục HNSW (chưa cần với ~1600 video).
+8. ✅ **Gợi ý từ khóa** *(19/12/2026, commit `5cb8635` của Vũ; `SearchDAO.getSuggestion` trong thiết kế)*:
+   - **Ghi:** mỗi lần gọi `/videos/search` hợp lệ, từ khóa (NFC, chữ thường, gộp khoảng trắng, từ 2 ký tự) được cộng 1 điểm trong Redis sorted set `search:keywords`, kể cả từ khóa không có kết quả. Redis lỗi thì bỏ qua, vẫn tìm được.
+   - **Đọc:** `GET /api/v1/videos/suggestions?q=&limit=` (công khai, mặc định 8, tối đa 20) → mảng chuỗi. `q` trống → từ khóa được tìm nhiều nhất; có `q` → từ khóa **bắt đầu bằng** `q`, nhiều lượt trước.
+   - **Giao diện:** hỏi sau 250 ms ngừng gõ; lịch sử cá nhân (G5) hiện trước, gợi ý chung hiện sau, bỏ mục trùng.
+   - **Khác thiết kế:** `SearchService` đọc Redis trực tiếp, không có lớp `SearchDAO` riêng.
+   - **Hạn chế, ghi vào hướng phát triển:** gợi ý dùng chung cho mọi người nên từ khóa của người này hiện cho người khác; chưa lọc từ vô nghĩa / không phù hợp; không có hạn dùng hay giới hạn số từ khóa; Redis lỗi thì API gợi ý lỗi (giao diện chỉ ẩn gợi ý).
 
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 

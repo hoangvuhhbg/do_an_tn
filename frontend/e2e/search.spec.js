@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { MOVIES, loginUI, newTestUser, cleanupE2E } from './helpers.js';
+import { MOVIES, loginUI, newTestUser, cleanupE2E, keepSearchKeywords } from './helpers.js';
 
 const box = (page) => page.getByLabel('Từ khóa tìm kiếm');
-const history = (page) => page.getByRole('list', { name: 'Lịch sử tìm kiếm' });
+const dropdown = (page) => page.getByRole('list', { name: 'Lịch sử và gợi ý tìm kiếm' });
+// Dòng lịch sử cá nhân là dòng có nút xóa; dòng gợi ý chung từ Redis không có.
+const history = (page) => dropdown(page).getByRole('listitem')
+  .filter({ has: page.getByRole('button', { name: /khỏi lịch sử tìm kiếm/ }) });
 const titles = (page) => page.locator('main h3');
 async function search(page, q) {
   await box(page).fill(q);
@@ -12,7 +15,9 @@ async function search(page, q) {
 
 test.describe('tìm kiếm video', () => {
   test.beforeEach(async ({ page }) => { await page.goto('/'); });
-  test.afterAll(() => cleanupE2E());
+  let restoreKeywords;
+  test.beforeAll(() => { restoreKeywords = keepSearchKeywords(); });
+  test.afterAll(() => { restoreKeywords?.(); cleanupE2E(); });
 
   test('khớp tiêu đề đứng đầu, bấm vào mở trang xem', async ({ page }) => {
     await search(page, 'star wars');
@@ -40,19 +45,20 @@ test.describe('tìm kiếm video', () => {
     await search(page, 'batman');
     await page.goto('/');
     await box(page).click();
-    await expect(history(page).getByRole('listitem')).toHaveText(['batman', 'shark']);
+    await expect(history(page)).toHaveText(['batman', 'shark']);
     await box(page).fill('sha');
-    await expect(history(page).getByRole('listitem')).toHaveText(['shark']);
-    await history(page).getByRole('button', { name: 'shark', exact: true }).click();
+    await expect(history(page)).toHaveText(['shark']);
+    await dropdown(page).getByRole('button', { name: 'shark', exact: true }).click();
     await expect(page).toHaveURL(/\/search\?q=shark$/);
     await page.goto('/');
     await box(page).click();
     await page.getByRole('button', { name: 'Xóa “shark” khỏi lịch sử tìm kiếm' }).click();
-    await expect(history(page).getByRole('listitem')).toHaveText(['batman']);
+    await expect(history(page)).toHaveText(['batman']);
 
     const { username } = await newTestUser();
     await loginUI(page, username);
     await box(page).click();
+    await expect(dropdown(page).getByRole('button', { name: 'batman', exact: true })).toBeVisible();   // gợi ý chung
     await expect(history(page)).toHaveCount(0);
   });
 

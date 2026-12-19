@@ -87,6 +87,15 @@ export const redisDel = (pattern) => {
   } catch { /* redis không chạy thì bỏ qua */ }
 };
 
+const redisCli = (...args) => execFileSync('docker', ['exec', 'streaming-redis', 'redis-cli', ...args]).toString().trim();
+
+/** Giữ lại từ khóa gợi ý (Redis) trước khi test tìm kiếm; gọi hàm trả về để khôi phục. */
+export function keepSearchKeywords() {
+  const had = redisCli('exists', 'search:keywords') === '1';
+  if (had) redisCli('copy', 'search:keywords', 'e2e:search:keywords', 'replace');
+  return () => (had ? redisCli('rename', 'e2e:search:keywords', 'search:keywords') : redisCli('del', 'search:keywords'));
+}
+
 /** Xóa toàn bộ dữ liệu của user test e2e_* (không đụng demo, user mẫu). */
 export function cleanupE2E() {
   const ids = "(SELECT id FROM users WHERE username LIKE 'e2e\\_%')";
