@@ -14,11 +14,11 @@ import { timeAgo } from '../../utils/format';
 
 /**
  * AdminHome.jsx — trang chủ quản trị viên.
- * btnReportManagement → nút/ thẻ "Quản lý báo cáo vi phạm"; btnLogout → nút Đăng xuất (và menu avatar).
+ * btnReportManagement → nút/ thẻ "Quản lý báo cáo vi phạm"; btnLogout → nút Sign out (và menu avatar).
  * Ẩn: admin → user trong AuthContext (giải mã từ JWT).
  */
 export default function AdminHome() {
-  usePageTitle('Quản trị');
+  usePageTitle('Admin');
   const { user, logout } = useAuth();
   const [reports, setReports] = useState(null);
   const [error, setError] = useState(false);
@@ -36,39 +36,39 @@ export default function AdminHome() {
     <div className="page">
       <div className="flex items-start justify-between gap-6 mb-8">
         <div>
-          <p className="text-sm font-semibold text-accent uppercase tracking-wider">Bảng điều khiển quản trị</p>
-          <h1 className="page-title mt-1">Xin chào, {user?.username}!</h1>
-          <p className="page-subtitle">Theo dõi và xử lý các báo cáo vi phạm nội dung trên VideoHub.</p>
+          <p className="text-sm font-semibold text-accent uppercase tracking-wider">Admin dashboard</p>
+          <h1 className="page-title mt-1">Welcome, {user?.username}!</h1>
+          <p className="page-subtitle">Monitor and handle content violation reports on VideoHub.</p>
         </div>
-        <Button variant="secondary" icon={IconLogout} onClick={logout}>Đăng xuất</Button>
+        <Button variant="secondary" icon={IconLogout} onClick={logout}>Sign out</Button>
       </div>
 
       <div className="grid grid-cols-3 gap-5">
-        <StatCard icon={IconClock} tone="text-warning bg-warning/10" label="Chờ xử lý" value={reports && count('PENDING')} to="/admin/reports?status=PENDING" />
-        <StatCard icon={IconCheckCircle} tone="text-success bg-success/10" label="Đã xử lý (video bị khóa)" value={reports && count('RESOLVED')} to="/admin/reports?status=RESOLVED" />
-        <StatCard icon={IconXCircle} tone="text-muted bg-surface-3" label="Đã bác bỏ" value={reports && count('REJECTED')} to="/admin/reports?status=REJECTED" />
+        <StatCard icon={IconClock} tone="text-warning bg-warning/10" label="Pending" value={reports && count('PENDING')} to="/admin/reports?status=PENDING" />
+        <StatCard icon={IconCheckCircle} tone="text-success bg-success/10" label="Resolved (video blocked)" value={reports && count('RESOLVED')} to="/admin/reports?status=RESOLVED" />
+        <StatCard icon={IconXCircle} tone="text-muted bg-surface-3" label="Rejected" value={reports && count('REJECTED')} to="/admin/reports?status=REJECTED" />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-6 mt-8">
         <section className="card">
           <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-            <h2 className="font-semibold">Báo cáo mới cần xử lý</h2>
-            <Link to="/admin/reports" className="link text-sm font-semibold">Quản lý báo cáo vi phạm →</Link>
+            <h2 className="font-semibold">New reports to review</h2>
+            <Link to="/admin/reports" className="link text-sm font-semibold">Manage violation reports →</Link>
           </div>
           {reports === null ? (
             <div className="p-6 space-y-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
           ) : error ? (
             <div className="p-10 text-center">
               <IconAlert className="w-10 h-10 mx-auto text-danger" />
-              <p className="mt-3 font-semibold">Không tải được danh sách báo cáo</p>
-              <p className="text-sm text-muted mt-1">Kiểm tra kết nối rồi thử lại.</p>
-              <Button className="mt-4" variant="secondary" onClick={() => { setReports(null); setRetry((n) => n + 1); }}>Thử lại</Button>
+              <p className="mt-3 font-semibold">Could not load reports</p>
+              <p className="text-sm text-muted mt-1">Check your connection and try again.</p>
+              <Button className="mt-4" variant="secondary" onClick={() => { setReports(null); setRetry((n) => n + 1); }}>Retry</Button>
             </div>
           ) : pending.length === 0 ? (
             <div className="p-10 text-center">
               <IconCheckCircle className="w-10 h-10 mx-auto text-success" />
-              <p className="mt-3 font-semibold">Không còn báo cáo nào chờ xử lý</p>
-              <p className="text-sm text-muted mt-1">Tuyệt vời! Nền tảng đang sạch sẽ.</p>
+              <p className="mt-3 font-semibold">No pending reports</p>
+              <p className="text-sm text-muted mt-1">Great! The platform is clean.</p>
             </div>
           ) : (
             <ul>
@@ -78,7 +78,7 @@ export default function AdminHome() {
                     <Thumbnail src={r.video?.thumbnailUrl} title={r.video?.title} className="w-28 shrink-0" rounded="rounded-md" />
                     <div className="min-w-0 flex-1">
                       <p className="font-medium truncate">{r.video?.title}</p>
-                      <p className="text-xs text-muted mt-0.5">bởi <span className="font-mono">{r.reporter}</span> · {timeAgo(r.createdAt)}</p>
+                      <p className="text-xs text-muted mt-0.5">by <span className="font-mono">{r.reporter}</span> · {timeAgo(r.createdAt)}</p>
                     </div>
                     <Badge tone="warning">{r.reasonLabel}</Badge>
                     <IconChevronRight className="w-4 h-4 text-subtle" />
@@ -94,13 +94,13 @@ export default function AdminHome() {
             <div className="flex items-center gap-3">
               <span className="grid place-items-center w-10 h-10 rounded-lg bg-accent-soft text-accent"><IconFlag /></span>
               <div>
-                <p className="font-semibold">Quản lý báo cáo vi phạm</p>
-                <p className="text-xs text-muted">Xem video bị báo cáo, khóa hoặc bác bỏ</p>
+                <p className="font-semibold">Manage violation reports</p>
+                <p className="text-xs text-muted">Review reported videos, block or reject</p>
               </div>
             </div>
           </Link>
-          <ComingSoon icon={IconVideo} title="Quản lý video" desc="Danh sách toàn bộ video trên hệ thống" />
-          <ComingSoon icon={IconUsers} title="Quản lý người dùng" desc="Tài khoản, phân quyền, khóa tài khoản" />
+          <ComingSoon icon={IconVideo} title="Video management" desc="All videos on the platform" />
+          <ComingSoon icon={IconUsers} title="User management" desc="Accounts, roles, account bans" />
         </section>
       </div>
     </div>
@@ -128,7 +128,7 @@ function ComingSoon({ icon: Icon, title, desc }) {
           <p className="font-semibold">{title}</p>
           <p className="text-xs text-muted">{desc}</p>
         </div>
-        <Badge>Sắp ra mắt</Badge>
+        <Badge>Coming soon</Badge>
       </div>
     </div>
   );

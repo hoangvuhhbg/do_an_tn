@@ -79,14 +79,14 @@ export default function SearchBarComponent() {
                 <input ref={inputRef} value={query} maxLength={200} autoComplete="off"
                        onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
                        onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-                       placeholder="Tìm theo tiêu đề hoặc từ khóa tiếng Anh" aria-label="Từ khóa tìm kiếm"
+                       placeholder="Search by title or keyword" aria-label="Search query"
                        className="flex-1 min-w-0 h-10 px-4 bg-surface border border-line rounded-l-full text-sm placeholder:text-subtle focus:outline-none focus:border-accent/70" />
-                <button type="submit" className="h-10 px-5 bg-surface-2 border border-l-0 border-line rounded-r-full text-muted hover:text-fg" aria-label="Tìm kiếm">
+                <button type="submit" className="h-10 px-5 bg-surface-2 border border-l-0 border-line rounded-r-full text-muted hover:text-fg" aria-label="Search">
                     <IconSearch />
                 </button>
 
                 {open && hasDropdown && (
-                    <ul aria-label="Lịch sử và gợi ý tìm kiếm" className="absolute top-full inset-x-0 mt-1.5 card shadow-pop py-2 animate-slide-up">
+                    <ul aria-label="Search history and suggestions" className="absolute top-full inset-x-0 mt-1.5 card shadow-pop py-2 animate-slide-up">
                         {matched.map((item) => (
                             <li key={`h-${item}`} className="flex items-center hover:bg-surface-2">
                                 <button type="button" onClick={() => submit(item)}
@@ -95,7 +95,7 @@ export default function SearchBarComponent() {
                                     <span className="truncate">{item}</span>
                                 </button>
                                 <button type="button" onClick={() => setHistory(removeHistory(userId, item))}
-                                        className="p-2 mr-2 rounded-full text-subtle hover:text-fg" aria-label={`Xóa “${item}” khỏi lịch sử tìm kiếm`}>
+                                        className="p-2 mr-2 rounded-full text-subtle hover:text-fg" aria-label={`Remove “${item}” from search history`}>
                                     <IconX className="w-4 h-4" />
                                 </button>
                             </li>

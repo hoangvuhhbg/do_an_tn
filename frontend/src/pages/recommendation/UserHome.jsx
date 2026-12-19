@@ -24,7 +24,7 @@ const HERO_COUNT = 5; // số phim trong băng chuyền đầu trang
  * btnLogin → banner mời đăng nhập cho khách.
  */
 export default function UserHome() {
-  usePageTitle('Trang chủ');
+  usePageTitle('Home');
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const genre = params.get('genre') || '';
@@ -96,8 +96,8 @@ export default function UserHome() {
   if (error) {
     return (
       <div className="page">
-        <EmptyState icon={IconAlert} title="Không tải được danh sách video" description={error}
-          action={<Button variant="secondary" onClick={() => setReload((r) => r + 1)}>Thử lại</Button>} />
+        <EmptyState icon={IconAlert} title="Could not load videos" description={error}
+          action={<Button variant="secondary" onClick={() => setReload((r) => r + 1)}>Retry</Button>} />
       </div>
     );
   }
@@ -115,10 +115,10 @@ export default function UserHome() {
       {!user && (
         <div className="mt-6 flex items-center justify-between gap-6 rounded-2xl border border-line bg-gradient-to-r from-accent/20 via-surface to-surface px-7 py-4">
           <div>
-            <p className="font-semibold">Nhận gợi ý video dành riêng cho bạn</p>
-            <p className="text-sm text-muted mt-0.5">Đăng nhập để hệ thống học từ lịch sử xem và lượt thích của bạn.</p>
+            <p className="font-semibold">Get recommendations made for you</p>
+            <p className="text-sm text-muted mt-0.5">Sign in so we can learn from your watch history and likes.</p>
           </div>
-          <Button to="/login" icon={IconLogin}>Đăng nhập</Button>
+          <Button to="/login" icon={IconLogin}>Sign in</Button>
         </div>
       )}
 
@@ -127,16 +127,16 @@ export default function UserHome() {
         <div className="mb-5">
           <h2 className="page-title flex items-center gap-2.5">
             {personal ? <IconSparkles className="w-6 h-6 text-accent" /> : <IconFire className="w-6 h-6 text-accent" />}
-            {personal ? 'Đề xuất cho bạn' : 'Video phổ biến'}{gLabel && <span className="text-muted font-semibold">· {gLabel}</span>}
+            {personal ? 'Recommended for you' : 'Popular videos'}{gLabel && <span className="text-muted font-semibold">· {gLabel}</span>}
           </h2>
           <p className="page-subtitle">
             {personal
-              ? 'Dựa trên nội dung những video bạn đã xem và đã thích — % là mức độ giống với sở thích của bạn.'
-              : 'Những video được xem và thích nhiều nhất trong 30 ngày qua.'}
+              ? 'Based on the content of videos you watched and liked — the % shows how close each is to your taste.'
+              : 'The most watched and liked videos in the last 30 days.'}
           </p>
         </div>
         {gridVideos && gridVideos.length === 0 ? (
-          <EmptyState title="Chưa có video nào" description="Chưa có video nào sẵn sàng để xem trong mục này." />
+          <EmptyState title="No videos yet" description="There are no videos ready to watch in this section." />
         ) : (
           <VideoGrid videos={gridVideos} loading={!gridVideos} skeletonCount={10} />
         )}
@@ -145,7 +145,7 @@ export default function UserHome() {
       {/* Khi lọc thể loại và đang có gợi ý cá nhân: thêm lưới phổ biến của thể loại */}
       {popularBelow && popularBelow.length > 0 && (
         <section className="mt-12">
-          <h2 className="text-xl font-bold flex items-center gap-2 mb-5"><IconFire className="w-5 h-5 text-accent" />Phổ biến · {gLabel}</h2>
+          <h2 className="text-xl font-bold flex items-center gap-2 mb-5"><IconFire className="w-5 h-5 text-accent" />Popular · {gLabel}</h2>
           <VideoGrid videos={popularBelow} />
         </section>
       )}
@@ -154,11 +154,11 @@ export default function UserHome() {
       {!genre && (
         <div className="pb-6">
           {user && subVideos?.length > 0 && (
-            <VideoRow title="Từ các kênh bạn đăng ký" icon={IconUsers}
-              subtitle="Video mới nhất của các kênh bạn đã đăng ký" videos={subVideos} />
+            <VideoRow title="From your subscriptions" icon={IconUsers}
+              subtitle="Latest videos from channels you subscribe to" videos={subVideos} />
           )}
           {user && (
-            <VideoRow title="Phổ biến gần đây" icon={IconFire} subtitle="Được cộng đồng xem và thích nhiều nhất 30 ngày qua"
+            <VideoRow title="Trending now" icon={IconFire} subtitle="Most watched and liked by the community in the last 30 days"
               videos={rows.recent ?? null} />
           )}
           {HOME_GENRE_ROWS.map((g) => (

@@ -3,7 +3,7 @@ import { newTestUser, loginUI, MOVIES, cleanupE2E, sql, localTs } from './helper
 
 // Star Wars thuộc kênh "VideoHub Originals" (kenh1) — quyet-dinh.md D10.
 const CHANNEL = 'VideoHub Originals';
-const SECTION = 'Từ các kênh bạn đăng ký';
+const SECTION = 'From your subscriptions';
 
 test.afterAll(() => cleanupE2E());
 
@@ -12,15 +12,15 @@ test('đăng ký kênh → mục trang chủ → hủy ở trang Kênh đã đă
   await loginUI(page, u.username);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Phổ biến gần đây' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trending now' })).toBeVisible();
   await expect(page.getByRole('heading', { name: SECTION })).toHaveCount(0);
 
   await page.goto(`/watch?v=${MOVIES.starWars.id}`);
   const btn = page.getByTestId('subscribe-button');
-  await expect(btn).toHaveText('Đăng ký');
+  await expect(btn).toHaveText('Subscribe');
   const before = await page.getByTestId('subscriber-count').innerText();
   await btn.click();
-  await expect(btn).toHaveText('Đã đăng ký');
+  await expect(btn).toHaveText('Subscribed');
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('subscriber-count')).not.toHaveText(before);
 
@@ -29,15 +29,15 @@ test('đăng ký kênh → mục trang chủ → hủy ở trang Kênh đã đă
   await expect(section).toBeVisible();
   await expect(section.getByText(CHANNEL).first()).toBeVisible();
 
-  await page.getByRole('link', { name: 'Kênh đã đăng ký' }).click();
-  await expect(page).toHaveTitle(/Kênh đã đăng ký · VideoHub/);
+  await page.getByRole('link', { name: 'Subscriptions' }).click();
+  await expect(page).toHaveTitle(/Subscriptions · VideoHub/);
   const list = page.getByTestId('subscription-list');
   await expect(list.getByText(CHANNEL)).toBeVisible();
-  await list.getByRole('button', { name: 'Hủy đăng ký' }).click();
-  await expect(page.getByText('Bạn chưa đăng ký kênh nào')).toBeVisible();
+  await list.getByRole('button', { name: 'Unsubscribe' }).click();
+  await expect(page.getByText("You haven't subscribed to any channels yet")).toBeVisible();
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Phổ biến gần đây' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trending now' })).toBeVisible();
   await expect(page.getByRole('heading', { name: SECTION })).toHaveCount(0);
 });
 
@@ -52,21 +52,21 @@ test('chuông thông báo: số chưa đọc, mở thông báo → trang xem vid
   await expect(page.getByTestId('notification-badge')).toHaveText('1');
   await page.getByTestId('notification-bell').click();
   const item = page.getByTestId('notification-item').first();
-  await expect(item).toContainText(`${CHANNEL} đã đăng video mới: Star Wars`);
-  await expect(item).toContainText('vừa xong');
+  await expect(item).toContainText(`${CHANNEL} posted a new video: Star Wars`);
+  await expect(item).toContainText('just now');
   await item.click();
   await expect(page).toHaveURL(new RegExp(`/watch\\?v=${MOVIES.starWars.id}`));
   await expect(page.getByTestId('notification-badge')).toHaveCount(0);
 
   await page.getByTestId('notification-bell').click();
   await expect(page.getByTestId('notification-panel')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mark all as read' })).toHaveCount(0);
 });
 
 test('khách: không có chuông, bấm Đăng ký → mời đăng nhập', async ({ page }) => {
   await page.goto(`/watch?v=${MOVIES.starWars.id}`);
-  await expect(page.getByTestId('subscribe-button')).toHaveText('Đăng ký');
+  await expect(page.getByTestId('subscribe-button')).toHaveText('Subscribe');
   await expect(page.getByTestId('notification-bell')).toHaveCount(0);
   await page.getByTestId('subscribe-button').click();
-  await expect(page.getByText('Đăng nhập để đăng ký kênh.')).toBeVisible();
+  await expect(page.getByText('Sign in to subscribe.')).toBeVisible();
 });

@@ -120,3 +120,7 @@ Authorization: Bearer <jwt>
 | Test `search/SearchServiceTest`, `search/SearchVideoRepositoryTest` | → `service/`, `repository/` | 21/21 test vẫn qua. |
 
 Bảng module → file: `docs/thiet-ke/cau-truc-videoservice.md`. **Khi tạo lớp mới:** không đặt trùng tên với lớp có sẵn (giờ cùng package).
+
+## Giao diện tiếng Anh (19/12/2026, quyết định H)
+
+Chỉ đổi chữ hiển thị, không đổi logic: trang upload/xuất bản (`MyVideo.jsx`, `UploadModal.jsx`, `VideoEditor.jsx`), tìm kiếm (`SearchBarComponent.jsx`, `SearchResultPage.jsx`), trình phát `HlsPlayer.jsx`, và câu lỗi API trong `VideoController`, `VideoService`, `SearchService`, `CommentService`, `CommentDTO`, `PublishVideoRequest`.

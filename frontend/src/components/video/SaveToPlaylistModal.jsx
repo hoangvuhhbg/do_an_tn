@@ -36,9 +36,9 @@ export default function SaveToPlaylistModal({ open, onClose, videoId, onChange }
       const next = items.map((x) => (x.id === p.id ? { ...x, contains: res.contains } : x));
       setItems(next);
       notify(next);
-      toast.success(res.contains ? `Đã lưu vào "${p.name}"` : `Đã bỏ khỏi "${p.name}"`);
+      toast.success(res.contains ? `Saved to "${p.name}"` : `Removed from "${p.name}"`);
     } catch (e) {
-      toast.error(errorMessage(e, { 409: 'Video đã có trong danh sách phát này.' }));
+      toast.error(errorMessage(e, { 409: 'This video is already in this playlist.' }));
     } finally {
       setBusyId(null);
     }
@@ -57,7 +57,7 @@ export default function SaveToPlaylistModal({ open, onClose, videoId, onChange }
       notify(next);
       setCreating(false);
       setNewName('');
-      toast.success(`Đã tạo "${pl.name}" và lưu video`);
+      toast.success(`Created "${pl.name}" and saved the video`);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -66,10 +66,10 @@ export default function SaveToPlaylistModal({ open, onClose, videoId, onChange }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Lưu vào danh sách phát" size="sm">
+    <Modal open={open} onClose={onClose} title="Save to playlist" size="sm">
       <div className="space-y-1 max-h-72 overflow-y-auto -mx-2">
         {items === null && [0, 1, 2].map((i) => <Skeleton key={i} className="h-10 mx-2 my-1" />)}
-        {items?.length === 0 && <p className="text-sm text-muted px-2 py-3">Bạn chưa có danh sách phát nào.</p>}
+        {items?.length === 0 && <p className="text-sm text-muted px-2 py-3">You don't have any playlists yet.</p>}
         {items?.map((p) => (
           <button key={p.id} onClick={() => toggle(p)} disabled={busyId === p.id}
             className="w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-surface-2 text-left disabled:opacity-60">
@@ -84,16 +84,16 @@ export default function SaveToPlaylistModal({ open, onClose, videoId, onChange }
       <div className="mt-4 pt-4 border-t border-line">
         {creating ? (
           <form onSubmit={create} className="space-y-3">
-            <Input label="Tên danh sách phát" autoFocus maxLength={100} value={newName}
-              onChange={(e) => setNewName(e.target.value)} placeholder="Ví dụ: Phim cuối tuần" />
+            <Input label="Playlist name" autoFocus maxLength={100} value={newName}
+              onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Weekend movies" />
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setCreating(false)}>Hủy</Button>
-              <Button type="submit" loading={saving} disabled={!newName.trim()}>Tạo</Button>
+              <Button variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
+              <Button type="submit" loading={saving} disabled={!newName.trim()}>Create</Button>
             </div>
           </form>
         ) : (
           <Button variant="ghost" icon={IconPlus} onClick={() => setCreating(true)} className="-ml-2">
-            Tạo danh sách phát mới
+            Create new playlist
           </Button>
         )}
       </div>

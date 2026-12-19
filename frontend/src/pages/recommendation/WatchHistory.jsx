@@ -15,11 +15,11 @@ function groupOf(value) {
   const d = new Date(value);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const diffDays = Math.floor((today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
-  if (diffDays <= 0) return 'Hôm nay';
-  if (diffDays === 1) return 'Hôm qua';
-  if (diffDays < 7) return '7 ngày qua';
-  if (diffDays < 30) return '30 ngày qua';
-  return 'Cũ hơn';
+  if (diffDays <= 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return 'Last 7 days';
+  if (diffDays < 30) return 'Last 30 days';
+  return 'Older';
 }
 
 /**
@@ -27,7 +27,7 @@ function groupOf(value) {
  * Xóa khỏi lịch sử → gợi ý thay đổi (backend xóa cache gợi ý).
  */
 export default function WatchHistory() {
-  usePageTitle('Lịch sử xem');
+  usePageTitle('Watch history');
   const toast = useToast();
   const [items, setItems] = useState(null);
   const [page, setPage] = useState(0);
@@ -54,7 +54,7 @@ export default function WatchHistory() {
     try {
       await removeFromHistory(item.video.id);
       setItems((list) => list.filter((x) => x.video.id !== item.video.id));
-      toast.success(`Đã xóa “${item.video.title}” khỏi lịch sử xem. Gợi ý sẽ được cập nhật.`);
+      toast.success(`Removed “${item.video.title}” from watch history. Recommendations will be updated.`);
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -71,23 +71,23 @@ export default function WatchHistory() {
 
   return (
     <div className="page max-w-[1100px]">
-      <h1 className="page-title flex items-center gap-2.5"><IconClock className="w-6 h-6 text-accent" />Lịch sử xem</h1>
-      <p className="page-subtitle mb-5">Những video bạn đã xem, mới nhất trước.</p>
+      <h1 className="page-title flex items-center gap-2.5"><IconClock className="w-6 h-6 text-accent" />Watch history</h1>
+      <p className="page-subtitle mb-5">Videos you have watched, newest first.</p>
       <ActivityNote>
-        Mỗi video được tính theo tỉ lệ thời lượng bạn đã xem; video càng xem nhiều càng ảnh hưởng mạnh tới gợi ý.
-        Xóa một video khỏi lịch sử nếu bạn không muốn nó ảnh hưởng tới đề xuất.
+        Each video counts by the share of it you watched; the more you watch, the stronger its effect on recommendations.
+        Remove a video from history if you don't want it to affect suggestions.
       </ActivityNote>
 
       <div className="mt-6">
         {error ? (
-          <EmptyState icon={IconAlert} title="Không tải được lịch sử xem" description={error}
-            action={<Button variant="secondary" onClick={() => load(0)}>Thử lại</Button>} />
+          <EmptyState icon={IconAlert} title="Could not load watch history" description={error}
+            action={<Button variant="secondary" onClick={() => load(0)}>Retry</Button>} />
         ) : items === null ? (
           Array.from({ length: 5 }, (_, i) => <ActivityRowSkeleton key={i} />)
         ) : items.length === 0 ? (
-          <EmptyState icon={IconClock} title="Bạn chưa xem video nào"
-            description="Các video bạn xem sẽ xuất hiện ở đây và giúp hệ thống gợi ý chính xác hơn."
-            action={<Button to="/">Khám phá video</Button>} />
+          <EmptyState icon={IconClock} title="You haven't watched any videos yet"
+            description="Videos you watch will appear here and improve your recommendations."
+            action={<Button to="/">Explore videos</Button>} />
         ) : (
           <>
             {groups.map((g) => (
@@ -98,10 +98,10 @@ export default function WatchHistory() {
                   const progress = dur ? Math.min(it.watchDurationSeconds / dur, 1) : null;
                   return (
                     <ActivityRow key={it.video.id} video={it.video} progress={progress}
-                      meta={`Xem ${timeAgo(it.watchedAt)} · ${it.completed ? 'Đã xem hết' : `Đã xem ${formatDuration(it.watchDurationSeconds)}${dur ? ` / ${formatDuration(dur)}` : ''}`}`}
+                      meta={`Watched ${timeAgo(it.watchedAt)} · ${it.completed ? 'Finished' : `Progress ${formatDuration(it.watchDurationSeconds)}${dur ? ` / ${formatDuration(dur)}` : ''}`}`}
                       action={(
                         <Button size="sm" variant="ghost" icon={IconX} loading={removing === it.video.id}
-                          onClick={() => onRemove(it)} title="Xóa khỏi lịch sử xem">Xóa khỏi lịch sử</Button>
+                          onClick={() => onRemove(it)} title="Remove from watch history">Remove from history</Button>
                       )} />
                   );
                 })}
@@ -109,7 +109,7 @@ export default function WatchHistory() {
             ))}
             {hasMore && (
               <div className="flex justify-center mt-4">
-                <Button variant="secondary" loading={loadingMore} onClick={() => load(page + 1)}>Xem thêm</Button>
+                <Button variant="secondary" loading={loadingMore} onClick={() => load(page + 1)}>Load more</Button>
               </div>
             )}
           </>

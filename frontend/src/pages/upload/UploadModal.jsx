@@ -51,12 +51,12 @@ export default function UploadModal({ open, onClose, onUploaded }) {
     const isMp4Mime = !candidate.type || candidate.type === 'video/mp4';
     if (!isMp4Ext || !isMp4Mime) {
       setFile(null);
-      setError('Định dạng không hợp lệ. Hệ thống hiện chỉ hỗ trợ tệp video MP4 (.mp4).');
+      setError('Invalid format. Only MP4 (.mp4) video files are supported.');
       return;
     }
     if (candidate.size > MAX_FILE_BYTES) {
       setFile(null);
-      setError('Dung lượng tệp vượt quá giới hạn 500 MB.');
+      setError('The file exceeds the 500 MB limit.');
       return;
     }
     setFile(candidate);
@@ -81,11 +81,11 @@ export default function UploadModal({ open, onClose, onUploaded }) {
       const videoId = res.videoId;
       addMyVideoId(user?.userId, videoId);
       const previewUrl = URL.createObjectURL(file);
-      toast.success('Đã tải tệp video lên! Hãy hoàn tất thông tin để xuất bản.');
+      toast.success('Video uploaded! Complete the details to publish it.');
       resetState();
       onUploaded?.(videoId, { fileName: file.name, previewUrl });
     } catch (err) {
-      setError(errorMessage(err, {}, 'Tải tệp thất bại, vui lòng thử lại.'));
+      setError(errorMessage(err, {}, 'Upload failed, please try again.'));
     } finally {
       setUploading(false);
     }
@@ -95,14 +95,14 @@ export default function UploadModal({ open, onClose, onUploaded }) {
     <Modal
       open={open}
       onClose={handleClose}
-      title="Tải video lên"
-      subtitle="Chọn tệp MP4 từ máy tính để tạo bản nháp, sau đó thiết lập thông tin và xuất bản."
+      title="Upload video"
+      subtitle="Choose an MP4 file to create a draft, then add details and publish."
       size="md"
       footer={(
         <>
-          <Button variant="secondary" onClick={handleClose} disabled={uploading}>Hủy</Button>
+          <Button variant="secondary" onClick={handleClose} disabled={uploading}>Cancel</Button>
           <Button icon={IconUpload} onClick={handleUpload} loading={uploading} disabled={!file}>
-            {uploading ? `Đang tải lên (${progress}%)` : 'Tải lên & Tiếp tục'}
+            {uploading ? `Uploading (${progress}%)` : 'Upload & Continue'}
           </Button>
         </>
       )}
@@ -130,8 +130,8 @@ export default function UploadModal({ open, onClose, onUploaded }) {
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent">
             <IconUpload className="w-7 h-7" />
           </div>
-          <p className="font-semibold text-fg">Kéo thả tệp video vào đây hoặc bấm để chọn tệp</p>
-          <p className="mt-1 text-xs text-muted">Định dạng hỗ trợ: MP4 (.mp4) · Tối đa 500 MB</p>
+          <p className="font-semibold text-fg">Drag and drop a video here or click to choose a file</p>
+          <p className="mt-1 text-xs text-muted">Supported format: MP4 (.mp4) · Up to 500 MB</p>
         </div>
 
         {file && (
@@ -150,7 +150,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setFile(null); setProgress(0); }}
                 className="p-1.5 rounded-full text-muted hover:text-fg hover:bg-surface-3"
-                aria-label="Bỏ chọn tệp"
+                aria-label="Remove selected file"
               >
                 <IconX className="w-4 h-4" />
               </button>
@@ -161,7 +161,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
         {uploading && (
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs font-medium">
-              <span className="text-muted">Đang tải tệp thô lên máy chủ...</span>
+              <span className="text-muted">Uploading the source file to the server...</span>
               <span className="text-accent">{progress}%</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-surface-3">
@@ -182,7 +182,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
         <div className="flex items-start gap-2 rounded-xl bg-accent-soft/60 px-3.5 py-2.5 text-xs text-muted">
           <IconCheckCircle className="w-4 h-4 shrink-0 text-accent mt-0.5" />
           <span>
-            Sau khi tải tệp lên, video được lưu ở trạng thái <b className="text-fg">Bản nháp</b>. Bạn có thể nhập tiêu đề, mô tả, thể loại và bấm Xuất bản ngay hoặc quay lại sau.
+            After uploading, the video is saved as a <b className="text-fg">Draft</b>. You can add a title, description and genre and publish now, or come back later.
           </span>
         </div>
       </div>

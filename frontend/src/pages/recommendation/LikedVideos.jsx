@@ -13,7 +13,7 @@ import { timeAgo } from '../../utils/format';
 
 /** Video đã thích (D15, bổ sung so với báo cáo). Bỏ thích dùng lại API toggle của module gợi ý. */
 export default function LikedVideos() {
-  usePageTitle('Video đã thích');
+  usePageTitle('Liked videos');
   const toast = useToast();
   const [items, setItems] = useState(null);
   const [page, setPage] = useState(0);
@@ -41,7 +41,7 @@ export default function LikedVideos() {
       const res = await toggleLike(item.video.id);
       if (!res.liked) {
         setItems((list) => list.filter((x) => x.video.id !== item.video.id));
-        toast.success(`Đã bỏ thích “${item.video.title}”.`);
+        toast.success(`Removed “${item.video.title}” from liked videos.`);
       }
     } catch (e) {
       toast.error(errorMessage(e));
@@ -52,32 +52,32 @@ export default function LikedVideos() {
 
   return (
     <div className="page max-w-[1100px]">
-      <h1 className="page-title flex items-center gap-2.5"><IconThumbUp className="w-6 h-6 text-accent" />Video đã thích</h1>
-      <p className="page-subtitle mb-5">{items ? `${items.length}${hasMore ? '+' : ''} video` : 'Đang tải…'}, mới thích nhất trước.</p>
-      <ActivityNote>Mỗi lượt thích làm video đó có trọng số cao hơn (cộng thêm α = 0,5) khi tính sở thích của bạn.</ActivityNote>
+      <h1 className="page-title flex items-center gap-2.5"><IconThumbUp className="w-6 h-6 text-accent" />Liked videos</h1>
+      <p className="page-subtitle mb-5">{items ? `${items.length}${hasMore ? '+' : ''} ${items.length === 1 && !hasMore ? 'video' : 'videos'}` : 'Loading…'}, most recently liked first.</p>
+      <ActivityNote>Each like gives that video extra weight (α = 0.5) when computing your interests.</ActivityNote>
 
       <div className="mt-6">
         {error ? (
-          <EmptyState icon={IconAlert} title="Không tải được danh sách" description={error}
-            action={<Button variant="secondary" onClick={() => load(0)}>Thử lại</Button>} />
+          <EmptyState icon={IconAlert} title="Could not load the list" description={error}
+            action={<Button variant="secondary" onClick={() => load(0)}>Retry</Button>} />
         ) : items === null ? (
           Array.from({ length: 5 }, (_, i) => <ActivityRowSkeleton key={i} />)
         ) : items.length === 0 ? (
-          <EmptyState icon={IconThumbUp} title="Bạn chưa thích video nào"
-            description="Bấm “Thích” khi xem video để lưu lại ở đây và nhận gợi ý tốt hơn."
-            action={<Button to="/">Khám phá video</Button>} />
+          <EmptyState icon={IconThumbUp} title="You haven't liked any videos yet"
+            description="Click “Like” while watching to keep videos here and get better recommendations."
+            action={<Button to="/">Explore videos</Button>} />
         ) : (
           <>
             {items.map((it) => (
-              <ActivityRow key={it.video.id} video={it.video} meta={`Đã thích ${timeAgo(it.likedAt)}`}
+              <ActivityRow key={it.video.id} video={it.video} meta={`Liked ${timeAgo(it.likedAt)}`}
                 action={(
                   <Button size="sm" variant="ghost" icon={IconThumbUp} loading={busy === it.video.id}
-                    onClick={() => onUnlike(it)}>Bỏ thích</Button>
+                    onClick={() => onUnlike(it)}>Unlike</Button>
                 )} />
             ))}
             {hasMore && (
               <div className="flex justify-center mt-4">
-                <Button variant="secondary" loading={loadingMore} onClick={() => load(page + 1)}>Xem thêm</Button>
+                <Button variant="secondary" loading={loadingMore} onClick={() => load(page + 1)}>Load more</Button>
               </div>
             )}
           </>

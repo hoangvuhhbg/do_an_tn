@@ -24,17 +24,17 @@ public class CommentService {
         Video video = videoRepository.findById(createRequest.videoId())
                 .filter(v -> VideoStatus.COMPLETED.name().equals(v.getStatus()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy video: " + createRequest.videoId()));
+                        "Video not found: " + createRequest.videoId()));
 
         // level do server tính: bình luận gốc = 1, trả lời = level của cha + 1
         int level = 1;
         if (createRequest.parentId() != null) {
             Comment parent = commentRepository.findById(createRequest.parentId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                            "Bình luận cha không tồn tại: " + createRequest.parentId()));
+                            "Parent comment does not exist: " + createRequest.parentId()));
             if (!parent.getVideo().getId().equals(video.getId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Bình luận cha không thuộc video này");
+                        "Parent comment does not belong to this video");
             }
             level = parent.getLevel() + 1;
         }

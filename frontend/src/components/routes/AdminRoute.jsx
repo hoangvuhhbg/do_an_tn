@@ -13,9 +13,9 @@ export default function AdminRoute() {
   }
   if (!isAdmin) {
     return (
-      <EmptyState icon={IconLock} className="min-h-[70vh]" title="Không có quyền truy cập"
-        description="Trang này chỉ dành cho quản trị viên. Nếu bạn là quản trị viên, hãy đăng nhập bằng tài khoản quản trị."
-        action={<Button to="/">Về trang chủ</Button>} />
+      <EmptyState icon={IconLock} className="min-h-[70vh]" title="Access denied"
+        description="This page is for administrators only. If you are an administrator, sign in with your admin account."
+        action={<Button to="/">Back to home</Button>} />
     );
   }
   return <Outlet />;

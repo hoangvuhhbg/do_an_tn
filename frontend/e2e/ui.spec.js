@@ -2,15 +2,15 @@ import { test, expect } from '@playwright/test';
 
 test('tiêu đề tab theo trang và trang 404', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle(/Trang chủ · VideoHub/);
+  await expect(page).toHaveTitle(/Home · VideoHub/);
   await page.goto('/khong-ton-tai');
-  await expect(page.getByText('Không tìm thấy trang')).toBeVisible();
-  await expect(page).toHaveTitle(/Không tìm thấy trang · VideoHub/);
+  await expect(page.getByText('Page not found')).toBeVisible();
+  await expect(page).toHaveTitle(/Page not found · VideoHub/);
 });
 
 test('viền focus chỉ hiện khi dùng bàn phím', async ({ page }) => {
   await page.goto('/');
-  const chip = page.getByRole('button', { name: 'Tất cả', exact: true });
+  const chip = page.getByRole('button', { name: 'All', exact: true });
   await chip.click();
   const o1 = await chip.evaluate((e) => getComputedStyle(e).outlineStyle);
   expect(o1).toBe('none');
@@ -32,7 +32,7 @@ for (const width of [1280, 1366, 1920]) {
 test('hàng video có nút cuộn phải và mờ mép khi còn nội dung', async ({ page }) => {
   await page.goto('/');
   const row = page.locator('[data-testid="video-row"]').first();
-  await expect(row.getByRole('button', { name: 'Cuộn phải' })).toBeVisible();
-  await row.getByRole('button', { name: 'Cuộn phải' }).click();
-  await expect(row.getByRole('button', { name: 'Cuộn trái' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Scroll right' })).toBeVisible();
+  await row.getByRole('button', { name: 'Scroll right' }).click();
+  await expect(row.getByRole('button', { name: 'Scroll left' })).toBeVisible();
 });

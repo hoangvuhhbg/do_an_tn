@@ -14,12 +14,12 @@ import { IconPlay, IconSparkles } from './icons.jsx';
  */
 export default function VideoCard({ video, horizontal = false }) {
   const to = `/watch?v=${encodeURIComponent(video.id)}`;
-  const channel = video.channelName || 'Kênh ẩn danh';
+  const channel = video.channelName || 'Unknown channel';
   const meta = [formatViews(video.viewCount), timeAgo(video.createdAt)].filter(Boolean).join(' • ');
   const pct = matchPercent(video.matchScore);
   const badge = pct != null && (
     <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand text-[#18181b] text-[11px] font-bold shadow">
-      <IconSparkles className="w-3 h-3" />Phù hợp {pct}%
+      <IconSparkles className="w-3 h-3" />{pct}% match
     </span>
   );
   const chips = splitGenres(video.genre).slice(0, 2);
@@ -31,8 +31,8 @@ export default function VideoCard({ video, horizontal = false }) {
     </div>
   );
   const reason = video.reasonTitle && (
-    <p className="text-[12px] text-accent mt-1 truncate" title={`Vì bạn đã xem ${video.reasonTitle}`}>
-      Vì bạn đã xem <span className="font-semibold">{video.reasonTitle}</span>
+    <p className="text-[12px] text-accent mt-1 truncate" title={`Because you watched ${video.reasonTitle}`}>
+      Because you watched <span className="font-semibold">{video.reasonTitle}</span>
     </p>
   );
 

@@ -108,14 +108,14 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             case PUBLIC:
                 return chain.filter(exchange);
             case DENY:
-                return reject(exchange, HttpStatus.FORBIDDEN, "API nội bộ, không mở qua gateway");
+                return reject(exchange, HttpStatus.FORBIDDEN, "Internal API, not exposed through the gateway");
             default:
                 Optional<Claims> claims = parseToken(request);
                 if (claims.isEmpty()) {
-                    return reject(exchange, HttpStatus.UNAUTHORIZED, "Cần đăng nhập (thiếu hoặc sai JWT)");
+                    return reject(exchange, HttpStatus.UNAUTHORIZED, "Sign-in required (missing or invalid JWT)");
                 }
                 if (access == Access.ADMIN && !"ADMIN".equals(claims.get().get("role", String.class))) {
-                    return reject(exchange, HttpStatus.FORBIDDEN, "Không có quyền truy cập");
+                    return reject(exchange, HttpStatus.FORBIDDEN, "Access denied");
                 }
                 return chain.filter(exchange);
         }

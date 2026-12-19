@@ -1,26 +1,26 @@
 /**
- * Thể loại lưu trong DB theo tên gốc MovieLens ("Sci-Fi", "Children's"…); giao diện hiện tiếng Việt.
- * Giá trị gửi lên API (lọc theo thể loại) vẫn là tên gốc.
+ * Thể loại lưu trong DB theo tên gốc MovieLens ("Sci-Fi", "Children's"…).
+ * Giá trị gửi lên API (lọc theo thể loại) vẫn là tên gốc; GENRE_LABELS là tên hiện trên giao diện.
  */
 export const GENRE_LABELS = {
-  Action: 'Hành động',
-  Adventure: 'Phiêu lưu',
-  Animation: 'Hoạt hình',
-  "Children's": 'Thiếu nhi',
-  Comedy: 'Hài',
-  Crime: 'Hình sự',
-  Documentary: 'Tài liệu',
-  Drama: 'Chính kịch',
-  Fantasy: 'Giả tưởng',
-  'Film-Noir': 'Phim đen',
-  Horror: 'Kinh dị',
-  Musical: 'Ca nhạc',
-  Mystery: 'Bí ẩn',
-  Romance: 'Tình cảm',
-  'Sci-Fi': 'Khoa học viễn tưởng',
-  Thriller: 'Giật gân',
-  War: 'Chiến tranh',
-  Western: 'Viễn Tây',
+  Action: 'Action',
+  Adventure: 'Adventure',
+  Animation: 'Animation',
+  "Children's": "Children's",
+  Comedy: 'Comedy',
+  Crime: 'Crime',
+  Documentary: 'Documentary',
+  Drama: 'Drama',
+  Fantasy: 'Fantasy',
+  'Film-Noir': 'Film Noir',
+  Horror: 'Horror',
+  Musical: 'Musical',
+  Mystery: 'Mystery',
+  Romance: 'Romance',
+  'Sci-Fi': 'Sci-Fi',
+  Thriller: 'Thriller',
+  War: 'War',
+  Western: 'Western',
 };
 
 export const genreLabel = (g) => GENRE_LABELS[g] || g;

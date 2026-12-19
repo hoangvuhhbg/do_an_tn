@@ -3,6 +3,8 @@
 > Code: `frontend/` (React 18 + Vite, file `.jsx`, react-router v6, Tailwind CSS v3, axios, hls.js; không dùng thư viện UI).
 > Chạy: `cd frontend && npm install && npm run dev` → http://localhost:5173
 
+> **Ngôn ngữ giao diện: tiếng Anh** (`quyet-dinh.md` H, 19/12/2026). Các tên nút/mục viết tiếng Việt bên dưới là tên nghiệp vụ, trên màn hình hiện tiếng Anh.
+
 ## 1. Ánh xạ lớp trong thiết kế → file thực tế
 
 Thiết kế Chương 3 đặt tên lớp giao diện theo file `.jsx`; code giữ đúng tên đó. Thuộc tính **tường minh** (btn…, out…, in…, …List) là phần tử trên giao diện; thuộc tính **ẩn** (user, video, playlists…) là state của component hoặc `AuthContext`.

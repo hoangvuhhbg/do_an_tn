@@ -6,7 +6,7 @@ export default function ActivityNote({ children }) {
     <div className="flex items-start gap-3 rounded-xl border border-accent/25 bg-accent-soft px-4 py-3 text-sm">
       <IconSparkles className="w-5 h-5 text-accent shrink-0 mt-0.5" />
       <p className="text-fg/90 leading-relaxed">
-        <b>Hệ thống dùng dữ liệu này để gợi ý cho bạn.</b> {children}
+        <b>We use this data to recommend videos to you.</b> {children}
       </p>
     </div>
   );

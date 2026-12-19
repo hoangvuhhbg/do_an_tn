@@ -16,10 +16,10 @@ import { formatDate } from '../../utils/format';
 /**
  * PlaylistManagement.jsx — "Danh sách phát của tôi".
  * playlistList → lưới thẻ; mỗi thẻ: outPlaylistName, outVideoCount, btnViewPlaylist, btnDelete.
- * btnCreatePlaylist → hộp tạo mới; btnBack → "Quay lại trang chủ".
+ * btnCreatePlaylist → hộp tạo mới; btnBack → "Back to home".
  */
 export default function PlaylistManagement() {
-  usePageTitle('Danh sách phát');
+  usePageTitle('Playlists');
   const toast = useToast();
   const navigate = useNavigate();
   const [playlists, setPlaylists] = useState(null);
@@ -45,7 +45,7 @@ export default function PlaylistManagement() {
       setPlaylists((list) => [pl, ...(list || [])]);
       setCreateOpen(false);
       setName('');
-      toast.success(`Đã tạo danh sách phát "${pl.name}"`);
+      toast.success(`Playlist "${pl.name}" created`);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -58,7 +58,7 @@ export default function PlaylistManagement() {
     try {
       await deletePlaylist(toDelete.id);
       setPlaylists((list) => list.filter((p) => p.id !== toDelete.id));
-      toast.success(`Đã xóa "${toDelete.name}"`);
+      toast.success(`Deleted "${toDelete.name}"`);
       setToDelete(null);
     } catch (err) {
       toast.error(errorMessage(err));
@@ -70,22 +70,22 @@ export default function PlaylistManagement() {
   return (
     <div className="page">
       <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg mb-4">
-        <IconArrowLeft className="w-4 h-4" /> Quay lại trang chủ
+        <IconArrowLeft className="w-4 h-4" /> Back to home
       </Link>
       <div className="flex items-end justify-between gap-6 pb-6 mb-8 border-b border-line">
         <div>
-          <h1 className="page-title">Danh sách phát của tôi</h1>
+          <h1 className="page-title">My playlists</h1>
           <p className="page-subtitle">
-            Quản lý và sắp xếp các bộ sưu tập video cá nhân
-            {playlists?.length ? ` · ${playlists.length} danh sách phát` : ''}
+            Manage and organize your video collections
+            {playlists?.length ? ` · ${playlists.length} ${playlists.length === 1 ? 'playlist' : 'playlists'}` : ''}
           </p>
         </div>
-        <Button icon={IconPlus} onClick={() => setCreateOpen(true)}>Tạo danh sách phát mới</Button>
+        <Button icon={IconPlus} onClick={() => setCreateOpen(true)}>Create new playlist</Button>
       </div>
 
       {error ? (
-        <EmptyState icon={IconAlert} title="Không tải được danh sách phát" description={error}
-          action={<Button variant="secondary" onClick={load}>Thử lại</Button>} />
+        <EmptyState icon={IconAlert} title="Could not load playlists" description={error}
+          action={<Button variant="secondary" onClick={load}>Retry</Button>} />
       ) : playlists === null ? (
         <div className="grid grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
           {Array.from({ length: 8 }, (_, i) => (
@@ -93,9 +93,9 @@ export default function PlaylistManagement() {
           ))}
         </div>
       ) : playlists.length === 0 ? (
-        <EmptyState icon={IconPlaylist} title="Bạn chưa có danh sách phát nào"
-          description="Tạo danh sách phát để lưu lại những video bạn muốn xem sau, hoặc bấm “Lưu” khi đang xem video."
-          action={<Button icon={IconPlus} onClick={() => setCreateOpen(true)}>Tạo danh sách phát đầu tiên</Button>} />
+        <EmptyState icon={IconPlaylist} title="You don't have any playlists yet"
+          description="Create a playlist to keep videos for later, or click “Save” while watching a video."
+          action={<Button icon={IconPlus} onClick={() => setCreateOpen(true)}>Create your first playlist</Button>} />
       ) : (
         <div className="grid grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-x-6 gap-y-8">
           {playlists.map((p) => (
@@ -111,18 +111,18 @@ export default function PlaylistManagement() {
                     <span className="mt-1 text-sm font-semibold text-white">{p.videoCount} video</span>
                   </div>
                   <div className="absolute inset-0 rounded-xl bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity grid place-items-center">
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-white"><IconPlay className="w-4 h-4" /> Xem danh sách</span>
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-white"><IconPlay className="w-4 h-4" /> View playlist</span>
                   </div>
                 </div>
               </button>
               <div className="flex items-start justify-between gap-2 mt-3">
                 <div className="min-w-0">
                   <h3 className="font-semibold truncate" title={p.name}>{p.name}</h3>
-                  <p className="text-[13px] text-subtle">{p.videoCount} video · Tạo {formatDate(p.createdAt)}</p>
+                  <p className="text-[13px] text-subtle">{p.videoCount} {p.videoCount === 1 ? 'video' : 'videos'} · Created {formatDate(p.createdAt)}</p>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <IconBtn title="Xem chi tiết" onClick={() => navigate(`/playlists/${p.id}`)}><IconEye className="w-[18px] h-[18px]" /></IconBtn>
-                  <IconBtn title="Xóa danh sách phát" danger onClick={() => setToDelete(p)}><IconTrash className="w-[18px] h-[18px]" /></IconBtn>
+                  <IconBtn title="View details" onClick={() => navigate(`/playlists/${p.id}`)}><IconEye className="w-[18px] h-[18px]" /></IconBtn>
+                  <IconBtn title="Delete playlist" danger onClick={() => setToDelete(p)}><IconTrash className="w-[18px] h-[18px]" /></IconBtn>
                 </div>
               </div>
             </div>
@@ -130,22 +130,22 @@ export default function PlaylistManagement() {
         </div>
       )}
 
-      <Modal open={createOpen} onClose={() => !creating && setCreateOpen(false)} title="Tạo danh sách phát mới" size="sm"
+      <Modal open={createOpen} onClose={() => !creating && setCreateOpen(false)} title="Create new playlist" size="sm"
         footer={(
           <>
-            <Button variant="secondary" onClick={() => setCreateOpen(false)} disabled={creating}>Hủy</Button>
-            <Button type="submit" form="create-playlist" loading={creating} disabled={!name.trim()}>Tạo</Button>
+            <Button variant="secondary" onClick={() => setCreateOpen(false)} disabled={creating}>Cancel</Button>
+            <Button type="submit" form="create-playlist" loading={creating} disabled={!name.trim()}>Create</Button>
           </>
         )}>
         <form id="create-playlist" onSubmit={onCreate}>
-          <Input label="Tên danh sách phát" autoFocus maxLength={100} value={name}
-            onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Phim khoa học viễn tưởng" hint={`${name.length}/100 ký tự`} />
+          <Input label="Playlist name" autoFocus maxLength={100} value={name}
+            onChange={(e) => setName(e.target.value)} placeholder="e.g. Sci-fi movies" hint={`${name.length}/100 characters`} />
         </form>
       </Modal>
 
       <ConfirmModal open={!!toDelete} onClose={() => setToDelete(null)} onConfirm={onDelete} loading={deleting}
-        title="Xóa danh sách phát?" confirmText="Xóa"
-        message={<>Danh sách phát <b className="text-fg">“{toDelete?.name}”</b> và {toDelete?.videoCount} video đã lưu trong đó sẽ bị xóa khỏi bộ sưu tập. Video gốc không bị ảnh hưởng.</>} />
+        title="Delete playlist?" confirmText="Delete"
+        message={<>The playlist <b className="text-fg">“{toDelete?.name}”</b> and the {toDelete?.videoCount} saved {toDelete?.videoCount === 1 ? 'video' : 'videos'} in it will be removed from your collection. The original videos are not affected.</>} />
     </div>
   );
 }

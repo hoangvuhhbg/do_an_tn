@@ -44,14 +44,14 @@ const HlsPlayer = forwardRef(function HlsPlayer(
                 if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
                     hls.recoverMediaError();
                 } else {
-                    setError('Không tải được video. Kiểm tra MinIO đang chạy và bucket hls-videos cho phép đọc công khai.');
+                    setError('Could not load the video. Check that MinIO is running and the hls-videos bucket is publicly readable.');
                 }
             });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = src;
             if (autoPlay) video.play().catch(() => {});
         } else {
-            setError('Trình duyệt không hỗ trợ phát HLS.');
+            setError('Your browser does not support HLS playback.');
         }
 
         return () => {
@@ -74,17 +74,17 @@ const HlsPlayer = forwardRef(function HlsPlayer(
 
             {levels.length > 1 && !error && (
                 <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-lg bg-black/75 border border-white/15 px-2.5 py-1 text-xs text-white opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                    <label htmlFor="hls-quality" className="text-white/80">Chất lượng:</label>
+                    <label htmlFor="hls-quality" className="text-white/80">Quality:</label>
                     <select
                         id="hls-quality"
                         value={currentLevel}
                         onChange={handleQualityChange}
                         className="bg-transparent text-white font-semibold outline-none cursor-pointer"
                     >
-                        <option value={-1} className="bg-neutral-900 text-white">Tự động</option>
+                        <option value={-1} className="bg-neutral-900 text-white">Auto</option>
                         {levels.map((lvl, idx) => (
                             <option key={idx} value={idx} className="bg-neutral-900 text-white">
-                                {lvl.height ? `${lvl.height}p` : `Mức ${idx + 1}`}
+                                {lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`}
                             </option>
                         ))}
                     </select>

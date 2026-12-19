@@ -21,7 +21,7 @@ public final class CurrentUser {
 
     /** Dùng ở API bắt buộc đăng nhập. */
     public static AuthUser require() {
-        return get().orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Chưa đăng nhập"));
+        return get().orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Not signed in"));
     }
 
     public static Long requireId() {

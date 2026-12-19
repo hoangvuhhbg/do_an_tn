@@ -1,16 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { MOVIES, loginUI, newTestUser, cleanupE2E, keepSearchKeywords } from './helpers.js';
 
-const box = (page) => page.getByLabel('Từ khóa tìm kiếm');
-const dropdown = (page) => page.getByRole('list', { name: 'Lịch sử và gợi ý tìm kiếm' });
+const box = (page) => page.getByLabel('Search query');
+const dropdown = (page) => page.getByRole('list', { name: 'Search history and suggestions' });
 // Dòng lịch sử cá nhân là dòng có nút xóa; dòng gợi ý chung từ Redis không có.
 const history = (page) => dropdown(page).getByRole('listitem')
-  .filter({ has: page.getByRole('button', { name: /khỏi lịch sử tìm kiếm/ }) });
+  .filter({ has: page.getByRole('button', { name: /from search history/ }) });
 const titles = (page) => page.locator('main h3');
 async function search(page, q) {
   await box(page).fill(q);
   await box(page).press('Enter');
-  await expect(page.getByRole('heading', { name: `Kết quả cho “${q}”` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Results for “${q}”` })).toBeVisible();
 }
 
 test.describe('tìm kiếm video', () => {
@@ -23,7 +23,7 @@ test.describe('tìm kiếm video', () => {
     await search(page, 'star wars');
     await expect(titles(page).first()).toHaveText(MOVIES.starWars.title);
     await expect(page.locator('main')).toContainText('Return of the Jedi');   // không chứa từ khóa, tìm được nhờ nghĩa
-    await expect(page.getByText('Đang hiển thị kết quả khớp tiêu đề')).toHaveCount(0);
+    await expect(page.getByText('Showing title matches only')).toHaveCount(0);
     await titles(page).first().click();
     await expect(page).toHaveURL(new RegExp(`/watch\\?v=${MOVIES.starWars.id}`));
     await page.goBack();
@@ -37,7 +37,7 @@ test.describe('tìm kiếm video', () => {
 
   test('không có kết quả', async ({ page }) => {
     await search(page, 'asdfghjkl');
-    await expect(page.getByText('Không tìm thấy kết quả phù hợp cho từ khóa “asdfghjkl”')).toBeVisible();
+    await expect(page.getByText('No results found for “asdfghjkl”')).toBeVisible();
   });
 
   test('lịch sử: hiện khi bấm vào ô, lọc theo chữ đang gõ, tìm lại, xóa, riêng từng người dùng', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('tìm kiếm video', () => {
     await expect(page).toHaveURL(/\/search\?q=shark$/);
     await page.goto('/');
     await box(page).click();
-    await page.getByRole('button', { name: 'Xóa “shark” khỏi lịch sử tìm kiếm' }).click();
+    await page.getByRole('button', { name: 'Remove “shark” from search history' }).click();
     await expect(history(page)).toHaveText(['batman']);
 
     const { username } = await newTestUser();
@@ -70,7 +70,7 @@ test.describe('tìm kiếm video', () => {
     await page.goto('/');
     await box(page).click();
     await expect(option('jaws')).toBeVisible();
-    await page.getByRole('button', { name: 'Xóa “Shark” khỏi lịch sử tìm kiếm' }).click();
+    await page.getByRole('button', { name: 'Remove “Shark” from search history' }).click();
     await expect(option('Shark')).toHaveCount(0);
     await expect(option('shark')).toHaveCount(0);
 
@@ -90,8 +90,8 @@ test.describe('tìm kiếm video', () => {
       json: { source: 'title', videos: [{ id: MOVIES.alien.id, title: 'Alien', viewCount: 1, durationSeconds: 120 }] },
     }));
     await search(page, 'alien');
-    await expect(page.getByText('Đang hiển thị kết quả khớp tiêu đề')).toBeVisible();
+    await expect(page.getByText('Showing title matches only')).toBeVisible();
     await expect(titles(page)).toHaveText(['Alien']);
-    await expect(page.getByText('Không tìm kiếm được')).toHaveCount(0);
+    await expect(page.getByText('Search failed')).toHaveCount(0);
   });
 });

@@ -79,12 +79,12 @@
     - **Lịch sử xem giả lập từ u.data:** mỗi đánh giá = một WatchHistory; tỉ lệ xem = 20% × số sao ± 5% (ngẫu nhiên, seed cố định), `completed` khi ≥ 90% (thực tế: các lượt 5 sao). Đánh giá ≥ 4 sao → thêm một Like. Số giây xem tính trên thời lượng file phát chung. Thời gian lượt xem (gốc ~7 tháng) được **co giãn vào 150 ngày gần nhất**: lượt mới nhất = lúc chạy script, giữ thứ tự và tỉ lệ khoảng cách giữa các lượt *(sửa 02/12/2026, Bước 5b)*.
     - **Ngày đăng video mẫu** *(Bước 5b)*: trước đây là ngày phát hành phim (hiện "49 năm trước"). Nay `created_at` = ngẫu nhiên (seed cố định) trong [lúc chạy − 180 ngày, lượt xem đầu tiên của video − 1 giờ], nên video luôn "đăng" trước lượt xem đầu tiên. Vì lịch sử gốc dài ~7 tháng, phải nén lịch sử xem (ý trên) mới thỏa cả hai điều kiện.
     - **Kênh và thể loại tách riêng** *(sửa 02/12/2026)*: kênh là **người đăng**, thể loại là **nhãn của từng video** (`Video.genre`, hiện thành chip tiếng Việt trên thẻ video). Không còn chia kênh theo thể loại (cách cũ cho ra tên kênh như "Hoạt Hình Vui" lẫn lộn với nhãn thể loại).
-    - **Tên kênh**: cột `users.display_name` (`Member.displayName`). 5 kênh mẫu có tên trung tính, không chứa từ chỉ thể loại: `kenh1` "VideoHub Originals", `kenh2` "Góc Điện Ảnh", `kenh3` "Rạp Phim Tại Gia", `kenh4` "Phim Hay Mỗi Ngày", `kenh5` "Cine Club". `channelName` = display_name, không có thì username.
+    - **Tên kênh**: cột `users.display_name` (`Member.displayName`). 5 kênh mẫu có tên trung tính, không chứa từ chỉ thể loại: `kenh1` "VideoHub Originals", `kenh2` "Cinema Corner", `kenh3` "Home Theater", `kenh4` "Daily Picks", `kenh5` "Cine Club". `channelName` = display_name, không có thì username.
     - **Chia video cho kênh:** chia đều xoay vòng theo thứ tự phim (hàm `assign_channels` trong script 06; mỗi kênh ~325 video), trừ các phim cùng nhóm trong bảng kịch bản goi-y.md được ghi cứng cùng kênh:
       - "VideoHub Originals": Star Wars, The Empire Strikes Back, Return of the Jedi.
-      - "Góc Điện Ảnh": Alien, Blade Runner, Star Trek: First Contact.
-      - Independence Day (có trong bảng "Video liên quan") không ghi cứng, rơi vào "Phim Hay Mỗi Ngày".
-      - **Cột "Kênh" trong báo cáo (goi-y.md) cần sửa:** "Phim Kinh Điển" → "VideoHub Originals"; "Kênh Điện Ảnh" → "Góc Điện Ảnh"; "Phim Hành Động" (Independence Day) → "Phim Hay Mỗi Ngày".
+      - "Cinema Corner": Alien, Blade Runner, Star Trek: First Contact.
+      - Independence Day (có trong bảng "Video liên quan") không ghi cứng, rơi vào "Daily Picks".
+      - **Cột "Kênh" trong báo cáo (goi-y.md) cần sửa:** "Phim Kinh Điển" → "VideoHub Originals"; "Kênh Điện Ảnh" → "Cinema Corner"; "Phim Hành Động" (Independence Day) → "Daily Picks".
       Thuật toán gợi ý không dùng thông tin kênh nên không bị ảnh hưởng.
     - **Ảnh thu nhỏ ngang** *(Bước 5b)*: script `07_fetch_backdrops.py` lấy `backdrop_path` trên TMDb (`GET /movie/{tmdb_id}`, có cache `data/interim/tmdb_backdrop_cache.jsonl`, nghỉ 0,05 s giữa các lần gọi, tự đợi khi gặp 429); `thumbnail_url` = backdrop w780, phim không có backdrop giữ poster w342.
     - **Tài khoản mẫu:** `user1…user943` (từ u.user) và 5 kênh `kenh1…kenh5` làm uploader (chia đều, xem ý "Chia video cho kênh" ở trên), role USER, cùng mật khẩu `DEMO_PASSWORD` trong `.env` (băm BCrypt cost 10 như user-service).
@@ -186,6 +186,13 @@
    - **Dùng chung là chủ đích:** để người dùng biết người khác đang tìm gì.
    - **Khác thiết kế:** `SearchService` đọc Redis trực tiếp, không có lớp `SearchDAO` riêng.
    - **Hạn chế, ghi vào hướng phát triển:** chưa lọc từ vô nghĩa / không phù hợp; không có hạn dùng hay giới hạn số từ khóa; Redis lỗi thì API gợi ý lỗi (giao diện chỉ ẩn gợi ý).
+
+## H. Ngôn ngữ giao diện *(bổ sung 19/12/2026)*
+
+1. ✅ **Toàn bộ giao diện dùng tiếng Anh:** chữ trên trang, định dạng ngày/số (`en-US`, "1.2K views", "5 minutes ago"), nhãn thể loại (dùng tên gốc MovieLens), lý do báo cáo, câu lỗi API trả về (user-service, videoservice, gateway), tên 5 kênh mẫu và tài khoản `demo`. Không làm chuyển đổi đa ngôn ngữ (hướng phát triển).
+   - Giữ tiếng Việt: tài liệu, comment và log trong code, tên test.
+   - Tên nút/mục tiếng Việt trong các file thiết kế và các mục trên (vd. "Lưu", "Phù hợp xx%", "Vì bạn đã xem") là tên nghiệp vụ; trên màn hình là "Save", "xx% match", "Because you watched".
+   - Dữ liệu người dùng đã nhập (mô tả báo cáo, tên playlist…) giữ nguyên.
 
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 

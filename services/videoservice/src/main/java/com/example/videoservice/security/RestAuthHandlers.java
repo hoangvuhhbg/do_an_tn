@@ -24,14 +24,14 @@ public class RestAuthHandlers implements AuthenticationEntryPoint, AccessDeniedH
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException e) throws IOException {
         write(response, request, HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized",
-                "Cần đăng nhập (thiếu hoặc sai JWT)");
+                "Sign-in required (missing or invalid JWT)");
     }
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException e) throws IOException {
         write(response, request, HttpServletResponse.SC_FORBIDDEN, "Forbidden",
-                "Không có quyền truy cập");
+                "Access denied");
     }
 
     private void write(HttpServletResponse response, HttpServletRequest request,

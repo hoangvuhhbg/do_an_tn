@@ -23,25 +23,25 @@ export default function ReportModal({ open, onClose, videoId, videoTitle }) {
     setLoading(true);
     try {
       await reportVideo(videoId, reason, description.trim() || null);
-      toast.success('Đã gửi báo cáo. Quản trị viên sẽ xem xét sớm.');
+      toast.success('Report submitted. An administrator will review it soon.');
       onClose();
     } catch (e) {
-      toast.error(errorMessage(e, { 409: 'Bạn đã báo cáo video này và báo cáo đang chờ xử lý.' }));
+      toast.error(errorMessage(e, { 409: 'You already reported this video and the report is pending.' }));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={loading ? undefined : onClose} title="Báo cáo video"
+    <Modal open={open} onClose={loading ? undefined : onClose} title="Report video"
       subtitle={videoTitle ? `“${videoTitle}”` : undefined}
       footer={(
         <>
-          <Button variant="secondary" onClick={onClose} disabled={loading}>Hủy</Button>
-          <Button onClick={submit} loading={loading} disabled={!reason}>Gửi báo cáo</Button>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>Cancel</Button>
+          <Button onClick={submit} loading={loading} disabled={!reason}>Submit report</Button>
         </>
       )}>
-      <p className="text-sm text-muted mb-3">Video này có vấn đề gì?</p>
+      <p className="text-sm text-muted mb-3">What is wrong with this video?</p>
       <div className="space-y-1.5">
         {VIOLATION_REASONS.map((r) => (
           <label key={r.value}
@@ -54,9 +54,9 @@ export default function ReportModal({ open, onClose, videoId, videoTitle }) {
         ))}
       </div>
       <div className="mt-4">
-        <Textarea label="Mô tả thêm (không bắt buộc)" maxLength={MAX} value={description}
-          onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả cụ thể nội dung vi phạm, ví dụ thời điểm trong video…"
-          hint={`${description.length}/${MAX} ký tự`} />
+        <Textarea label="Additional details (optional)" maxLength={MAX} value={description}
+          onChange={(e) => setDescription(e.target.value)} placeholder="Describe the violation, e.g. the timestamp in the video…"
+          hint={`${description.length}/${MAX} characters`} />
       </div>
     </Modal>
   );

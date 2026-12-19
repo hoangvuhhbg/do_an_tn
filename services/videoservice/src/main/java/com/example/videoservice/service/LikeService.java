@@ -46,7 +46,7 @@ public class LikeService {
     @Transactional(readOnly = true)
     public LikeStatusDTO status(Long userIdOrNull, String videoId) {
         if (!videoRepository.existsById(videoId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy video " + videoId);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId);
         }
         boolean liked = userIdOrNull != null && likeRepository.existsByUser_IdAndVideo_Id(userIdOrNull, videoId);
         return new LikeStatusDTO(liked, likeRepository.countByVideo_Id(videoId));
@@ -55,9 +55,9 @@ public class LikeService {
     /** Chỉ tương tác được với video đang COMPLETED (không phải đang xử lý, lỗi hay bị khóa). */
     static Video requireCompleted(VideoRepository repo, String videoId) {
         Video video = repo.findById(videoId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy video " + videoId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
         if (!VideoStatus.COMPLETED.name().equals(video.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video không ở trạng thái xem được");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is not available");
         }
         return video;
     }

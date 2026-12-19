@@ -27,7 +27,7 @@ public class SubscriptionService {
     @Transactional
     public ChannelDTO subscribe(Long subscriberId, Long channelId) {
         if (subscriberId.equals(channelId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự đăng ký kênh của chính mình");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot subscribe to your own channel");
         }
         User channel = requireChannel(channelId);
         // ON CONFLICT DO NOTHING: đăng ký trùng (kể cả hai request song song) vẫn thành công, không lỗi 500
@@ -73,7 +73,7 @@ public class SubscriptionService {
         // Tài khoản ADMIN không phải kênh: coi như không tồn tại (tránh lộ username admin và đăng ký admin)
         return userRepository.findById(channelId)
                 .filter(u -> u.getRole() != Role.ADMIN)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy kênh: " + channelId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Channel not found: " + channelId));
     }
 
     private ChannelDTO toDTO(User channel, boolean subscribed) {

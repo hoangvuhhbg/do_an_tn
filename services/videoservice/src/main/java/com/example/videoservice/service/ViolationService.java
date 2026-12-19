@@ -43,19 +43,19 @@ public class ViolationService {
     @Transactional
     public ViolationDTO report(Long userId, String videoId, ViolationReason reason, String description) {
         if (reason == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu hoặc sai lý do báo cáo");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing or invalid report reason");
         }
         String desc = description == null ? null : description.trim();
         if (desc != null && desc.length() > MAX_TEXT) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mô tả tối đa " + MAX_TEXT + " ký tự");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Description must be at most " + MAX_TEXT + " characters");
         }
         Video video = videoRepository.findById(videoId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy video " + videoId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
         if (!VideoStatus.COMPLETED.name().equals(video.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video không ở trạng thái xem được");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is not available");
         }
         if (violationRepository.existsByUser_IdAndVideo_IdAndStatus(userId, videoId, ViolationStatus.PENDING)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bạn đã báo cáo video này, đang chờ xử lý");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You already reported this video; the report is pending");
         }
         Violation v = new Violation();
         v.setReason(reason);
@@ -74,7 +74,7 @@ public class ViolationService {
             try {
                 status = ViolationStatus.valueOf(statusParam.trim().toUpperCase());
             } catch (IllegalArgumentException e) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status phải là PENDING, RESOLVED hoặc REJECTED");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status must be PENDING, RESOLVED or REJECTED");
             }
         }
         return violationRepository.findReports(status).stream().map(this::toDto).toList();
@@ -107,7 +107,7 @@ public class ViolationService {
     @Transactional(readOnly = true)
     public AdminVideoDTO getVideoForAdmin(Long id) {
         Violation v = violationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy báo cáo " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Report not found: " + id));
         Video video = v.getVideo();
         String url = String.format("%s/%s/%s", minioEndpoint, hlsBucket, video.getObjectKey());
         return new AdminVideoDTO(video.getId(), video.getTitle(), video.getDescription(), video.getStatus(),
@@ -116,9 +116,9 @@ public class ViolationService {
 
     private Violation requirePending(Long id) {
         Violation v = violationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy báo cáo " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Report not found: " + id));
         if (v.getStatus() != ViolationStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Báo cáo đã được xử lý");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This report has already been handled");
         }
         return v;
     }

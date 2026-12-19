@@ -26,7 +26,7 @@ export default function Button({
     ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
   const content = (
     <>
-      {loading ? <Spinner className="w-4 h-4" /> : Icon && <Icon className={size === 'sm' ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />}
+      {loading ? <Spinner className="w-4 h-4" /> : Icon && <Icon className={size === 'sm' ? 'w-4 h-4 shrink-0' : 'w-[18px] h-[18px] shrink-0'} />}
       {children}
     </>
   );

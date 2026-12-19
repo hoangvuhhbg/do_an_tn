@@ -34,7 +34,7 @@ public class JwtUtil {
         Number userId = claims.get("userId", Number.class);
         String role = claims.get("role", String.class);
         if (userId == null || role == null) {
-            throw new IllegalArgumentException("JWT thiếu userId hoặc role");
+            throw new IllegalArgumentException("JWT is missing userId or role");
         }
         return new AuthUser(userId.longValue(), claims.getSubject(), role);
     }

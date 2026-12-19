@@ -95,11 +95,11 @@ public class SearchService {
     private static String normalize(String raw) {
         String q = raw == null ? "" : raw.replaceAll("[\\s\\p{Cntrl}]+", " ").trim();
         if (q.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập từ khóa tìm kiếm");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a search query");
         }
         if (q.length() > MAX_QUERY_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Từ khóa tìm kiếm tối đa " + MAX_QUERY_LENGTH + " ký tự");
+                    "Search query must be at most " + MAX_QUERY_LENGTH + " characters");
         }
         return q;
     }

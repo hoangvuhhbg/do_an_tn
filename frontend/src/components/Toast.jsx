@@ -23,7 +23,7 @@ export default function Toast({ type = 'info', message, action, onClose }) {
           </button>
         )}
       </div>
-      <button onClick={onClose} className="text-subtle hover:text-fg" aria-label="Đóng thông báo"><IconX className="w-4 h-4" /></button>
+      <button onClick={onClose} className="text-subtle hover:text-fg" aria-label="Dismiss notification"><IconX className="w-4 h-4" /></button>
     </div>
   );
 }
