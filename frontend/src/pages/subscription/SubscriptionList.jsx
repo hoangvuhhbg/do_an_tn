@@ -5,6 +5,7 @@ import { errorMessage } from '../../api/client';
 import { getMySubscriptions, unsubscribe } from '../../api/subscriptions';
 import Avatar from '../../components/Avatar.jsx';
 import Button from '../../components/Button.jsx';
+import ChannelLink from '../../components/ChannelLink.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { IconAlert, IconUsers } from '../../components/icons.jsx';
@@ -56,10 +57,14 @@ export default function SubscriptionList() {
         <ul className="space-y-3" data-testid="subscription-list">
           {channels.map((c) => (
             <li key={c.id} className="card flex items-center gap-4 px-5 py-4">
-              <Avatar name={c.name} size={44} />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold truncate">{c.name}</p>
-                <p className="text-xs text-muted">{formatCompact(c.subscriberCount)} {c.subscriberCount === 1 ? 'subscriber' : 'subscribers'}</p>
+                <ChannelLink channelId={c.id} className="inline-flex items-center gap-4 max-w-full" linkClassName="group rounded-lg">
+                  <Avatar name={c.name} size={44} />
+                  <span className="min-w-0">
+                    <span className="block font-semibold truncate group-hover:text-accent">{c.name}</span>
+                    <span className="block text-xs text-muted">{formatCompact(c.subscriberCount)} {c.subscriberCount === 1 ? 'subscriber' : 'subscribers'}</span>
+                  </span>
+                </ChannelLink>
               </div>
               <Button variant="secondary" size="sm" loading={busy === c.id} onClick={() => onUnsubscribe(c)}>Unsubscribe</Button>
             </li>

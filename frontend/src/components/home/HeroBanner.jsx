@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import Button from '../Button.jsx';
 import Skeleton from '../Skeleton.jsx';
+import ChannelLink from '../ChannelLink.jsx';
 import SaveToPlaylistModal from '../video/SaveToPlaylistModal.jsx';
 import { IconBookmark, IconPlay, IconSparkles, IconFire } from '../icons.jsx';
 import { formatDuration, formatViews, timeAgo } from '../../utils/format';
@@ -80,7 +81,7 @@ export default function HeroBanner({ videos }) {
               <Link to={watchUrl}><h1 className="mt-4 text-[44px] leading-[1.05] font-extrabold tracking-tight hover:text-brand drop-shadow-lg">{video.title}</h1></Link>
               <div className="mt-3 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-white/80">
                 {pct != null && <span className="font-bold text-brand">{pct}% match</span>}
-                <span>{video.channelName}</span>
+                <ChannelLink channelId={video.channelId} linkClassName="hover:text-white hover:underline">{video.channelName}</ChannelLink>
                 <span className="text-white/50">•</span><span>{formatViews(video.viewCount)}</span>
                 <span className="text-white/50">•</span><span>{timeAgo(video.createdAt)}</span>
                 {video.durationSeconds > 0 && (<><span className="text-white/50">•</span><span>{formatDuration(video.durationSeconds)}</span></>)}

@@ -194,6 +194,16 @@
    - Tên nút/mục tiếng Việt trong các file thiết kế và các mục trên (vd. "Lưu", "Phù hợp xx%", "Vì bạn đã xem") là tên nghiệp vụ; trên màn hình là "Save", "xx% match", "Because you watched".
    - Dữ liệu người dùng đã nhập (mô tả báo cáo, tên playlist…) giữ nguyên.
 
+## I. Trang kênh *(bổ sung 19/12/2026)*
+
+Chương 3 không có trang kênh (không có use case, lớp hay sơ đồ tuần tự); đây là chức năng bổ sung.
+
+1. ✅ **Kênh = người đăng (User)**, không có entity `Channel`. Tên kênh là `display_name` (trống thì username). Tài khoản ADMIN không phải kênh (theo F2).
+2. ✅ **Trang** `/channel/:id` (công khai): avatar chữ cái đầu (bảng `users` không có cột ảnh), tên, số người đăng ký, nút Đăng ký/Hủy (dùng lại `SubscribeButton`), lưới video. Chưa có tab Playlist/Giới thiệu, tìm trong kênh → hướng phát triển.
+3. ✅ **API:** thông tin kênh dùng `GET /api/v1/channels/{id}` sẵn có (user-service). Video của kênh: `GET /api/v1/videos/by-channel/{id}?page=&size=` (videoservice, công khai, mặc định 24, tối đa 60) → `{items, hasMore}`. Đường dẫn đặt dưới `/videos` vì gateway đang chuyển `/channels/**` sang user-service; nhờ vậy không phải sửa gateway.
+4. ✅ Chỉ video được thấy theo `SubscriberVisibility` (hiện = COMPLETED), mới nhất trước theo `created_at` (chưa có cột ngày xuất bản). Phân trang bằng nút "Load more", giống Lịch sử xem.
+5. ✅ `VideoCardDTO` thêm `channelId` (null nếu không có người đăng hoặc người đăng là ADMIN). Tên/avatar kênh ở thẻ video, banner, trang xem, Kênh đã đăng ký, playlist, Lịch sử xem, Video đã thích đều mở trang kênh. Riêng thông báo ở chuông thì không (cả dòng là nút mở video).
+
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
 - ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.

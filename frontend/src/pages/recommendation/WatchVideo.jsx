@@ -12,6 +12,7 @@ import ReportModal from '../../components/video/ReportModal.jsx';
 import SubscribeButton from '../../components/video/SubscribeButton.jsx';
 import VideoCard from '../../components/VideoCard.jsx';
 import Avatar from '../../components/Avatar.jsx';
+import ChannelLink from '../../components/ChannelLink.jsx';
 import Badge from '../../components/Badge.jsx';
 import Button from '../../components/Button.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
@@ -154,6 +155,8 @@ export default function WatchVideo() {
 
     const video = data?.video;
     const channel = video?.uploader?.displayName || video?.uploader?.username || 'Unknown channel';
+    // Tài khoản ADMIN không phải kênh (user-service trả 404) nên không gắn link
+    const channelId = video?.uploader?.role === 'ADMIN' ? null : video?.uploader?.id;
     const genres = splitGenres(video?.genre);
     const playable = video?.status === 'COMPLETED';
 
@@ -189,11 +192,14 @@ export default function WatchVideo() {
                             <h1 className="mt-5 text-[22px] font-bold leading-snug">{video.title}</h1>
                             <div className="mt-4 flex items-center justify-between gap-4 flex-wrap">
                                 <div className="flex items-center gap-3 min-w-0">
-                                    <Avatar name={channel} size={44} />
-                                    <div className="min-w-0">
-                                        <p className="font-semibold truncate">{channel}</p>
-                                        <p className="text-xs text-muted">Channel</p>
-                                    </div>
+                                    <ChannelLink channelId={channelId} className="flex items-center gap-3 min-w-0"
+                                                 linkClassName="group/channel rounded-lg">
+                                        <Avatar name={channel} size={44} />
+                                        <span className="min-w-0">
+                                            <span className="block font-semibold truncate group-hover/channel:text-accent">{channel}</span>
+                                            <span className="block text-xs text-muted">Channel</span>
+                                        </span>
+                                    </ChannelLink>
                                     <div className="ml-3"><SubscribeButton channelId={video.uploader?.id} /></div>
                                 </div>
                                 <div className="flex items-center gap-2">

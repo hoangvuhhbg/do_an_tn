@@ -11,7 +11,8 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Các truy vấn đọc của VideoDAO trong thiết kế gợi ý (getVideosByIds, getPopularVideos).
+ * Các truy vấn đọc của VideoDAO trong thiết kế gợi ý (getVideosByIds, getPopularVideos), cùng danh sách video
+ * theo người đăng (kênh đã đăng ký, trang kênh).
  * Chỉ đọc, chỉ lấy video COMPLETED (quyết định A5, D8).
  */
 public interface RecommendationVideoRepository extends Repository<Video, String> {
@@ -63,14 +64,27 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
                                           @Param("limit") int limit);
 
     /**
+     * Video của một kênh cho trang kênh (quyết định mục I), mới nhất trước; offset để phân trang.
+     * Cùng điều kiện hiển thị với mục "Từ các kênh bạn đăng ký" (SubscriberVisibility.SQL).
+     */
+    @Query(value = "SELECT v.id FROM video v WHERE v.uploader_id = :uploaderId AND "
+            + SubscriberVisibility.SQL
+            + " ORDER BY v.created_at DESC, v.id LIMIT :limit OFFSET :offset", nativeQuery = true)
+    List<String> findIdsByUploader(@Param("uploaderId") Long uploaderId,
+                                   @Param("limit") int limit,
+                                   @Param("offset") long offset);
+
+    /**
      * Dữ liệu thẻ video: id, title, thumbnail_url, tên kênh (display_name, không có thì username),
-     * tổng lượt xem, duration_seconds, created_at, genre, mô tả (tối đa 300 ký tự).
+     * tổng lượt xem, duration_seconds, created_at, genre, mô tả (tối đa 300 ký tự), id kênh.
+     * Id kênh = null nếu người đăng là ADMIN (ADMIN không phải kênh, user-service trả 404).
      * Không giữ thứ tự của :ids (service tự sắp lại).
      */
     @Query(value = """
             SELECT v.id, v.title, v.thumbnail_url, coalesce(nullif(u.display_name, ''), u.username),
                    (SELECT count(*) FROM watch_history w WHERE w.video_id = v.id) AS view_count,
-                   v.duration_seconds, v.created_at, v.genre, left(v.description, 300)
+                   v.duration_seconds, v.created_at, v.genre, left(v.description, 300),
+                   CASE WHEN u.role = 'ADMIN' THEN NULL ELSE u.id END
             FROM video v LEFT JOIN users u ON u.id = v.uploader_id
             WHERE v.id IN (:ids) AND v.status = 'COMPLETED'
             """, nativeQuery = true)
