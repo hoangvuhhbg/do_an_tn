@@ -17,6 +17,7 @@ import VideoEditor from './pages/upload/VideoEditor.jsx';
 import SearchResultPage from './pages/search/SearchResultPage.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
 import ReportManagement from './pages/violation/ReportManagement.jsx';
+import ChannelPage from './pages/channel/ChannelPage.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 /**
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/" element={<UserHome />} />
         <Route path="/watch" element={<WatchVideo />} />
         <Route path="/search" element={<SearchResultPage />} />
+        <Route path="/channel/:id" element={<ChannelPage />} />
 
         {/* Cần đăng nhập */}
         <Route element={<ProtectedRoute />}>

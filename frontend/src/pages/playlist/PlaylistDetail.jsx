@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { getPlaylist, removeVideoFromPlaylist } from '../../api/playlists';
 import { errorMessage } from '../../api/client';
 import Button from '../../components/Button.jsx';
+import ChannelLink from '../../components/ChannelLink.jsx';
 import { ConfirmModal } from '../../components/Modal.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -127,7 +128,10 @@ export default function PlaylistDetail() {
                   </Link>
                   <div className="min-w-0">
                     <Link to={`/watch?v=${encodeURIComponent(v.id)}`} className="font-semibold line-clamp-2 hover:text-accent">{v.title}</Link>
-                    <p className="text-[13px] text-muted mt-1 truncate">{v.channelName || 'Unknown channel'} · {formatViews(v.viewCount)}</p>
+                    <p className="text-[13px] text-muted mt-1 truncate">
+                      <ChannelLink channelId={v.channelId} linkClassName="hover:text-fg hover:underline">{v.channelName || 'Unknown channel'}</ChannelLink>
+                      {' '}· {formatViews(v.viewCount)}
+                    </p>
                   </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="info" icon={IconPlay} to={`/watch?v=${encodeURIComponent(v.id)}`}>Watch video</Button>

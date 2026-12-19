@@ -28,6 +28,7 @@ Gốc: `services/videoservice/src/main/java/com/example/videoservice/`
 | Gợi ý (Like, lịch sử xem, gọi FastAPI, video phổ biến, cache Redis) | goi-y.md, mục D | `RecommendationController`, `VideoInteractionController`, `UserActivityController` | `RecommendationService`, `RecommendationClient`, `RecommendationCache`, `LikeService`, `WatchHistoryService`, `UserActivityService`, `EmbeddingListener` | `RecommendationVideoRepository`, `LikeRepository`, `WatchHistoryRepository` | `Like`, `WatchHistory` | `VideoCardDTO`, `RecommendationResponse`, `HistoryItemDTO`, `LikedItemDTO`, `LikeStatusDTO`, `PageDTO`, `ProgressRequest`, `ProgressResponse` | `config/RecommendationConfig`, `event/VideoCompletedEvent` |
 | Tìm kiếm | tim-kiem.md, mục G | `SearchController` | `SearchService` | `SearchVideoRepository` | | `SearchResponse` | |
 | Đăng ký kênh (phía videoservice) | mục F3, F4 | `SubscriptionFeedController` | `SubscriptionFeedService`, `SubscriptionClient`, `SubscriberVisibility` | | | | |
+| Trang kênh | mục I | `ChannelVideoController` | `ChannelVideoService` (dùng `SubscriberVisibility`) | `RecommendationVideoRepository` | | `VideoCardDTO`, `PageDTO` | |
 | Thông báo | mục F5 | `NotificationController` | `NotificationService`, `NotificationListener` | `NotificationRepository` | `Notification`, `NotificationType` | `NotificationDTO` | |
 
 Ghi chú:
@@ -38,5 +39,5 @@ Ghi chú:
 - **Thông báo** là `NotificationService` trong sơ đồ tuần tự upload 5.2 (bước 15–16): VIDEO_READY cho người đăng khi
   video transcode xong, NEW_VIDEO cho người đăng ký kênh.
 - **Đăng ký kênh:** bảng `subscriptions` thuộc user-service; videoservice chỉ hỏi qua API nội bộ (`SubscriptionClient`).
-- Test: `src/test/.../service/SearchServiceTest`, `src/test/.../repository/SearchVideoRepositoryTest` (cần Postgres).
+- Test: `src/test/.../service/SearchServiceTest`, `ChannelVideoServiceTest`, `src/test/.../repository/SearchVideoRepositoryTest` (cần Postgres).
 - **Lưu ý khi thêm lớp mới:** mọi lớp cùng loại nằm chung một package, nên tên lớp không được trùng nhau giữa các module.

@@ -42,6 +42,11 @@ export async function publishVideo(payload, thumbnailFile) {
     return res.data;
 }
 
+/** Video của một kênh, mới nhất trước → { items: VideoCard[], hasMore }. */
+export async function getChannelVideos(channelId, page = 0, size = 24) {
+  return (await client.get(`/api/v1/videos/by-channel/${channelId}`, { params: { page, size } })).data;
+}
+
 /** Module gợi ý: thích / bỏ thích (toggle) → { liked, likeCount }. */
 export async function getLike(videoId) {
   return (await client.get(`/api/v1/videos/${videoId}/like`)).data;
