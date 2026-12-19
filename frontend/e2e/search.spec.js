@@ -62,6 +62,29 @@ test.describe('tìm kiếm video', () => {
     await expect(history(page)).toHaveCount(0);
   });
 
+  test('xóa khỏi lịch sử thì từ khóa không hiện lại ở phần gợi ý, tìm lại thì hiện', async ({ page }) => {
+    // Gợi ý giả để kết quả không phụ thuộc Redis.
+    await page.route('**/api/v1/videos/suggestions?*', (route) => route.fulfill({ json: ['shark', 'jaws'] }));
+    const option = (name) => dropdown(page).getByRole('button', { name, exact: true });
+    await search(page, 'Shark');
+    await page.goto('/');
+    await box(page).click();
+    await expect(option('jaws')).toBeVisible();
+    await page.getByRole('button', { name: 'Xóa “Shark” khỏi lịch sử tìm kiếm' }).click();
+    await expect(option('Shark')).toHaveCount(0);
+    await expect(option('shark')).toHaveCount(0);
+
+    await page.reload();
+    await box(page).click();
+    await expect(option('jaws')).toBeVisible();
+    await expect(option('shark')).toHaveCount(0);
+
+    await search(page, 'shark');
+    await page.goto('/');
+    await box(page).click();
+    await expect(history(page)).toHaveText(['shark']);
+  });
+
   test('FastAPI lỗi (source = title): ghi chú nhỏ, không phải thông báo lỗi', async ({ page }) => {
     await page.route('**/api/v1/videos/search?*', (route) => route.fulfill({
       json: { source: 'title', videos: [{ id: MOVIES.alien.id, title: 'Alien', viewCount: 1, durationSeconds: 120 }] },

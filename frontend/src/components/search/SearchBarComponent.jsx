@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getSearchSuggestions } from '../../api/search';
-import { getHistory, matchHistory, removeHistory, saveHistory } from '../../utils/searchHistory';
+import { getHidden, getHistory, matchHistory, normalizeKeyword, removeHistory, saveHistory } from '../../utils/searchHistory';
 import { IconClock, IconSearch, IconX } from '../icons.jsx';
 
 /**
@@ -40,7 +40,7 @@ export default function SearchBarComponent() {
         if (!open) return undefined;
         let ignore = false;
         const timer = setTimeout(() => {
-            getSearchSuggestions(query.trim(), 8)
+            getSearchSuggestions(query.trim(), 20)   // lấy dư để bù các mục bị ẩn
                 .then((list) => !ignore && setSuggestions(list))
                 .catch(() => !ignore && setSuggestions([]));
         }, 250);
@@ -65,8 +65,11 @@ export default function SearchBarComponent() {
     }
 
     const matched = matchHistory(history, query);
-    const historySet = new Set(matched.map((item) => item.toLowerCase()));
-    const filteredSuggestions = suggestions.filter((item) => !historySet.has(item.toLowerCase()));
+    const historySet = new Set(matched.map(normalizeKeyword));
+    const hidden = getHidden(userId);
+    const filteredSuggestions = suggestions
+        .filter((item) => !historySet.has(normalizeKeyword(item)) && !hidden.has(normalizeKeyword(item)))
+        .slice(0, 8);
     const hasDropdown = matched.length > 0 || filteredSuggestions.length > 0;
 
     return (

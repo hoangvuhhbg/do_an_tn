@@ -182,9 +182,10 @@
 8. ✅ **Gợi ý từ khóa** *(19/12/2026, commit `5cb8635` của Vũ; `SearchDAO.getSuggestion` trong thiết kế)*:
    - **Ghi:** mỗi lần gọi `/videos/search` hợp lệ, từ khóa (NFC, chữ thường, gộp khoảng trắng, từ 2 ký tự) được cộng 1 điểm trong Redis sorted set `search:keywords`, kể cả từ khóa không có kết quả. Redis lỗi thì bỏ qua, vẫn tìm được.
    - **Đọc:** `GET /api/v1/videos/suggestions?q=&limit=` (công khai, mặc định 8, tối đa 20) → mảng chuỗi. `q` trống → từ khóa được tìm nhiều nhất; có `q` → từ khóa **bắt đầu bằng** `q`, nhiều lượt trước.
-   - **Giao diện:** hỏi sau 250 ms ngừng gõ; lịch sử cá nhân (G5) hiện trước, gợi ý chung hiện sau, bỏ mục trùng.
+   - **Giao diện:** hỏi sau 250 ms ngừng gõ; lịch sử cá nhân (G5) hiện trước, gợi ý chung hiện sau, bỏ mục trùng. Từ khóa người dùng đã xóa khỏi lịch sử không hiện lại trong gợi ý **của riêng họ** (nhớ ở localStorage, tối đa 100) cho tới khi họ tìm lại.
+   - **Dùng chung là chủ đích:** để người dùng biết người khác đang tìm gì.
    - **Khác thiết kế:** `SearchService` đọc Redis trực tiếp, không có lớp `SearchDAO` riêng.
-   - **Hạn chế, ghi vào hướng phát triển:** gợi ý dùng chung cho mọi người nên từ khóa của người này hiện cho người khác; chưa lọc từ vô nghĩa / không phù hợp; không có hạn dùng hay giới hạn số từ khóa; Redis lỗi thì API gợi ý lỗi (giao diện chỉ ẩn gợi ý).
+   - **Hạn chế, ghi vào hướng phát triển:** chưa lọc từ vô nghĩa / không phù hợp; không có hạn dùng hay giới hạn số từ khóa; Redis lỗi thì API gợi ý lỗi (giao diện chỉ ẩn gợi ý).
 
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
