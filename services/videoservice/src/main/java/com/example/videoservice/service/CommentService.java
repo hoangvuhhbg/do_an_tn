@@ -19,14 +19,14 @@ public class CommentService {
     @Autowired
     private VideoRepository videoRepository;
 
-    /** userId lấy từ JWT (không nhận từ body). Video không tồn tại hoặc chưa COMPLETED (kể cả BLOCKED) → 404. */
+    /** userId lấy từ JWT. Video không tồn tại hoặc chưa COMPLETED thì trả 404. */
     public void createComment(CommentDTO.CreateRequest createRequest, Long userId) {
         Video video = videoRepository.findById(createRequest.videoId())
                 .filter(v -> VideoStatus.COMPLETED.name().equals(v.getStatus()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Video not found: " + createRequest.videoId()));
 
-        // level do server tính: bình luận gốc = 1, trả lời = level của cha + 1
+        // bình luận gốc là level 1, trả lời thì cộng 1
         int level = 1;
         if (createRequest.parentId() != null) {
             Comment parent = commentRepository.findById(createRequest.parentId())
