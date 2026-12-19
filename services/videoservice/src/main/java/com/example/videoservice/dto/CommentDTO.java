@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 public final class CommentDTO {
     public record CreateRequest(
             @NotBlank(message = "Content can't be blank")
-            @Size(max = 255, message = "Nội dung bình luận không được vượt quá 255 ký tự")
+            @Size(max = 255, message = "Comment must be at most 255 characters")
             String content,
             Long parentId,
             @NotBlank(message = "Video ID can't be blank")

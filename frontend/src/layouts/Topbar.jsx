@@ -29,7 +29,7 @@ export default function Topbar({ onToggleSidebar }) {
   function onLogout() {
     setMenuOpen(false);
     logout();
-    toast.success('Đã đăng xuất.');
+    toast.success('Signed out.');
     navigate('/login');
   }
 
@@ -38,22 +38,22 @@ export default function Topbar({ onToggleSidebar }) {
   return (
     <header className="fixed top-0 inset-x-0 z-40 h-14 flex items-center gap-4 px-4 bg-surface shadow-card border-b border-line">
       <div className="flex items-center gap-2 w-[220px] shrink-0">
-        <button onClick={onToggleSidebar} className="p-2 rounded-full text-muted hover:text-fg hover:bg-surface-2" aria-label="Thu gọn thanh bên">
+        <button onClick={onToggleSidebar} className="p-2 rounded-full text-muted hover:text-fg hover:bg-surface-2" aria-label="Toggle sidebar">
           <IconMenu />
         </button>
-        <Link to="/" aria-label="Trang chủ VideoHub"><Logo /></Link>
+        <Link to="/" aria-label="VideoHub home"><Logo /></Link>
       </div>
 
       <SearchBarComponent />
 
       <div className="flex items-center gap-2 shrink-0">
         <Button variant="secondary" icon={IconUpload} onClick={() => navigate('/my-videos?upload=1')}>
-          Tải video lên
+          Upload video
         </Button>
         {user && <NotificationBell />}
         {user ? (
           <div className="relative" ref={menuRef}>
-            <button onClick={() => setMenuOpen((v) => !v)} className="ml-1 rounded-full focus-visible:shadow-glow" aria-label="Menu tài khoản">
+            <button onClick={() => setMenuOpen((v) => !v)} className="ml-1 rounded-full focus-visible:shadow-glow" aria-label="Account menu">
               <Avatar name={user.displayName} size={36} />
             </button>
             {menuOpen && (
@@ -62,19 +62,19 @@ export default function Topbar({ onToggleSidebar }) {
                   <Avatar name={user.displayName} size={40} />
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{user.displayName}</p>
-                    <p className="text-xs text-muted">{isAdmin ? 'Quản trị viên' : 'Người dùng'}</p>
+                    <p className="text-xs text-muted">{isAdmin ? 'Administrator' : 'User'}</p>
                   </div>
                 </div>
-                <MenuItem icon={IconVideo} onClick={() => go('/my-videos')}>Video của tôi</MenuItem>
-                <MenuItem icon={IconPlaylist} onClick={() => go('/playlists')}>Danh sách phát của tôi</MenuItem>
-                {isAdmin && <MenuItem icon={IconDashboard} onClick={() => go('/admin')}>Trang quản trị</MenuItem>}
+                <MenuItem icon={IconVideo} onClick={() => go('/my-videos')}>My videos</MenuItem>
+                <MenuItem icon={IconPlaylist} onClick={() => go('/playlists')}>My playlists</MenuItem>
+                {isAdmin && <MenuItem icon={IconDashboard} onClick={() => go('/admin')}>Admin dashboard</MenuItem>}
                 <div className="my-1 border-t border-line" />
-                <MenuItem icon={IconLogout} onClick={onLogout}>Đăng xuất</MenuItem>
+                <MenuItem icon={IconLogout} onClick={onLogout}>Sign out</MenuItem>
               </div>
             )}
           </div>
         ) : (
-          <Button to="/login" variant="primary" icon={IconLogin}>Đăng nhập</Button>
+          <Button to="/login" variant="primary" icon={IconLogin}>Sign in</Button>
         )}
       </div>
     </header>

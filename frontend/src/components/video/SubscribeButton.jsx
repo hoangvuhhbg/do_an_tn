@@ -31,15 +31,15 @@ export default function SubscribeButton({ channelId }) {
   const isOwn = user && Number(user.userId) === Number(channelId);
   const count = (
     <span className="text-xs text-muted" data-testid="subscriber-count">
-      {formatCompact(channel.subscriberCount)} người đăng ký
+      {formatCompact(channel.subscriberCount)} {channel.subscriberCount === 1 ? 'subscriber' : 'subscribers'}
     </span>
   );
   if (isOwn) return count;
 
   async function onClick() {
     if (!isAuthenticated) {
-      toast.info('Đăng nhập để đăng ký kênh.', {
-        action: { label: 'Đăng nhập ngay', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
+      toast.info('Sign in to subscribe.', {
+        action: { label: 'Sign in now', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
       });
       return;
     }
@@ -48,10 +48,10 @@ export default function SubscribeButton({ channelId }) {
       const next = channel.subscribed ? await unsubscribe(channelId) : await subscribe(channelId);
       setChannel(next);
       toast.success(next.subscribed
-        ? `Đã đăng ký kênh “${next.name}”. Video mới sẽ hiện ở trang chủ và trong thông báo.`
-        : `Đã hủy đăng ký kênh “${next.name}”.`);
+        ? `Subscribed to “${next.name}”. New videos will appear on your home page and in notifications.`
+        : `Unsubscribed from “${next.name}”.`);
     } catch (e) {
-      toast.error(errorMessage(e, { 400: 'Không thể tự đăng ký kênh của chính mình.', 404: 'Kênh không còn tồn tại.' }));
+      toast.error(errorMessage(e, { 400: 'You cannot subscribe to your own channel.', 404: 'This channel no longer exists.' }));
     } finally {
       setBusy(false);
     }
@@ -63,7 +63,7 @@ export default function SubscribeButton({ channelId }) {
         className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-semibold transition-colors disabled:opacity-60
           ${channel.subscribed ? 'bg-surface-2 text-fg hover:bg-surface-3 border border-line' : 'bg-accent text-white hover:bg-accent-hover'}`}>
         {channel.subscribed && <IconCheck className="w-4 h-4" />}
-        {channel.subscribed ? 'Đã đăng ký' : 'Đăng ký'}
+        {channel.subscribed ? 'Subscribed' : 'Subscribe'}
       </button>
       {count}
     </div>

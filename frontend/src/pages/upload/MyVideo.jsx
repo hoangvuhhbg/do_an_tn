@@ -22,19 +22,19 @@ import {
 } from '../../components/icons.jsx';
 
 const STATUS_META = {
-  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
-  PROCESSING: { label: 'Đang xử lý', tone: 'info' },
-  COMPLETED: { label: 'Đã xuất bản', tone: 'success' },
-  FAILED: { label: 'Lỗi xử lý', tone: 'danger' },
-  BLOCKED: { label: 'Đã khóa', tone: 'warning' },
+  DRAFT: { label: 'Draft', tone: 'neutral' },
+  PROCESSING: { label: 'Processing', tone: 'info' },
+  COMPLETED: { label: 'Published', tone: 'success' },
+  FAILED: { label: 'Processing failed', tone: 'danger' },
+  BLOCKED: { label: 'Blocked', tone: 'warning' },
 };
 
 const FILTER_TABS = [
-  { key: 'ALL', label: 'Tất cả' },
-  { key: 'DRAFT', label: 'Bản nháp' },
-  { key: 'PROCESSING', label: 'Đang xử lý' },
-  { key: 'COMPLETED', label: 'Đã xuất bản' },
-  { key: 'FAILED', label: 'Lỗi' },
+  { key: 'ALL', label: 'All' },
+  { key: 'DRAFT', label: 'Draft' },
+  { key: 'PROCESSING', label: 'Processing' },
+  { key: 'COMPLETED', label: 'Published' },
+  { key: 'FAILED', label: 'Failed' },
 ];
 
 /**
@@ -42,7 +42,7 @@ const FILTER_TABS = [
  * Lấy trạng thái mới nhất của từng video qua GET /api/v1/videos/watch?v={id}.
  */
 export default function MyVideo() {
-  usePageTitle('Video của tôi');
+  usePageTitle('My videos');
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -121,16 +121,16 @@ export default function MyVideo() {
       const res = await getVideo(id);
       const v = res.video;
       if (v.uploader?.id && user?.userId && v.uploader.id !== user.userId) {
-        toast.error('Video này thuộc về tài khoản khác.');
+        toast.error('This video belongs to another account.');
         return;
       }
       addMyVideoId(user?.userId, v.id);
       setTrackOpen(false);
       setTrackId('');
-      toast.success(`Đã thêm video "${v.title}" vào danh sách.`);
+      toast.success(`Added video "${v.title}" to the list.`);
       await loadVideos(false);
     } catch (err) {
-      toast.error(errorMessage(err, { 404: 'Không tìm thấy video với mã này.' }));
+      toast.error(errorMessage(err, { 404: 'No video found with this ID.' }));
     } finally {
       setTracking(false);
     }
@@ -140,7 +140,7 @@ export default function MyVideo() {
     if (!toRemove) return;
     removeMyVideoId(user?.userId, toRemove.id);
     setVideos((prev) => (prev || []).filter((v) => v.id !== toRemove.id));
-    toast.success('Đã gỡ video khỏi danh sách theo dõi.');
+    toast.success('Video removed from your tracked list.');
     setToRemove(null);
   }
 
@@ -161,26 +161,26 @@ export default function MyVideo() {
   return (
     <div className="page">
       <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg mb-4">
-        <IconArrowLeft className="w-4 h-4" /> Quay lại trang chủ
+        <IconArrowLeft className="w-4 h-4" /> Back to home
       </Link>
 
       <div className="flex items-end justify-between gap-6 pb-6 mb-6 border-b border-line">
         <div>
-          <h1 className="page-title">Video của tôi</h1>
+          <h1 className="page-title">My videos</h1>
           <p className="page-subtitle">
-            Tải video lên, hoàn thiện thông tin bản nháp và theo dõi tiến trình xử lý
-            {videos?.length ? ` · ${videos.length} video` : ''}
+            Upload videos, complete draft details and track processing
+            {videos?.length ? ` · ${videos.length} ${videos.length === 1 ? 'video' : 'videos'}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
           <Button variant="secondary" onClick={() => setTrackOpen(true)} icon={IconPlus}>
-            Thêm theo ID
+            Add by ID
           </Button>
           <Button variant="secondary" onClick={() => loadVideos(false)} loading={refreshing}>
-            Làm mới
+            Refresh
           </Button>
           <Button icon={IconUpload} onClick={() => setUploadOpen(true)}>
-            Tải video lên
+            Upload video
           </Button>
         </div>
       </div>
@@ -223,15 +223,15 @@ export default function MyVideo() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={IconVideo}
-          title={videos.length === 0 ? 'Bạn chưa tải video nào lên' : 'Không có video nào ở trạng thái này'}
+          title={videos.length === 0 ? "You haven't uploaded any videos yet" : 'No videos with this status'}
           description={
             videos.length === 0
-              ? 'Nhấn “Tải video lên” để chọn tệp MP4 từ máy tính, nhập thông tin và xuất bản lên VideoHub.'
-              : 'Thử chuyển sang tab trạng thái khác hoặc tải thêm video mới.'
+              ? 'Click “Upload video” to choose an MP4 file, fill in the details and publish it to VideoHub.'
+              : 'Try another status tab or upload a new video.'
           }
           action={
             videos.length === 0 && (
-              <Button icon={IconUpload} onClick={() => setUploadOpen(true)}>Tải video đầu tiên</Button>
+              <Button icon={IconUpload} onClick={() => setUploadOpen(true)}>Upload your first video</Button>
             )
           }
         />
@@ -241,10 +241,10 @@ export default function MyVideo() {
             <thead>
               <tr className="border-b border-line bg-surface-2/60 text-xs font-semibold uppercase tracking-wider text-subtle">
                 <th className="py-3.5 px-5">Video</th>
-                <th className="py-3.5 px-4">Trạng thái</th>
-                <th className="py-3.5 px-4">Thể loại</th>
-                <th className="py-3.5 px-4">Ngày tạo</th>
-                <th className="py-3.5 px-5 text-right">Thao tác</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-4">Genre</th>
+                <th className="py-3.5 px-4">Created</th>
+                <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -265,7 +265,7 @@ export default function MyVideo() {
                         <div className="min-w-0 max-w-md">
                           <p className="font-semibold text-sm text-fg truncate" title={v.title}>{v.title}</p>
                           <p className="text-xs text-muted mt-0.5 line-clamp-1">
-                            {v.description || (v.status === 'DRAFT' ? 'Chưa có mô tả · Nhấn Chỉnh sửa để hoàn tất' : 'Không có mô tả')}
+                            {v.description || (v.status === 'DRAFT' ? 'No description yet · Click Edit to finish' : 'No description')}
                           </p>
                           <p className="text-[11px] font-mono text-subtle mt-1">ID: {v.id}</p>
                         </div>
@@ -291,7 +291,7 @@ export default function MyVideo() {
                             icon={IconSettings}
                             onClick={() => navigate(`/my-videos/${v.id}/edit`)}
                           >
-                            Chỉnh sửa & Xuất bản
+                            Edit & Publish
                           </Button>
                         )}
                         {v.status === 'COMPLETED' && (
@@ -301,18 +301,18 @@ export default function MyVideo() {
                             icon={IconPlay}
                             to={`/watch?v=${v.id}`}
                           >
-                            Xem video
+                            Watch video
                           </Button>
                         )}
                         {v._unavailable && (
                           <span className="inline-flex items-center gap-1 text-xs text-warning-fg mr-1">
-                            <IconAlert className="w-3.5 h-3.5" /> Không truy cập được
+                            <IconAlert className="w-3.5 h-3.5" /> Inaccessible
                           </span>
                         )}
                         <button
                           type="button"
-                          title="Gỡ khỏi danh sách"
-                          aria-label="Gỡ khỏi danh sách"
+                          title="Remove from list"
+                          aria-label="Remove from list"
                           onClick={() => setToRemove(v)}
                           className="p-2 rounded-full text-muted hover:text-danger-fg hover:bg-danger/10 transition-colors"
                         >
@@ -337,26 +337,26 @@ export default function MyVideo() {
       <Modal
         open={trackOpen}
         onClose={() => !tracking && setTrackOpen(false)}
-        title="Thêm video theo mã ID"
-        subtitle="Nhập mã video bạn đã tải lên trước đó để kiểm tra trạng thái hoặc xuất bản."
+        title="Add video by ID"
+        subtitle="Enter the ID of a video you uploaded earlier to check its status or publish it."
         size="sm"
         footer={(
           <>
-            <Button variant="secondary" onClick={() => setTrackOpen(false)} disabled={tracking}>Hủy</Button>
+            <Button variant="secondary" onClick={() => setTrackOpen(false)} disabled={tracking}>Cancel</Button>
             <Button type="submit" form="track-video-form" loading={tracking} disabled={!trackId.trim()}>
-              Kiểm tra & Thêm
+              Check & Add
             </Button>
           </>
         )}
       >
         <form id="track-video-form" onSubmit={handleTrackById}>
           <Input
-            label="Mã video (Video ID)"
+            label="Video ID"
             autoFocus
             value={trackId}
             onChange={(e) => setTrackId(e.target.value)}
-            placeholder="Ví dụ: aB3x_Kq9mPw"
-            hint="Mã video trả về khi gọi API /api/v1/videos/upload."
+            placeholder="e.g. aB3x_Kq9mPw"
+            hint="The ID returned by the /api/v1/videos/upload API."
           />
         </form>
       </Modal>
@@ -365,11 +365,11 @@ export default function MyVideo() {
         open={!!toRemove}
         onClose={() => setToRemove(null)}
         onConfirm={confirmRemove}
-        title="Gỡ video khỏi danh sách?"
-        confirmText="Gỡ"
+        title="Remove video from list?"
+        confirmText="Remove"
         message={(
           <>
-            Video <b className="text-fg">“{toRemove?.title}”</b> sẽ được gỡ khỏi danh sách theo dõi trên trình duyệt này. Dữ liệu trên máy chủ không bị xóa.
+            Video <b className="text-fg">“{toRemove?.title}”</b> will be removed from the tracked list in this browser. No data is deleted on the server.
           </>
         )}
       />

@@ -48,8 +48,8 @@ export default function HeroBanner({ videos }) {
   };
   const onSave = (id) => {
     if (isAuthenticated) setSaveId(id);
-    else toast.info('Đăng nhập để lưu video vào danh sách phát.', {
-      action: { label: 'Đăng nhập ngay', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
+    else toast.info('Sign in to save videos to a playlist.', {
+      action: { label: 'Sign in now', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
     });
   };
 
@@ -75,11 +75,11 @@ export default function HeroBanner({ videos }) {
             <div className="relative h-full text-white flex flex-col justify-end py-10 pb-14 pl-[max(4.5%,calc(3.5%+12px))] pr-10 max-w-[700px]">
               <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md bg-accent text-white text-xs font-bold uppercase tracking-wider">
                 {personal ? <IconSparkles className="w-3.5 h-3.5" /> : <IconFire className="w-3.5 h-3.5" />}
-                {personal ? 'Đề xuất hàng đầu cho bạn' : 'Phổ biến nhất 30 ngày qua'}
+                {personal ? 'Top pick for you' : 'Most popular in the last 30 days'}
               </span>
               <Link to={watchUrl}><h1 className="mt-4 text-[44px] leading-[1.05] font-extrabold tracking-tight hover:text-brand drop-shadow-lg">{video.title}</h1></Link>
               <div className="mt-3 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-white/80">
-                {pct != null && <span className="font-bold text-brand">Phù hợp {pct}%</span>}
+                {pct != null && <span className="font-bold text-brand">{pct}% match</span>}
                 <span>{video.channelName}</span>
                 <span className="text-white/50">•</span><span>{formatViews(video.viewCount)}</span>
                 <span className="text-white/50">•</span><span>{timeAgo(video.createdAt)}</span>
@@ -92,11 +92,11 @@ export default function HeroBanner({ videos }) {
               </div>
               {video.description && <p className="mt-4 text-[15px] text-white/80 leading-relaxed line-clamp-3">{video.description}</p>}
               {video.reasonTitle && (
-                <p className="mt-3 text-sm text-white/70">Vì bạn đã xem <span className="font-semibold text-white">{video.reasonTitle}</span></p>
+                <p className="mt-3 text-sm text-white/70">Because you watched <span className="font-semibold text-white">{video.reasonTitle}</span></p>
               )}
               <div className="mt-6 flex gap-3">
-                <Button size="lg" icon={IconPlay} to={watchUrl} className="!bg-white !text-fg hover:!bg-brand !shadow-none">Xem ngay</Button>
-                <Button size="lg" variant="secondary" icon={IconBookmark} onClick={() => onSave(video.id)} className="!bg-white/10 !text-white !border-white/30 hover:!bg-white/20 backdrop-blur">Lưu</Button>
+                <Button size="lg" icon={IconPlay} to={watchUrl} className="!bg-white !text-fg hover:!bg-brand !shadow-none">Watch now</Button>
+                <Button size="lg" variant="secondary" icon={IconBookmark} onClick={() => onSave(video.id)} className="!bg-white/10 !text-white !border-white/30 hover:!bg-white/20 backdrop-blur">Save</Button>
               </div>
             </div>
           </div>
@@ -107,17 +107,17 @@ export default function HeroBanner({ videos }) {
         <>
           {/* Dải bấm vô hình: trái 3,5%, phải 7% chiều rộng; nội dung lề trái 4,5% (tối thiểu cách dải trái 12px).
              Dải chỉ dùng chuột (tabIndex -1, không viền focus); bàn phím dùng ← → trên banner, viền focus quanh cả banner */}
-          <button type="button" onClick={() => go(index - 1)} aria-label="Phim trước" tabIndex={-1}
+          <button type="button" onClick={() => go(index - 1)} aria-label="Previous movie" tabIndex={-1}
             className="group absolute inset-y-0 left-0 w-[3.5%] z-10 cursor-pointer outline-none focus:outline-none focus-visible:outline-none">
             <span className="absolute inset-0 bg-gradient-to-r from-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
           </button>
-          <button type="button" onClick={() => go(index + 1)} aria-label="Phim sau" tabIndex={-1}
+          <button type="button" onClick={() => go(index + 1)} aria-label="Next movie" tabIndex={-1}
             className="group absolute inset-y-0 right-0 w-[7%] z-10 cursor-pointer outline-none focus:outline-none focus-visible:outline-none">
             <span className="absolute inset-0 bg-gradient-to-l from-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
           </button>
           <div className="absolute right-6 bottom-5 z-20 flex items-center gap-2">
             {videos.map((v, i) => (
-              <button key={v.id} type="button" onClick={() => go(i)} aria-label={`Chọn phim ${i + 1}: ${v.title}`} title={v.title}
+              <button key={v.id} type="button" onClick={() => go(i)} aria-label={`Select movie ${i + 1}: ${v.title}`} title={v.title}
                 className={`h-2 rounded-full transition-all duration-300 ${i === index ? 'w-7 bg-brand' : 'w-2 bg-white/40 hover:bg-white/70'}`} />
             ))}
           </div>

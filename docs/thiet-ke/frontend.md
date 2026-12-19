@@ -3,6 +3,8 @@
 > Code: `frontend/` (React 18 + Vite, file `.jsx`, react-router v6, Tailwind CSS v3, axios, hls.js; không dùng thư viện UI).
 > Chạy: `cd frontend && npm install && npm run dev` → http://localhost:5173
 
+> **Ngôn ngữ giao diện: tiếng Anh** (`quyet-dinh.md` H, 19/12/2026). Các tên nút/mục viết tiếng Việt bên dưới là tên nghiệp vụ, trên màn hình hiện tiếng Anh.
+
 ## 1. Ánh xạ lớp trong thiết kế → file thực tế
 
 Thiết kế Chương 3 đặt tên lớp giao diện theo file `.jsx`; code giữ đúng tên đó. Thuộc tính **tường minh** (btn…, out…, in…, …List) là phần tử trên giao diện; thuộc tính **ẩn** (user, video, playlists…) là state của component hoặc `AuthContext`.
@@ -20,7 +22,7 @@ Thiết kế Chương 3 đặt tên lớp giao diện theo file `.jsx`; code gi�
 | `ReportManagement.jsx` | Vi phạm | `src/pages/violation/ReportManagement.jsx` | reportList: list\<ReportItem\> (hình: tblReportList) → bảng; mỗi dòng: Chi tiết, **Xem video** (hộp phát video để xác minh — vai trò "WatchVideo" trong sơ đồ tuần tự vi phạm; phát được cả video đã khóa qua `GET /admin/violations/{id}/video`), **Xóa video** (= khóa video, C4), **Không vi phạm** (C5), có ô ghi chú admin. btnBack → "Quay lại trang quản trị". Thêm tab lọc trạng thái (API đã có `?status=`). |
 | *(bổ sung, F2)* | Đăng ký kênh | `src/components/video/SubscribeButton.jsx`, `src/pages/subscription/SubscriptionList.jsx` | Nút "Đăng ký / Đã đăng ký" + số người đăng ký cạnh tên kênh trong `WatchVideo` (kênh của mình: chỉ hiện số; khách: mời đăng nhập); trang "Kênh đã đăng ký" (Hủy đăng ký). |
 | *(bổ sung, F4–F5)* | Đăng ký kênh + Thông báo | `UserHome.jsx` (hàng "Từ các kênh bạn đăng ký"), `src/components/NotificationBell.jsx` | Hàng chỉ hiện khi đăng nhập và có video. Chuông ở `Topbar` (chỉ khi đăng nhập): số chưa đọc (badge đỏ, 9+), hỏi lại mỗi 30 s và khi quay lại tab; mở danh sách 10 thông báo mới nhất, bấm → đánh dấu đã đọc + mở `/watch`; "Đánh dấu tất cả đã đọc". |
-| `SearchBarComponent.jsx` | Tìm kiếm | `src/components/search/SearchBarComponent.jsx` (nằm trong `Topbar`) | insubSearch → ô nhập, btnSearch → nút kính lúp, txtHistory → danh sách từ khóa đã tìm (`utils/searchHistory.js`, localStorage = `WebCache`). txtSuggest (gợi ý từ Redis): chưa làm (G7). |
+| `SearchBarComponent.jsx` | Tìm kiếm | `src/components/search/SearchBarComponent.jsx` (nằm trong `Topbar`) | insubSearch → ô nhập, btnSearch → nút kính lúp, txtHistory → danh sách từ khóa đã tìm (`utils/searchHistory.js`, localStorage = `WebCache`). txtSuggest → gợi ý từ khóa từ Redis (`getSearchSuggestions` trong `api/search.js`, G8; từ khóa đã xóa khỏi lịch sử được ẩn khỏi gợi ý). |
 | `SearchResultPage.jsx` | Tìm kiếm | `src/pages/search/SearchResultPage.jsx` | videoList → `VideoGrid` + `VideoCard`. `source = "title"` (FastAPI lỗi) → dòng nhỏ "Đang hiển thị kết quả khớp tiêu đề". btnFilter: chưa làm (G7). |
 | `MyVideo.jsx`, `UploadModal.jsx`, `VideoEditor.jsx` | Upload (Vũ) | *chưa làm* — `src/pages/upload/` | Nút "Tải video lên" ở thanh trên hiện báo "Sắp ra mắt"; mục "Video của tôi" đã chừa sẵn (comment) trong `Sidebar.jsx`. |
 | Bình luận | Xem video (Vũ) | *chưa làm* — khối "Bình luận — sắp ra mắt" trong `WatchVideo.jsx` | |

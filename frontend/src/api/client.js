@@ -38,19 +38,19 @@ client.interceptors.response.use(
  * Lấy câu thông báo lỗi để hiện cho người dùng.
  * Ưu tiên câu backend trả về (message), sau đó câu dự phòng theo mã HTTP.
  */
-export function errorMessage(error, byStatus = {}, fallback = 'Đã có lỗi xảy ra, vui lòng thử lại.') {
-  if (!error?.response) return 'Không kết nối được máy chủ. Kiểm tra backend đã chạy chưa.';
+export function errorMessage(error, byStatus = {}, fallback = 'Something went wrong, please try again.') {
+  if (!error?.response) return 'Cannot reach the server. Check that the backend is running.';
   const { status, data } = error.response;
   if (byStatus[status]) return byStatus[status];
   const msg = typeof data === 'string' ? data : data?.message;
   const technical = /^(No message available|Forbidden|Unauthorized|Not Found)$|JSON parse|Exception|Required request/i;
   if (msg && msg.length < 300 && !technical.test(msg)) return msg;
   const defaults = {
-    400: 'Dữ liệu không hợp lệ.',
-    401: 'Bạn cần đăng nhập để thực hiện thao tác này.',
-    403: 'Bạn không có quyền thực hiện thao tác này.',
-    404: 'Không tìm thấy dữ liệu.',
-    409: 'Dữ liệu bị trùng hoặc đã được xử lý.',
+    400: 'Invalid data.',
+    401: 'You need to sign in to do this.',
+    403: 'You do not have permission to do this.',
+    404: 'Not found.',
+    409: 'Duplicate or already processed.',
   };
   return defaults[status] || fallback;
 }

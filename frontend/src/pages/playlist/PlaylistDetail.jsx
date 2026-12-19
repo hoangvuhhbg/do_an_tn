@@ -23,7 +23,7 @@ export default function PlaylistDetail() {
   const navigate = useNavigate();
   const [playlist, setPlaylist] = useState(null);
   const [error, setError] = useState(null);
-  usePageTitle(playlist?.name || 'Danh sách phát');
+  usePageTitle(playlist?.name || 'Playlist');
   const [toRemove, setToRemove] = useState(null);
   const [removing, setRemoving] = useState(false);
 
@@ -38,7 +38,7 @@ export default function PlaylistDetail() {
     try {
       await removeVideoFromPlaylist(id, toRemove.id);
       setPlaylist((p) => ({ ...p, videos: p.videos.filter((v) => v.id !== toRemove.id) }));
-      toast.success('Đã xóa video khỏi danh sách phát');
+      toast.success('Video removed from the playlist');
       setToRemove(null);
     } catch (e) {
       toast.error(errorMessage(e));
@@ -48,13 +48,13 @@ export default function PlaylistDetail() {
   }
 
   function onAddVideo() {
-    toast.info('Mở một video bất kỳ rồi bấm nút “Lưu” để thêm vào danh sách phát này.', { duration: 5000 });
+    toast.info('Open any video and click “Save” to add it to this playlist.', { duration: 5000 });
     navigate('/');
   }
 
   const back = (
     <Link to="/playlists" className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg mb-4">
-      <IconArrowLeft className="w-4 h-4" /> Quay lại danh sách phát của tôi
+      <IconArrowLeft className="w-4 h-4" /> Back to my playlists
     </Link>
   );
 
@@ -63,15 +63,15 @@ export default function PlaylistDetail() {
       <div className="page">
         {back}
         <EmptyState icon={error === 403 ? IconLock : IconPlaylist}
-          title={error === 403 ? 'Bạn không có quyền xem danh sách phát này' : 'Không tìm thấy danh sách phát'}
-          description={error === 403 ? 'Danh sách phát chỉ hiển thị với người tạo ra nó.' : 'Danh sách phát có thể đã bị xóa.'}
-          action={<Button to="/playlists">Về danh sách phát của tôi</Button>} />
+          title={error === 403 ? 'You do not have permission to view this playlist' : 'Playlist not found'}
+          description={error === 403 ? 'A playlist is only visible to its creator.' : 'The playlist may have been deleted.'}
+          action={<Button to="/playlists">Back to my playlists</Button>} />
       </div>
     );
   }
   if (error) {
-    return <div className="page">{back}<EmptyState icon={IconAlert} title="Không tải được danh sách phát"
-      action={<Button variant="secondary" onClick={load}>Thử lại</Button>} /></div>;
+    return <div className="page">{back}<EmptyState icon={IconAlert} title="Could not load the playlist"
+      action={<Button variant="secondary" onClick={load}>Retry</Button>} /></div>;
   }
 
   const videos = playlist?.videos || [];
@@ -88,13 +88,13 @@ export default function PlaylistDetail() {
               <Thumbnail src={videos[0]?.thumbnailUrl} title={playlist.name} className="shadow-card" />
               <h1 className="mt-5 text-2xl font-bold leading-tight break-words">{playlist.name}</h1>
               <p className="mt-2 text-sm text-muted">
-                {videos.length} video{totalSeconds > 0 && ` · ${formatDuration(totalSeconds)}`}
+                {videos.length} {videos.length === 1 ? 'video' : 'videos'}{totalSeconds > 0 && ` · ${formatDuration(totalSeconds)}`}
               </p>
-              <p className="text-sm text-subtle">Tạo ngày {formatDate(playlist.createdAt)} · Mã danh sách: #{playlist.id}</p>
+              <p className="text-sm text-subtle">Created {formatDate(playlist.createdAt)} · Playlist ID: #{playlist.id}</p>
               <div className="mt-6 flex gap-2">
                 <Button icon={IconPlay} disabled={!videos.length} className="flex-1"
-                  onClick={() => navigate(`/watch?v=${encodeURIComponent(videos[0].id)}`)}>Phát tất cả</Button>
-                <Button variant="secondary" icon={IconPlus} onClick={onAddVideo}>Thêm video</Button>
+                  onClick={() => navigate(`/watch?v=${encodeURIComponent(videos[0].id)}`)}>Play all</Button>
+                <Button variant="secondary" icon={IconPlus} onClick={onAddVideo}>Add video</Button>
               </div>
             </>
           ) : (
@@ -105,7 +105,7 @@ export default function PlaylistDetail() {
         {/* ---- danh sách video ---- */}
         <section className="card overflow-hidden">
           <div className="grid grid-cols-[48px_176px_minmax(0,1fr)_auto] gap-4 items-center px-5 py-3 border-b border-line table-head">
-            <span className="text-center">TT</span><span>Ảnh thu nhỏ</span><span>Tên video</span><span className="pr-2">Thao tác</span>
+            <span className="text-center">#</span><span>Thumbnail</span><span>Title</span><span className="pr-2">Actions</span>
           </div>
           {playlist === null ? (
             Array.from({ length: 4 }, (_, i) => (
@@ -114,9 +114,9 @@ export default function PlaylistDetail() {
               </div>
             ))
           ) : videos.length === 0 ? (
-            <EmptyState icon={IconPlaylist} title="Danh sách phát chưa có video"
-              description="Khi xem một video, bấm nút “Lưu” và chọn danh sách phát này để thêm video vào đây."
-              action={<Button icon={IconPlus} onClick={onAddVideo}>Tìm video để thêm</Button>} />
+            <EmptyState icon={IconPlaylist} title="This playlist has no videos"
+              description="While watching a video, click “Save” and choose this playlist to add it here."
+              action={<Button icon={IconPlus} onClick={onAddVideo}>Find videos to add</Button>} />
           ) : (
             <ul>
               {videos.map((v, i) => (
@@ -127,11 +127,11 @@ export default function PlaylistDetail() {
                   </Link>
                   <div className="min-w-0">
                     <Link to={`/watch?v=${encodeURIComponent(v.id)}`} className="font-semibold line-clamp-2 hover:text-accent">{v.title}</Link>
-                    <p className="text-[13px] text-muted mt-1 truncate">{v.channelName || 'Kênh ẩn danh'} · {formatViews(v.viewCount)}</p>
+                    <p className="text-[13px] text-muted mt-1 truncate">{v.channelName || 'Unknown channel'} · {formatViews(v.viewCount)}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="info" icon={IconPlay} to={`/watch?v=${encodeURIComponent(v.id)}`}>Xem video</Button>
-                    <Button size="sm" variant="danger" icon={IconTrash} onClick={() => setToRemove(v)}>Xóa khỏi playlist</Button>
+                    <Button size="sm" variant="info" icon={IconPlay} to={`/watch?v=${encodeURIComponent(v.id)}`}>Watch video</Button>
+                    <Button size="sm" variant="danger" icon={IconTrash} onClick={() => setToRemove(v)}>Remove from playlist</Button>
                   </div>
                 </li>
               ))}
@@ -141,8 +141,8 @@ export default function PlaylistDetail() {
       </div>
 
       <ConfirmModal open={!!toRemove} onClose={() => setToRemove(null)} onConfirm={onRemove} loading={removing}
-        title="Xóa video khỏi danh sách phát?" confirmText="Xóa khỏi playlist"
-        message={<>Video <b className="text-fg">“{toRemove?.title}”</b> sẽ bị xóa khỏi danh sách phát <b className="text-fg">“{playlist?.name}”</b>.</>} />
+        title="Remove video from playlist?" confirmText="Remove from playlist"
+        message={<>Video <b className="text-fg">“{toRemove?.title}”</b> will be removed from the playlist <b className="text-fg">“{playlist?.name}”</b>.</>} />
     </div>
   );
 }

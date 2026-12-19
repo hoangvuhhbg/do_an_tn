@@ -18,7 +18,7 @@ export default function SearchResultPage() {
   const [result, setResult] = useState(null);   // { source, videos }; null = đang tải
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  usePageTitle(q ? `${q} – Tìm kiếm` : 'Tìm kiếm');
+  usePageTitle(q ? `${q} – Search` : 'Search');
 
   useEffect(() => {
     if (!q) return undefined;
@@ -34,8 +34,8 @@ export default function SearchResultPage() {
   if (!q) {
     return (
       <div className="page">
-        <EmptyState icon={IconSearch} title="Bạn muốn tìm video gì?"
-          description="Nhập tiêu đề video hoặc từ khóa tiếng Anh vào ô tìm kiếm phía trên." />
+        <EmptyState icon={IconSearch} title="What do you want to watch?"
+          description="Type a video title or keyword in the search box above." />
       </div>
     );
   }
@@ -43,17 +43,17 @@ export default function SearchResultPage() {
   const videos = result?.videos || [];
   return (
     <div className="page">
-      <h1 className="page-title break-words">Kết quả cho “{q}”</h1>
+      <h1 className="page-title break-words">Results for “{q}”</h1>
       {result?.source === 'title' && videos.length > 0 && (
-        <p className="text-xs text-subtle mt-1">Đang hiển thị kết quả khớp tiêu đề</p>
+        <p className="text-xs text-subtle mt-1">Showing title matches only</p>
       )}
       <div className="mt-6">
         {error ? (
-          <EmptyState icon={IconAlert} title="Không tìm kiếm được" description={error}
-            action={<Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Thử lại</Button>} />
+          <EmptyState icon={IconAlert} title="Search failed" description={error}
+            action={<Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Retry</Button>} />
         ) : result && videos.length === 0 ? (
-          <EmptyState icon={IconSearch} title={`Không tìm thấy kết quả phù hợp cho từ khóa “${q}”`}
-            description="Hãy thử từ khóa tiếng Anh khác hoặc gõ đúng tiêu đề video." />
+          <EmptyState icon={IconSearch} title={`No results found for “${q}”`}
+            description="Try a different keyword or type the exact video title." />
         ) : (
           <VideoGrid videos={videos} loading={!result} />
         )}

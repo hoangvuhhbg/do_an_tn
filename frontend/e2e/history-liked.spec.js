@@ -10,17 +10,17 @@ test('lịch sử xem và video đã thích', async ({ page }) => {
   await loginUI(page, u.username);
 
   await page.goto('/history');
-  await expect(page).toHaveTitle(/Lịch sử xem · VideoHub/);
+  await expect(page).toHaveTitle(/Watch history · VideoHub/);
   await expect(page.getByText('Alien').first()).toBeVisible();
-  await page.getByRole('button', { name: /Xóa khỏi lịch sử/ }).first().click();
-  const confirm = page.getByRole('dialog').getByRole('button', { name: /Xóa/ });
+  await page.getByRole('button', { name: /Remove from history/ }).first().click();
+  const confirm = page.getByRole('dialog').getByRole('button', { name: /Remove/ });
   if (await confirm.count()) await confirm.last().click();
-  await expect(page.getByText('Bạn chưa xem video nào')).toBeVisible();
+  await expect(page.getByText("You haven't watched any videos yet")).toBeVisible();
 
   await page.goto('/liked');
-  await expect(page).toHaveTitle(/Video đã thích · VideoHub/);
+  await expect(page).toHaveTitle(/Liked videos · VideoHub/);
   await expect(page.getByText('The Empire Strikes Back').first()).toBeVisible();
   await api.post(`/api/v1/videos/${MOVIES.empire.id}/like`, null, u.token); // bỏ thích
   await page.reload();
-  await expect(page.getByText('Bạn chưa thích video nào')).toBeVisible();
+  await expect(page.getByText("You haven't liked any videos yet")).toBeVisible();
 });

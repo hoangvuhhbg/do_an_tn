@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (username, password) => {
     const jwt = await signin(username, password);
     const u = userFromToken(jwt);
-    if (!u) throw new Error('Token không hợp lệ');
+    if (!u) throw new Error('Invalid token');
     localStorage.setItem(TOKEN_KEY, jwt);
     setToken(jwt);
     return u;
@@ -45,7 +45,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       logout();
-      toast.warning('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
+      toast.warning('Your session has expired, please sign in again.');
       const here = location.pathname + location.search;
       navigate(`/login?redirect=${encodeURIComponent(here)}`, { replace: true });
     });
@@ -57,7 +57,7 @@ export function AuthProvider({ children }) {
     const ms = user.exp * 1000 - Date.now();
     const t = setTimeout(() => {
       logout();
-      toast.warning('Phiên đăng nhập đã hết hạn.');
+      toast.warning('Your session has expired.');
     }, Math.min(Math.max(ms, 0), 2 ** 31 - 1));
     return () => clearTimeout(t);
   }, [user, logout, toast]);

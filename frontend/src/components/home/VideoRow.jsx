@@ -15,7 +15,7 @@ export default function VideoRow({ title, icon: Icon, subtitle, videos, onSeeAll
         </div>
         {onSeeAll && (
           <button onClick={onSeeAll} className="text-sm font-semibold text-muted hover:text-fg inline-flex items-center gap-1">
-            Xem tất cả <IconChevronRight className="w-4 h-4" />
+            View all <IconChevronRight className="w-4 h-4" />
           </button>
         )}
       </div>

@@ -42,10 +42,10 @@ public class PlaylistService {
     public PlaylistSummaryDTO create(Long userId, String rawName) {
         String name = rawName == null ? "" : rawName.trim();
         if (name.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên playlist không được rỗng");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Playlist name is required");
         }
         if (name.length() > MAX_NAME) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên playlist tối đa " + MAX_NAME + " ký tự");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Playlist name must be at most " + MAX_NAME + " characters");
         }
         Playlist p = new Playlist();
         p.setName(name);
@@ -73,12 +73,12 @@ public class PlaylistService {
     public PlaylistVideoStateDTO addVideo(Long userId, Long playlistId, String videoId) {
         Playlist p = requireOwned(userId, playlistId);
         if (videoId == null || videoId.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu videoId");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "videoId is required");
         }
         Video video = videoRepository.findById(videoId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy video " + videoId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
         if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Video đã bị khóa, không thể thêm vào playlist");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is blocked and cannot be added to a playlist");
         }
         if (!itemRepository.existsByPlaylist_IdAndVideo_Id(playlistId, videoId)) {
             PlaylistItem item = new PlaylistItem();
@@ -117,9 +117,9 @@ public class PlaylistService {
     /** 404 nếu không có playlist, 403 nếu không phải của mình. */
     private Playlist requireOwned(Long userId, Long playlistId) {
         Playlist p = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy playlist " + playlistId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found: " + playlistId));
         if (!p.getUser().getId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Không có quyền với playlist này");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this playlist");
         }
         return p;
     }

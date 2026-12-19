@@ -1,12 +1,12 @@
 // Tạo tài khoản demo cố định cho ảnh chụp báo cáo (chạy lại được, không trùng):
 //   node e2e/seed-demo.js
-// demo / "Người dùng Demo" / DEMO_PASSWORD. Xem hết Star Wars + Thích; playlist "Phim yêu thích" 4 phim;
-// đăng ký kênh "VideoHub Originals" (kenh1) và "Góc Điện Ảnh" (kenh2) (quyết định F). Chạy lại sau script 06
+// demo / "Demo User" / DEMO_PASSWORD. Xem hết Star Wars + Thích; playlist "Favorite Movies" 4 phim;
+// đăng ký kênh "VideoHub Originals" (kenh1) và "Cinema Corner" (kenh2) (quyết định F). Chạy lại sau script 06
 // (script 06 tạo lại kênh mẫu với id mới nên lượt đăng ký cũ mất).
 // Script 06 chỉ xóa user^[0-9]+$ và kenh[1-5] nên không đụng tài khoản này.
 import { api, signup, tokenOf, MOVIES, sql } from './helpers.js';
 
-const r = await signup('demo', 'Người dùng Demo');
+const r = await signup('demo', 'Demo User');
 console.log('signup demo →', r.status === 200 || r.status === 201 ? 'tạo mới' : `đã có (${r.status})`);
 const token = await tokenOf('demo');
 
@@ -15,8 +15,8 @@ const like = await api.get(`/api/v1/videos/${MOVIES.starWars.id}/like`, token);
 if (!like.data.liked) await api.post(`/api/v1/videos/${MOVIES.starWars.id}/like`, null, token);
 
 const lists = (await api.get('/api/v1/playlists', token)).data;
-let pl = lists.find((p) => p.name === 'Phim yêu thích');
-if (!pl) pl = (await api.post('/api/v1/playlists', { name: 'Phim yêu thích' }, token)).data;
+let pl = lists.find((p) => p.name === 'Favorite Movies');
+if (!pl) pl = (await api.post('/api/v1/playlists', { name: 'Favorite Movies' }, token)).data;
 for (const m of [MOVIES.starWars, MOVIES.empire, MOVIES.alien, MOVIES.bladeRunner]) {
   const x = await api.post(`/api/v1/playlists/${pl.id}/videos`, { videoId: m.id }, token);
   console.log('thêm', m.title, '→', x.status);

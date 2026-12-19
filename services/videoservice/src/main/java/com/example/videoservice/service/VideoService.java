@@ -74,12 +74,12 @@ public class VideoService {
                 minioClient.makeBucket(MakeBucketArgs.builder().bucket(rawBucket).build());
             }
         } catch (Exception e) {
-            throw new RuntimeException("Lỗi kiểm tra bucket MinIO: " + e.getMessage());
+            throw new RuntimeException("Failed to check MinIO bucket: " + e.getMessage());
         }
 
         String fileName = file.getOriginalFilename();
         if (fileName == null || !fileName.contains(".")) {
-            throw new Exception("Tên tệp không hợp lệ");
+            throw new Exception("Invalid file name");
         }
 
         String extension = fileName.substring(fileName.lastIndexOf(".")).toLowerCase();
@@ -117,10 +117,10 @@ public class VideoService {
 
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Không tìm thấy video: " + videoId));
+                        HttpStatus.NOT_FOUND, "Video not found: " + videoId));
 
         if (video.getUploader() == null || !userId.equals(video.getUploader().getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không phải chủ của video này");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not the owner of this video");
         }
 
         if (!VideoStatus.DRAFT.name().equals(video.getStatus())) {
@@ -195,7 +195,7 @@ public class VideoService {
                 completed ? result.getDurationSeconds() : null,
                 LocalDateTime.now());
         if (updated == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy video: " + videoId);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId);
         }
         if (completed) {
             // Module gợi ý: sau khi commit sẽ gọi FastAPI tạo embedding (xem recommendation.service.EmbeddingListener)
@@ -206,7 +206,7 @@ public class VideoService {
     private String saveThumbnail(String videoId, MultipartFile file) {
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
-            throw new IllegalArgumentException("Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WEBP.");
+            throw new IllegalArgumentException("Only JPG, PNG or WEBP images are supported.");
         }
         String objectKey = videoId;
         try (InputStream is = file.getInputStream()) {
@@ -231,7 +231,7 @@ public class VideoService {
                     : minioEndpoint;
             return base + "/" + thumbnailBucket + "/" + objectKey;
         } catch (Exception e) {
-            throw new RuntimeException("Lỗi khi lưu thumbnail lên MinIO cho video " + videoId, e);
+            throw new RuntimeException("Failed to save thumbnail to MinIO for video " + videoId, e);
         }
     }
 }

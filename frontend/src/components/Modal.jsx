@@ -29,7 +29,7 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
             <h2 className="text-lg font-semibold">{title}</h2>
             {subtitle && <p className="text-sm text-muted mt-0.5">{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="p-1.5 -mr-1.5 rounded-full text-muted hover:text-fg hover:bg-surface-2" aria-label="Đóng">
+          <button onClick={onClose} className="p-1.5 -mr-1.5 rounded-full text-muted hover:text-fg hover:bg-surface-2" aria-label="Close">
             <IconX />
           </button>
         </div>
@@ -43,7 +43,7 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
 
 /** Hộp xác nhận (Xóa, Khóa video…). children: nội dung thêm như ô ghi chú. */
 export function ConfirmModal({
-  open, onClose, onConfirm, title, message, confirmText = 'Xác nhận', cancelText = 'Hủy',
+  open, onClose, onConfirm, title, message, confirmText = 'Confirm', cancelText = 'Cancel',
   variant = 'danger', loading = false, children,
 }) {
   const color = variant === 'danger' ? 'text-danger-fg bg-danger/10' : 'text-accent bg-accent-soft';

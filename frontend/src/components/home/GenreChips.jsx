@@ -18,7 +18,7 @@ export default function GenreChips({ genres, value, onChange }) {
   return (
     <div className="sticky top-14 z-20 -mx-8 px-8 py-3 bg-bg/90 backdrop-blur border-b border-line">
       <ScrollRow className="gap-2 px-0" deps={[genres.length]} testId="genre-chips">
-        {chip('', 'Tất cả')}
+        {chip('', 'All')}
         {genres.map((g) => chip(g, genreLabel(g)))}
       </ScrollRow>
     </div>

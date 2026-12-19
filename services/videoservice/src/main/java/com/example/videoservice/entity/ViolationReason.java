@@ -2,11 +2,11 @@ package com.example.videoservice.entity;
 
 /** Lý do báo cáo cố định (quyết định C2). */
 public enum ViolationReason {
-    COPYRIGHT("Vi phạm bản quyền"),
-    NOT_FOR_CHILDREN("Không phù hợp với trẻ em"),
-    VIOLENCE("Nội dung bạo lực"),
+    COPYRIGHT("Copyright infringement"),
+    NOT_FOR_CHILDREN("Not suitable for children"),
+    VIOLENCE("Violent content"),
     SPAM("Spam"),
-    OTHER("Khác");
+    OTHER("Other");
 
     private final String label;
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getSearchSuggestions } from '../../api/search';
-import { getHistory, matchHistory, removeHistory, saveHistory } from '../../utils/searchHistory';
+import { getHidden, getHistory, matchHistory, normalizeKeyword, removeHistory, saveHistory } from '../../utils/searchHistory';
 import { IconClock, IconSearch, IconX } from '../icons.jsx';
 
 /**
@@ -40,7 +40,7 @@ export default function SearchBarComponent() {
         if (!open) return undefined;
         let ignore = false;
         const timer = setTimeout(() => {
-            getSearchSuggestions(query.trim(), 8)
+            getSearchSuggestions(query.trim(), 20)   // lấy dư để bù các mục bị ẩn
                 .then((list) => !ignore && setSuggestions(list))
                 .catch(() => !ignore && setSuggestions([]));
         }, 250);
@@ -65,8 +65,11 @@ export default function SearchBarComponent() {
     }
 
     const matched = matchHistory(history, query);
-    const historySet = new Set(matched.map((item) => item.toLowerCase()));
-    const filteredSuggestions = suggestions.filter((item) => !historySet.has(item.toLowerCase()));
+    const historySet = new Set(matched.map(normalizeKeyword));
+    const hidden = getHidden(userId);
+    const filteredSuggestions = suggestions
+        .filter((item) => !historySet.has(normalizeKeyword(item)) && !hidden.has(normalizeKeyword(item)))
+        .slice(0, 8);
     const hasDropdown = matched.length > 0 || filteredSuggestions.length > 0;
 
     return (
@@ -76,14 +79,14 @@ export default function SearchBarComponent() {
                 <input ref={inputRef} value={query} maxLength={200} autoComplete="off"
                        onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
                        onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-                       placeholder="Tìm theo tiêu đề hoặc từ khóa tiếng Anh" aria-label="Từ khóa tìm kiếm"
+                       placeholder="Search by title or keyword" aria-label="Search query"
                        className="flex-1 min-w-0 h-10 px-4 bg-surface border border-line rounded-l-full text-sm placeholder:text-subtle focus:outline-none focus:border-accent/70" />
-                <button type="submit" className="h-10 px-5 bg-surface-2 border border-l-0 border-line rounded-r-full text-muted hover:text-fg" aria-label="Tìm kiếm">
+                <button type="submit" className="h-10 px-5 bg-surface-2 border border-l-0 border-line rounded-r-full text-muted hover:text-fg" aria-label="Search">
                     <IconSearch />
                 </button>
 
                 {open && hasDropdown && (
-                    <ul aria-label="Lịch sử và gợi ý tìm kiếm" className="absolute top-full inset-x-0 mt-1.5 card shadow-pop py-2 animate-slide-up">
+                    <ul aria-label="Search history and suggestions" className="absolute top-full inset-x-0 mt-1.5 card shadow-pop py-2 animate-slide-up">
                         {matched.map((item) => (
                             <li key={`h-${item}`} className="flex items-center hover:bg-surface-2">
                                 <button type="button" onClick={() => submit(item)}
@@ -92,7 +95,7 @@ export default function SearchBarComponent() {
                                     <span className="truncate">{item}</span>
                                 </button>
                                 <button type="button" onClick={() => setHistory(removeHistory(userId, item))}
-                                        className="p-2 mr-2 rounded-full text-subtle hover:text-fg" aria-label={`Xóa “${item}” khỏi lịch sử tìm kiếm`}>
+                                        className="p-2 mr-2 rounded-full text-subtle hover:text-fg" aria-label={`Remove “${item}” from search history`}>
                                     <IconX className="w-4 h-4" />
                                 </button>
                             </li>

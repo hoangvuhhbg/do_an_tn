@@ -34,7 +34,7 @@ export default function WatchVideo() {
 
     const [data, setData] = useState(null); // { video, url }
     const [error, setError] = useState(null);
-    usePageTitle(data?.video?.title || (error ? 'Không xem được video' : 'Đang tải…'));
+    usePageTitle(data?.video?.title || (error ? 'Video unavailable' : 'Loading…'));
     const [related, setRelated] = useState(null);
     const [like, setLike] = useState({ liked: false, likeCount: 0 });
     const [liking, setLiking] = useState(false);
@@ -110,14 +110,14 @@ export default function WatchVideo() {
     // ---- thao tác ----
     const requireLogin = (what) => {
         if (isAuthenticated) return true;
-        toast.info(`Đăng nhập để ${what}.`, {
-            action: { label: 'Đăng nhập ngay', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
+        toast.info(`Sign in to ${what}.`, {
+            action: { label: 'Sign in now', onClick: () => navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`) },
         });
         return false;
     };
 
     async function onLike() {
-        if (!requireLogin('thích video')) return;
+        if (!requireLogin('like videos')) return;
         setLiking(true);
         try {
             setLike(await toggleLike(videoId));
@@ -132,7 +132,7 @@ export default function WatchVideo() {
         const link = `${window.location.origin}/watch?v=${videoId}`;
         try {
             await navigator.clipboard.writeText(link);
-            toast.success('Đã sao chép liên kết video.');
+            toast.success('Video link copied.');
         } catch {
             toast.info(link);
         }
@@ -142,25 +142,25 @@ export default function WatchVideo() {
 
     if (!videoId || error === 'notfound') {
         return (
-            <EmptyState icon={IconVideo} className="min-h-[70vh]" title="Video không tồn tại hoặc đã bị gỡ"
-                        description="Video có thể đã bị xóa, bị khóa do vi phạm tiêu chuẩn cộng đồng hoặc đường dẫn không đúng."
-                        action={<Button to="/">Về trang chủ</Button>} />
+            <EmptyState icon={IconVideo} className="min-h-[70vh]" title="This video does not exist or has been removed"
+                        description="It may have been deleted or blocked for violating community guidelines, or the link is wrong."
+                        action={<Button to="/">Back to home</Button>} />
         );
     }
     if (error) {
-        return <EmptyState className="min-h-[70vh]" title="Không tải được video" description={error}
-                           action={<Button variant="secondary" onClick={() => window.location.reload()}>Thử lại</Button>} />;
+        return <EmptyState className="min-h-[70vh]" title="Could not load the video" description={error}
+                           action={<Button variant="secondary" onClick={() => window.location.reload()}>Retry</Button>} />;
     }
 
     const video = data?.video;
-    const channel = video?.uploader?.displayName || video?.uploader?.username || 'Kênh ẩn danh';
+    const channel = video?.uploader?.displayName || video?.uploader?.username || 'Unknown channel';
     const genres = splitGenres(video?.genre);
     const playable = video?.status === 'COMPLETED';
 
     return (
         <div className="px-8 py-6 max-w-[1720px] mx-auto">
             <button onClick={goBack} className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
-                <IconArrowLeft className="w-4 h-4" /> Quay lại
+                <IconArrowLeft className="w-4 h-4" /> Back
             </button>
 
             <div className="grid grid-cols-[minmax(0,1fr)_400px] gap-8">
@@ -175,8 +175,8 @@ export default function WatchVideo() {
                             <div className="aspect-video rounded-2xl bg-surface border border-line grid place-items-center text-center p-8">
                                 <div>
                                     <IconVideo className="w-10 h-10 mx-auto text-muted" />
-                                    <p className="mt-3 font-semibold">Video đang được xử lý</p>
-                                    <p className="text-sm text-muted mt-1">Video sẽ sẵn sàng sau khi chuyển mã xong. Vui lòng quay lại sau.</p>
+                                    <p className="mt-3 font-semibold">This video is being processed</p>
+                                    <p className="text-sm text-muted mt-1">It will be ready once transcoding finishes. Please check back later.</p>
                                 </div>
                             </div>
                         )
@@ -192,7 +192,7 @@ export default function WatchVideo() {
                                     <Avatar name={channel} size={44} />
                                     <div className="min-w-0">
                                         <p className="font-semibold truncate">{channel}</p>
-                                        <p className="text-xs text-muted">Kênh</p>
+                                        <p className="text-xs text-muted">Channel</p>
                                     </div>
                                     <div className="ml-3"><SubscribeButton channelId={video.uploader?.id} /></div>
                                 </div>
@@ -202,19 +202,19 @@ export default function WatchVideo() {
                       ${like.liked ? 'bg-accent text-white hover:bg-accent-hover' : 'bg-surface-2 hover:bg-surface-3'}`}
                                             aria-pressed={like.liked}>
                                         <IconThumbUp filled={like.liked} className="w-5 h-5" />
-                                        {like.liked ? 'Đã thích' : 'Thích'}
+                                        {like.liked ? 'Liked' : 'Like'}
                                         <span className={`pl-2 border-l ${like.liked ? 'border-white/30' : 'border-line'}`}>{formatCompact(like.likeCount)}</span>
                                     </button>
                                     <PillButton icon={IconBookmark} filled={saved}
-                                                onClick={() => requireLogin('lưu video vào danh sách phát') && setSaveOpen(true)}>Lưu</PillButton>
-                                    <PillButton icon={IconShare} onClick={onShare}>Chia sẻ</PillButton>
-                                    <PillButton icon={IconFlag} onClick={() => requireLogin('báo cáo video') && setReportOpen(true)}>Báo cáo</PillButton>
+                                                onClick={() => requireLogin('save videos to playlists') && setSaveOpen(true)}>Save</PillButton>
+                                    <PillButton icon={IconShare} onClick={onShare}>Share</PillButton>
+                                    <PillButton icon={IconFlag} onClick={() => requireLogin('report videos') && setReportOpen(true)}>Report</PillButton>
                                 </div>
                             </div>
 
                             <div className="mt-5 rounded-xl bg-surface border border-line p-4">
                                 <div className="flex items-center gap-2 flex-wrap text-sm font-semibold">
-                                    <span title={formatDate(video.createdAt)}>Đăng {timeAgo(video.createdAt)}</span>
+                                    <span title={formatDate(video.createdAt)}>Uploaded {timeAgo(video.createdAt)}</span>
                                     {genres.map((g) => <Badge key={g}>{genreLabel(g)}</Badge>)}
                                 </div>
                                 {video.description ? (
@@ -224,20 +224,20 @@ export default function WatchVideo() {
                                         </p>
                                         {video.description.length > 240 && (
                                             <button onClick={() => setExpanded((x) => !x)} className="mt-1 text-sm font-semibold text-muted hover:text-fg">
-                                                {expanded ? 'Ẩn bớt' : 'Xem thêm'}
+                                                {expanded ? 'Show less' : 'Show more'}
                                             </button>
                                         )}
                                     </>
                                 ) : (
-                                    <p className="mt-2 text-sm text-subtle">Video chưa có mô tả.</p>
+                                    <p className="mt-2 text-sm text-subtle">No description.</p>
                                 )}
                             </div>
 
                             <div className="mt-6 rounded-xl border border-dashed border-line p-6 flex items-center gap-4 text-muted">
                                 <IconMessage className="w-6 h-6" />
                                 <div>
-                                    <p className="font-semibold text-fg">Bình luận</p>
-                                    <p className="text-sm">Tính năng bình luận sắp ra mắt.</p>
+                                    <p className="font-semibold text-fg">Comments</p>
+                                    <p className="text-sm">Comments are coming soon.</p>
                                 </div>
                             </div>
                         </>
@@ -252,12 +252,12 @@ export default function WatchVideo() {
 
                 {/* ---- cột phải: video liên quan ---- */}
                 <aside>
-                    <h2 className="text-lg font-bold mb-4">Video liên quan</h2>
+                    <h2 className="text-lg font-bold mb-4">Related videos</h2>
                     <div className="space-y-4">
                         {related === null
                             ? Array.from({ length: 8 }, (_, i) => <VideoCardSkeleton key={i} horizontal />)
                             : related.length === 0
-                                ? <p className="text-sm text-muted">Chưa có video liên quan.</p>
+                                ? <p className="text-sm text-muted">No related videos yet.</p>
                                 : related.map((v) => <VideoCard key={v.id} video={v} horizontal />)}
                     </div>
                 </aside>

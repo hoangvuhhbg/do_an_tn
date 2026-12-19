@@ -13,20 +13,20 @@ export default function AuthLayout() {
         <Link to="/" className="relative"><Logo /></Link>
         <div className="relative max-w-lg">
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight">
-            Xem, lưu và khám phá video <span className="text-accent">dành riêng cho bạn.</span>
+            Watch, save and discover videos <span className="text-accent">made for you.</span>
           </h1>
           <p className="mt-4 text-muted leading-relaxed">
-            Hệ gợi ý học từ lịch sử xem và lượt thích của bạn để đề xuất những video có nội dung tương tự.
+            Our recommender learns from your watch history and likes to suggest videos with similar content.
           </p>
           <ul className="mt-8 space-y-3 text-sm text-fg/85">
-            {['Gợi ý video cá nhân hóa theo nội dung', 'Danh sách phát để lưu video yêu thích', 'Cộng đồng an toàn với cơ chế báo cáo vi phạm'].map((t) => (
+            {['Personalized content-based recommendations', 'Playlists for your favorite videos', 'A safe community with violation reporting'].map((t) => (
               <li key={t} className="flex items-center gap-3">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent" />{t}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-subtle">© 2026 VideoHub · Đồ án tốt nghiệp ngành Công nghệ thông tin</p>
+        <p className="relative text-xs text-subtle">© 2026 VideoHub · Information Technology graduation project</p>
       </section>
       <section className="flex items-center justify-center p-12">
         <div className="w-full max-w-sm">

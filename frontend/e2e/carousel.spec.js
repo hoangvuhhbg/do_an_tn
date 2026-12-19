@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const slides = (page) => page.locator('.hero-carousel > div[aria-hidden]');
-const dots = (page) => page.locator('button[aria-label^="Chọn phim"]');
+const dots = (page) => page.locator('button[aria-label^="Select movie"]');
 const activeIdx = async (page) => {
   const n = await dots(page).count();
   for (let i = 0; i < n; i++) if ((await dots(page).nth(i).getAttribute('class')).includes('w-7')) return i;
@@ -24,9 +24,9 @@ test.describe('băng chuyền banner', () => {
   test('bấm mép phải/trái chuyển phim', async ({ page }) => {
     await dots(page).nth(0).click();
     await page.mouse.move(0, 0);
-    await page.getByRole('button', { name: 'Phim sau' }).click({ force: true });
+    await page.getByRole('button', { name: 'Next movie' }).click({ force: true });
     await expect.poll(() => activeIdx(page)).toBe(1);
-    await page.getByRole('button', { name: 'Phim trước' }).click({ force: true });
+    await page.getByRole('button', { name: 'Previous movie' }).click({ force: true });
     await expect.poll(() => activeIdx(page)).toBe(0);
   });
 

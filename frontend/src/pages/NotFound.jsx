@@ -3,10 +3,10 @@ import EmptyState from '../components/EmptyState.jsx';
 import Button from '../components/Button.jsx';
 
 export default function NotFound() {
-  usePageTitle('Không tìm thấy trang');
+  usePageTitle('Page not found');
   return (
-    <EmptyState className="min-h-[70vh]" title="Không tìm thấy trang"
-      description="Đường dẫn bạn truy cập không tồn tại hoặc đã bị thay đổi."
-      action={<Button to="/">Về trang chủ</Button>} />
+    <EmptyState className="min-h-[70vh]" title="Page not found"
+      description="The page you requested does not exist or has been moved."
+      action={<Button to="/">Back to home</Button>} />
   );
 }

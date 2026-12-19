@@ -62,7 +62,7 @@ cat <<MSG
 ✅ Hệ thống đã sẵn sàng
    Trang chủ : http://localhost:5173
    Gateway   : http://localhost:8080   (mọi /api đi qua đây)
-   Demo      : demo / $(get_env DEMO_PASSWORD)   (Người dùng Demo)
+   Demo      : demo / $(get_env DEMO_PASSWORD)   (Demo User)
    Admin     : $(get_env ADMIN_USERNAME) / $(get_env ADMIN_PASSWORD)
    MinIO     : http://localhost:9001   |   Tắt tất cả: ./stop-all.sh
 MSG

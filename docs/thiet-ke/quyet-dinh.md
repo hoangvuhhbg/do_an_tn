@@ -79,12 +79,12 @@
     - **Lịch sử xem giả lập từ u.data:** mỗi đánh giá = một WatchHistory; tỉ lệ xem = 20% × số sao ± 5% (ngẫu nhiên, seed cố định), `completed` khi ≥ 90% (thực tế: các lượt 5 sao). Đánh giá ≥ 4 sao → thêm một Like. Số giây xem tính trên thời lượng file phát chung. Thời gian lượt xem (gốc ~7 tháng) được **co giãn vào 150 ngày gần nhất**: lượt mới nhất = lúc chạy script, giữ thứ tự và tỉ lệ khoảng cách giữa các lượt *(sửa 02/12/2026, Bước 5b)*.
     - **Ngày đăng video mẫu** *(Bước 5b)*: trước đây là ngày phát hành phim (hiện "49 năm trước"). Nay `created_at` = ngẫu nhiên (seed cố định) trong [lúc chạy − 180 ngày, lượt xem đầu tiên của video − 1 giờ], nên video luôn "đăng" trước lượt xem đầu tiên. Vì lịch sử gốc dài ~7 tháng, phải nén lịch sử xem (ý trên) mới thỏa cả hai điều kiện.
     - **Kênh và thể loại tách riêng** *(sửa 02/12/2026)*: kênh là **người đăng**, thể loại là **nhãn của từng video** (`Video.genre`, hiện thành chip tiếng Việt trên thẻ video). Không còn chia kênh theo thể loại (cách cũ cho ra tên kênh như "Hoạt Hình Vui" lẫn lộn với nhãn thể loại).
-    - **Tên kênh**: cột `users.display_name` (`Member.displayName`). 5 kênh mẫu có tên trung tính, không chứa từ chỉ thể loại: `kenh1` "VideoHub Originals", `kenh2` "Góc Điện Ảnh", `kenh3` "Rạp Phim Tại Gia", `kenh4` "Phim Hay Mỗi Ngày", `kenh5` "Cine Club". `channelName` = display_name, không có thì username.
+    - **Tên kênh**: cột `users.display_name` (`Member.displayName`). 5 kênh mẫu có tên trung tính, không chứa từ chỉ thể loại: `kenh1` "VideoHub Originals", `kenh2` "Cinema Corner", `kenh3` "Home Theater", `kenh4` "Daily Picks", `kenh5` "Cine Club". `channelName` = display_name, không có thì username.
     - **Chia video cho kênh:** chia đều xoay vòng theo thứ tự phim (hàm `assign_channels` trong script 06; mỗi kênh ~325 video), trừ các phim cùng nhóm trong bảng kịch bản goi-y.md được ghi cứng cùng kênh:
       - "VideoHub Originals": Star Wars, The Empire Strikes Back, Return of the Jedi.
-      - "Góc Điện Ảnh": Alien, Blade Runner, Star Trek: First Contact.
-      - Independence Day (có trong bảng "Video liên quan") không ghi cứng, rơi vào "Phim Hay Mỗi Ngày".
-      - **Cột "Kênh" trong báo cáo (goi-y.md) cần sửa:** "Phim Kinh Điển" → "VideoHub Originals"; "Kênh Điện Ảnh" → "Góc Điện Ảnh"; "Phim Hành Động" (Independence Day) → "Phim Hay Mỗi Ngày".
+      - "Cinema Corner": Alien, Blade Runner, Star Trek: First Contact.
+      - Independence Day (có trong bảng "Video liên quan") không ghi cứng, rơi vào "Daily Picks".
+      - **Cột "Kênh" trong báo cáo (goi-y.md) cần sửa:** "Phim Kinh Điển" → "VideoHub Originals"; "Kênh Điện Ảnh" → "Cinema Corner"; "Phim Hành Động" (Independence Day) → "Daily Picks".
       Thuật toán gợi ý không dùng thông tin kênh nên không bị ảnh hưởng.
     - **Ảnh thu nhỏ ngang** *(Bước 5b)*: script `07_fetch_backdrops.py` lấy `backdrop_path` trên TMDb (`GET /movie/{tmdb_id}`, có cache `data/interim/tmdb_backdrop_cache.jsonl`, nghỉ 0,05 s giữa các lần gọi, tự đợi khi gặp 429); `thumbnail_url` = backdrop w780, phim không có backdrop giữ poster w342.
     - **Tài khoản mẫu:** `user1…user943` (từ u.user) và 5 kênh `kenh1…kenh5` làm uploader (chia đều, xem ý "Chia video cho kênh" ở trên), role USER, cùng mật khẩu `DEMO_PASSWORD` trong `.env` (băm BCrypt cost 10 như user-service).
@@ -92,13 +92,14 @@
 
 11. ✅ **Thuật toán `recommend_for_user`:** trọng số mỗi video = `min(tổng giây đã xem / durationSeconds, 1) + α` nếu đã thích, **α = 0.5**; video chỉ thích mà chưa xem có trọng số α. Vector sở thích = trung bình có trọng số các embedding, chuẩn hóa độ dài 1. Loại mọi video đã xem hoặc đã thích. Chưa có tương tác → trả rỗng (backend lấy video phổ biến).
 12. ✅ **Video phổ biến:** điểm = lượt xem + lượt thích trong 30 ngày, bằng điểm thì video mới hơn đứng trước; "Video liên quan" khi fallback loại chính video đang xem. API trả `{ source: "personal" | "related" | "popular", videos: [...] }`, mỗi video gồm id, title, thumbnailUrl, channelName, viewCount (tổng WatchHistory), durationSeconds, createdAt.
-13. ✅ **Cache và timeout:** key Redis `rec:user:{userId}` (JSON danh sách id), TTL 10 phút, chỉ lưu khi có kết quả cá nhân. RecommendationClient timeout 2 giây. `GET /api/v1/recommendations` không bắt buộc JWT.
+13. ✅ **Cache và timeout:** key Redis `rec:user:{userId}` (JSON danh sách gợi ý kèm số phiên bản), TTL 10 phút, chỉ lưu khi có kết quả cá nhân. RecommendationClient timeout 2 giây. `GET /api/v1/recommendations` không bắt buộc JWT.
+    - *(19/12/2026)* Cache bị xóa **sau khi** transaction thích / ghi tiến độ / xóa lịch sử commit. Mỗi lần như vậy còn tăng `rec:ver:{userId}`; kết quả cache mang phiên bản cũ (do request gợi ý chạy song song ghi vào) bị bỏ qua.
 
 14. ✅ **Giải thích gợi ý: "Vì bạn đã xem …" và "Phù hợp xx%"** *(bổ sung so với báo cáo, Bước 5b)*.
     - FastAPI `GET /recommendations/users/{id}` trả thêm `items` (giữ nguyên `video_ids` để client cũ chạy được). Danh sách và thứ tự video **không đổi** so với D11; chỉ thêm giải thích:
       - `match_score` = cosine giữa video gợi ý và vector sở thích của user (chính là tiêu chí xếp hạng, nên giảm dần theo thứ tự).
       - Lý do = video user đã xem (một phần) hoặc đã thích có embedding gần video gợi ý nhất (cosine lớn nhất); trả `reason_title`, `reason_score`.
-    - Spring Boot chuyển tiếp `reasonTitle`, `matchScore` trong `VideoCardDTO` (null với video phổ biến / liên quan / playlist). Cache `rec:user:{id}` lưu `[{id, reasonTitle, matchScore}]`; cache định dạng cũ coi như không có.
+    - Spring Boot chuyển tiếp `reasonTitle`, `matchScore` trong `VideoCardDTO` (null với video phổ biến / liên quan / playlist). Cache `rec:user:{id}` lưu `{version, items: [{id, reasonTitle, matchScore}]}`; cache định dạng cũ coi như không có.
     - Giao diện: **phần trăm phù hợp = round((cos + 1) / 2 × 100)** — đưa cosine từ [−1, 1] về [0, 100]. Với dữ liệu thật: cos 0,40 → 70%, 0,69 → 85%.
 15. ✅ **Trang "Lịch sử xem" và "Video đã thích"** *(bổ sung so với báo cáo, Bước 5b)*: hiện chính dữ liệu đầu vào của thuật toán để người dùng hiểu vì sao được gợi ý.
     - `GET /api/v1/me/history?page=&size=`: mỗi video một dòng (lần xem gần nhất, tổng giây đã xem tối đa bằng thời lượng, đã xem hết chưa), mới nhất trước, chỉ video COMPLETED.
@@ -167,7 +168,7 @@
    - `shark` → "Swimming with Sharks" (phim hài về Hollywood) đứng trước "Jaws", do ưu tiên khớp tiêu đề.
    - Đầu từ chỉ tính sau dấu cách: "man" không khớp "Spider-Man". Gõ tiếng Việt không dấu ("nau pho") không khớp tiêu đề có dấu.
 4. ✅ **Bù embedding:** D2 chỉ gọi tạo embedding một lần khi video COMPLETED; FastAPI tắt đúng lúc đó thì video không bao giờ tìm được theo nghĩa. Nay mỗi lần khởi động, FastAPI tạo embedding cho mọi video COMPLETED còn thiếu (lỗi chỉ ghi log).
-5. ✅ **Lịch sử tìm kiếm** (`WebCache` trong sơ đồ tuần tự): lưu ở localStorage, riêng từng người dùng/khách, tối đa 10 từ khóa, xóa được từng mục.
+5. ✅ **Lịch sử tìm kiếm** (`WebCache` trong sơ đồ tuần tự): lưu ở localStorage, riêng từng người dùng/khách, tối đa 10 từ khóa, xóa được từng mục. Gợi ý từ khóa chung của hệ thống lưu ở Redis (G8).
 6. ✅ **Khác thiết kế (tim-kiem.md):**
 
    | Thiết kế | Code | Lý do |
@@ -177,7 +178,21 @@
    | Tuần tự: RestController → VideoDAO → Video | Thêm chặng videoservice → FastAPI | Hệ quả của hai dòng trên |
    | Ví dụ từ khóa "Lập trình" | Tìm theo nghĩa chỉ hỗ trợ tiếng Anh | Mô hình và dữ liệu đều tiếng Anh; nên đổi ví dụ trong báo cáo |
    | Tiêu đề "in nổi từ khóa" | Không tô từ khóa | Kết quả theo nghĩa thường không chứa từ khóa |
-7. ✅ **Chưa làm, ghi vào hướng phát triển:** gợi ý từ khóa từ Redis (`SearchDAO.getSuggestion`; thiết kế không nói ai ghi từ khóa vào Redis), nút Lọc (`btnFilter`), tìm tiếng Việt theo nghĩa (cần mô hình đa ngữ) và không dấu, chỉ mục HNSW (chưa cần với ~1600 video).
+7. ✅ **Chưa làm, ghi vào hướng phát triển:** nút Lọc (`btnFilter`), tìm tiếng Việt theo nghĩa (cần mô hình đa ngữ) và không dấu, chỉ mục HNSW (chưa cần với ~1600 video).
+8. ✅ **Gợi ý từ khóa** *(19/12/2026, commit `5cb8635` của Vũ; `SearchDAO.getSuggestion` trong thiết kế)*:
+   - **Ghi:** mỗi lần gọi `/videos/search` hợp lệ, từ khóa (NFC, chữ thường, gộp khoảng trắng, từ 2 ký tự) được cộng 1 điểm trong Redis sorted set `search:keywords`, kể cả từ khóa không có kết quả. Redis lỗi thì bỏ qua, vẫn tìm được.
+   - **Đọc:** `GET /api/v1/videos/suggestions?q=&limit=` (công khai, mặc định 8, tối đa 20) → mảng chuỗi. `q` trống → từ khóa được tìm nhiều nhất; có `q` → từ khóa **bắt đầu bằng** `q`, nhiều lượt trước.
+   - **Giao diện:** hỏi sau 250 ms ngừng gõ; lịch sử cá nhân (G5) hiện trước, gợi ý chung hiện sau, bỏ mục trùng. Từ khóa người dùng đã xóa khỏi lịch sử không hiện lại trong gợi ý **của riêng họ** (nhớ ở localStorage, tối đa 100) cho tới khi họ tìm lại.
+   - **Dùng chung là chủ đích:** để người dùng biết người khác đang tìm gì.
+   - **Khác thiết kế:** `SearchService` đọc Redis trực tiếp, không có lớp `SearchDAO` riêng.
+   - **Hạn chế, ghi vào hướng phát triển:** chưa lọc từ vô nghĩa / không phù hợp; không có hạn dùng hay giới hạn số từ khóa; Redis lỗi thì API gợi ý lỗi (giao diện chỉ ẩn gợi ý).
+
+## H. Ngôn ngữ giao diện *(bổ sung 19/12/2026)*
+
+1. ✅ **Toàn bộ giao diện dùng tiếng Anh:** chữ trên trang, định dạng ngày/số (`en-US`, "1.2K views", "5 minutes ago"), nhãn thể loại (dùng tên gốc MovieLens), lý do báo cáo, câu lỗi API trả về (user-service, videoservice, gateway), tên 5 kênh mẫu và tài khoản `demo`. Không làm chuyển đổi đa ngôn ngữ (hướng phát triển).
+   - Giữ tiếng Việt: tài liệu, comment và log trong code, tên test.
+   - Tên nút/mục tiếng Việt trong các file thiết kế và các mục trên (vd. "Lưu", "Phù hợp xx%", "Vì bạn đã xem") là tên nghiệp vụ; trên màn hình là "Save", "xx% match", "Because you watched".
+   - Dữ liệu người dùng đã nhập (mô tả báo cáo, tên playlist…) giữ nguyên.
 
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 

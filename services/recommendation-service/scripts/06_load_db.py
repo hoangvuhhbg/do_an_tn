@@ -4,7 +4,7 @@ Tạo:
   - 1 Video cho mỗi phim trong movies_clean.csv (gộp phim trùng tmdb_id), kèm embedding vector(384).
     Mọi video mẫu dùng chung file HLS của một video thật đã transcode (SHARED_VIDEO_ID, biến SAMPLE_SHARED_VIDEO_ID
     trong .env), và có durationSeconds = thời lượng thật của video đó (đọc từ DB, do worker ghi bằng ffprobe).
-  - 5 tài khoản kênh (kenh1..kenh5, có display_name như "Góc Điện Ảnh") làm người đăng; video chia đều cho kênh
+  - 5 tài khoản kênh (kenh1..kenh5, có display_name như "Cinema Corner") làm người đăng; video chia đều cho kênh
     (assign_channels), kênh không gắn thể loại; 6 phim trong bảng kịch bản goi-y.md ghi cứng theo nhóm.
   - Thumbnail: ảnh ngang w780 nếu script 07 đã lấy backdrop (cache), không có thì poster dọc w342.
   - 943 người dùng user1..user943 (từ u.user), cùng mật khẩu DEMO_PASSWORD (băm BCrypt như user-service).
@@ -47,12 +47,12 @@ MINIO_ENDPOINT = "http://127.0.0.1:9000"
 
 NUM_CHANNELS = 5
 # Tên hiển thị của 5 kênh mẫu: tên trung tính, KHÔNG gắn với thể loại (kênh = người đăng, thể loại = nhãn của từng video)
-CHANNEL_NAMES = ["VideoHub Originals", "Góc Điện Ảnh", "Rạp Phim Tại Gia", "Phim Hay Mỗi Ngày", "Cine Club"]
+CHANNEL_NAMES = ["VideoHub Originals", "Cinema Corner", "Home Theater", "Daily Picks", "Cine Club"]
 # Các phim cùng nhóm trong bảng kịch bản goi-y.md phải cùng kênh. Giá trị = chỉ số trong CHANNEL_NAMES.
 # Phim còn lại (kể cả Independence Day) chia đều xoay vòng.
 SCRIPTED_CHANNEL = {
     "Star Wars": 0, "The Empire Strikes Back": 0, "Return of the Jedi": 0,           # VideoHub Originals
-    "Alien": 1, "Blade Runner": 1, "Star Trek: First Contact": 1,                    # Góc Điện Ảnh
+    "Alien": 1, "Blade Runner": 1, "Star Trek: First Contact": 1,                    # Cinema Corner
 }
 WATCH_SPAN_DAYS = 150        # lịch sử xem mẫu trải trong 150 ngày gần nhất
 CREATED_WINDOW_DAYS = 180    # video mẫu "đăng" trong 180 ngày gần nhất

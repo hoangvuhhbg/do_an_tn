@@ -9,26 +9,26 @@ import { IconClock, IconDashboard, IconFlag, IconHome, IconPlaylist, IconThumbUp
 const NAV = [
   {
     items: [
-      { to: '/', label: 'Trang chủ', icon: IconHome, end: true },
-      { to: '/playlists', label: 'Danh sách phát', icon: IconPlaylist },
+      { to: '/', label: 'Home', icon: IconHome, end: true },
+      { to: '/playlists', label: 'Playlists', icon: IconPlaylist },
     ],
   },
   {
-    title: 'Của bạn',
+    title: 'You',
     authOnly: true,
     items: [
-      { to: '/history', label: 'Lịch sử xem', icon: IconClock },
-      { to: '/liked', label: 'Video đã thích', icon: IconThumbUp },
-      { to: '/subscriptions', label: 'Kênh đã đăng ký', icon: IconUsers },
-      { to: '/my-videos', label: 'Video của tôi', icon: IconVideo },
+      { to: '/history', label: 'History', icon: IconClock },
+      { to: '/liked', label: 'Liked videos', icon: IconThumbUp },
+      { to: '/subscriptions', label: 'Subscriptions', icon: IconUsers },
+      { to: '/my-videos', label: 'My videos', icon: IconVideo },
     ],
   },
   {
-    title: 'Quản trị',
+    title: 'Admin',
     adminOnly: true,
     items: [
-      { to: '/admin', label: 'Tổng quan', icon: IconDashboard, end: true },
-      { to: '/admin/reports', label: 'Báo cáo vi phạm', icon: IconFlag },
+      { to: '/admin', label: 'Dashboard', icon: IconDashboard, end: true },
+      { to: '/admin/reports', label: 'Violation reports', icon: IconFlag },
     ],
   },
 ];
@@ -66,7 +66,7 @@ export default function Sidebar({ collapsed }) {
       </nav>
       {!collapsed && (
         <p className="absolute bottom-0 inset-x-0 px-6 py-4 text-[11px] leading-relaxed text-subtle">
-          © 2026 VideoHub · Đồ án tốt nghiệp
+          © 2026 VideoHub · Graduation project
         </p>
       )}
     </aside>

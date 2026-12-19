@@ -30,19 +30,19 @@ public class VideoController {
     @PostMapping("/upload")
     public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file){
         if(file.isEmpty()){
-            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng chọn một file video hợp lệ!"));
+            return ResponseEntity.badRequest().body(Map.of("message", "Please choose a valid video file!"));
         }
         String contentType = file.getContentType();
         if(contentType == null || !ALLOWED_VIDEO_TYPES.contains(contentType)){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "error", "INVALID_FILE_FORMAT",
-                    "message", "Định dạng file không hợp lệ! Hệ thống chỉ chấp nhận MP4, MKV, MOV."
+                    "message", "Invalid file format! Only MP4, MKV and MOV are accepted."
             ));
         }
         try{
             String videoId = videoService.uploadRawVideo(file, CurrentUser.requireId());
             return ResponseEntity.ok(Map.of(
-                    "message", "Upload video thành công!",
+                    "message", "Video uploaded successfully!",
                     "videoId", videoId
             ));
         } catch (Exception e) {

@@ -11,15 +11,15 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PublishVideoRequest {
 
-    @NotBlank(message = "Video ID không được để trống")
+    @NotBlank(message = "Video ID is required")
     private String videoId;
 
-    @NotBlank(message = "Tiêu đề video không được để trống")
-    @Size(max = 255, message = "Tiêu đề không được vượt quá 255 ký tự")
+    @NotBlank(message = "Video title is required")
+    @Size(max = 255, message = "Title must be at most 255 characters")
     private String title;
 
     private String description;
 
-    @Size(max = 255, message = "Thể loại không được vượt quá 255 ký tự")
+    @Size(max = 255, message = "Genre must be at most 255 characters")
     private String genre;
 }

@@ -66,7 +66,7 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={toggle} aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
+      <button onClick={toggle} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         data-testid="notification-bell"
         className="relative p-2 rounded-full text-muted hover:text-fg hover:bg-surface-2 focus-visible:shadow-glow">
         <IconBell className="w-6 h-6" />
@@ -81,9 +81,9 @@ export default function NotificationBell() {
       {open && (
         <div className="absolute right-0 mt-2 w-[400px] card shadow-pop animate-slide-up overflow-hidden" data-testid="notification-panel">
           <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-            <p className="font-semibold">Thông báo</p>
+            <p className="font-semibold">Notifications</p>
             {items?.some((n) => !n.read) && (
-              <button onClick={onReadAll} className="text-xs font-semibold text-accent hover:underline">Đánh dấu tất cả đã đọc</button>
+              <button onClick={onReadAll} className="text-xs font-semibold text-accent hover:underline">Mark all as read</button>
             )}
           </div>
           <div className="max-h-[440px] overflow-y-auto">
@@ -92,8 +92,8 @@ export default function NotificationBell() {
             ) : items.length === 0 ? (
               <div className="py-10 px-6 text-center">
                 <IconBell className="w-8 h-8 mx-auto text-subtle" />
-                <p className="mt-2 text-sm font-semibold">Chưa có thông báo nào</p>
-                <p className="text-xs text-muted mt-1">Đăng ký kênh để nhận thông báo khi kênh đăng video mới.</p>
+                <p className="mt-2 text-sm font-semibold">No notifications yet</p>
+                <p className="text-xs text-muted mt-1">Subscribe to channels to be notified when they post new videos.</p>
               </div>
             ) : (
               items.map((n) => (
@@ -103,9 +103,9 @@ export default function NotificationBell() {
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm leading-snug line-clamp-3">
                       {n.type === 'VIDEO_READY' ? (
-                        <>Video <b>“{n.videoTitle}”</b> của bạn đã xử lý xong và sẵn sàng phát.</>
+                        <>Your video <b>“{n.videoTitle}”</b> has finished processing and is ready to play.</>
                       ) : (
-                        <><b>{n.channelName}</b> đã đăng video mới: {n.videoTitle}</>
+                        <><b>{n.channelName}</b> posted a new video: {n.videoTitle}</>
                       )}
                     </span>
                     <span className="block text-xs text-muted mt-1">{timeAgo(n.createdAt)}</span>

@@ -13,10 +13,10 @@ test('báo cáo vi phạm → admin xóa video → video bị khóa', async ({ p
   const u = await newTestUser();
   await loginUI(page, u.username);
   await page.goto(`/watch?v=${V.id}`);
-  await page.getByRole('button', { name: 'Báo cáo', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Báo cáo video');
+  await page.getByRole('button', { name: 'Report', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Report video');
   await page.getByText('Spam', { exact: true }).click();
-  await page.getByRole('button', { name: 'Gửi báo cáo' }).click();
+  await page.getByRole('button', { name: 'Submit report' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Báo cáo trùng → 409
@@ -27,16 +27,16 @@ test('báo cáo vi phạm → admin xóa video → video bị khóa', async ({ p
   const ctx = await browser.newContext();
   const ap = await ctx.newPage();
   await ap.goto('/login');
-  await ap.getByLabel('Tên đăng nhập').fill(ADMIN.username);
-  await ap.getByLabel('Mật khẩu', { exact: true }).fill(ADMIN.password);
-  await ap.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await ap.getByLabel('Username').fill(ADMIN.username);
+  await ap.getByLabel('Password', { exact: true }).fill(ADMIN.password);
+  await ap.getByRole('button', { name: 'Sign in', exact: true }).click();
   await ap.waitForURL('/admin');
   await ap.goto('/admin/reports');
-  await expect(ap.getByRole('heading', { name: 'Danh sách báo cáo vi phạm' })).toBeVisible();
+  await expect(ap.getByRole('heading', { name: 'Violation reports' })).toBeVisible();
   const row = ap.locator('tr', { hasText: V.title }).first();
   await expect(row).toBeVisible();
-  await row.getByRole('button', { name: 'Xóa video' }).click();
-  await ap.getByRole('dialog').getByRole('button', { name: 'Xóa video' }).click();
+  await row.getByRole('button', { name: 'Remove video' }).click();
+  await ap.getByRole('dialog').getByRole('button', { name: 'Remove video' }).click();
   await expect.poll(() => sql(`SELECT status FROM video WHERE id='${V.id}'`)).toBe('BLOCKED');
   await ctx.close();
 
