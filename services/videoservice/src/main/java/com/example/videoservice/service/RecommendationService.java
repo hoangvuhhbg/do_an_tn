@@ -33,12 +33,13 @@ public class RecommendationService {
     public RecommendationResponse forUser(Optional<Long> userId, int limit) {
         if (userId.isPresent()) {
             Long uid = userId.get();
-            List<RecommendationClient.RecItem> recs = cache.get(uid).orElse(null);
+            long version = cache.version(uid);   // đọc trước khi gọi FastAPI (xem RecommendationCache)
+            List<RecommendationClient.RecItem> recs = cache.get(uid, version).orElse(null);
             if (recs == null) {
                 // Luôn lấy đủ CACHE_SIZE id rồi cắt theo limit: cache không phụ thuộc limit của lần gọi đầu.
                 recs = client.getRecommendations(uid, Math.max(limit, CACHE_SIZE));
                 if (!recs.isEmpty()) {
-                    cache.put(uid, recs);   // chỉ lưu khi có kết quả cá nhân (kèm lý do, D14)
+                    cache.put(uid, version, recs);   // chỉ lưu khi có kết quả cá nhân (kèm lý do, D14)
                 }
             }
             List<RecommendationClient.RecItem> top = recs.size() > limit ? recs.subList(0, limit) : recs;

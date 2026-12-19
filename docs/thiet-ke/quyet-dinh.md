@@ -92,13 +92,14 @@
 
 11. ✅ **Thuật toán `recommend_for_user`:** trọng số mỗi video = `min(tổng giây đã xem / durationSeconds, 1) + α` nếu đã thích, **α = 0.5**; video chỉ thích mà chưa xem có trọng số α. Vector sở thích = trung bình có trọng số các embedding, chuẩn hóa độ dài 1. Loại mọi video đã xem hoặc đã thích. Chưa có tương tác → trả rỗng (backend lấy video phổ biến).
 12. ✅ **Video phổ biến:** điểm = lượt xem + lượt thích trong 30 ngày, bằng điểm thì video mới hơn đứng trước; "Video liên quan" khi fallback loại chính video đang xem. API trả `{ source: "personal" | "related" | "popular", videos: [...] }`, mỗi video gồm id, title, thumbnailUrl, channelName, viewCount (tổng WatchHistory), durationSeconds, createdAt.
-13. ✅ **Cache và timeout:** key Redis `rec:user:{userId}` (JSON danh sách id), TTL 10 phút, chỉ lưu khi có kết quả cá nhân. RecommendationClient timeout 2 giây. `GET /api/v1/recommendations` không bắt buộc JWT.
+13. ✅ **Cache và timeout:** key Redis `rec:user:{userId}` (JSON danh sách gợi ý kèm số phiên bản), TTL 10 phút, chỉ lưu khi có kết quả cá nhân. RecommendationClient timeout 2 giây. `GET /api/v1/recommendations` không bắt buộc JWT.
+    - *(19/12/2026)* Cache bị xóa **sau khi** transaction thích / ghi tiến độ / xóa lịch sử commit. Mỗi lần như vậy còn tăng `rec:ver:{userId}`; kết quả cache mang phiên bản cũ (do request gợi ý chạy song song ghi vào) bị bỏ qua.
 
 14. ✅ **Giải thích gợi ý: "Vì bạn đã xem …" và "Phù hợp xx%"** *(bổ sung so với báo cáo, Bước 5b)*.
     - FastAPI `GET /recommendations/users/{id}` trả thêm `items` (giữ nguyên `video_ids` để client cũ chạy được). Danh sách và thứ tự video **không đổi** so với D11; chỉ thêm giải thích:
       - `match_score` = cosine giữa video gợi ý và vector sở thích của user (chính là tiêu chí xếp hạng, nên giảm dần theo thứ tự).
       - Lý do = video user đã xem (một phần) hoặc đã thích có embedding gần video gợi ý nhất (cosine lớn nhất); trả `reason_title`, `reason_score`.
-    - Spring Boot chuyển tiếp `reasonTitle`, `matchScore` trong `VideoCardDTO` (null với video phổ biến / liên quan / playlist). Cache `rec:user:{id}` lưu `[{id, reasonTitle, matchScore}]`; cache định dạng cũ coi như không có.
+    - Spring Boot chuyển tiếp `reasonTitle`, `matchScore` trong `VideoCardDTO` (null với video phổ biến / liên quan / playlist). Cache `rec:user:{id}` lưu `{version, items: [{id, reasonTitle, matchScore}]}`; cache định dạng cũ coi như không có.
     - Giao diện: **phần trăm phù hợp = round((cos + 1) / 2 × 100)** — đưa cosine từ [−1, 1] về [0, 100]. Với dữ liệu thật: cos 0,40 → 70%, 0,69 → 85%.
 15. ✅ **Trang "Lịch sử xem" và "Video đã thích"** *(bổ sung so với báo cáo, Bước 5b)*: hiện chính dữ liệu đầu vào của thuật toán để người dùng hiểu vì sao được gợi ý.
     - `GET /api/v1/me/history?page=&size=`: mỗi video một dòng (lần xem gần nhất, tổng giây đã xem tối đa bằng thời lượng, đã xem hết chưa), mới nhất trước, chỉ video COMPLETED.
