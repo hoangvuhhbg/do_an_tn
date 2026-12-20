@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { TOKEN_KEY, errorMessage } from '../../api/client';
-import { getLike, getVideo, sendProgress, toggleLike } from '../../api/videos';
+import { getLike, getProgress, getVideo, sendProgress, toggleLike } from '../../api/videos';
 import { getRelated } from '../../api/recommendations';
 import HlsPlayer from '../../components/video/HlsPlayer.jsx';
 import SaveToPlaylistModal from '../../components/video/SaveToPlaylistModal.jsx';
@@ -19,8 +19,9 @@ import Skeleton, { VideoCardSkeleton } from '../../components/Skeleton.jsx';
 import {
     IconArrowLeft, IconBookmark, IconFlag, IconMessage, IconShare, IconThumbUp, IconVideo,
 } from '../../components/icons.jsx';
-import { formatCompact, formatDate, timeAgo } from '../../utils/format';
+import { formatCompact, formatDate, formatDuration, timeAgo } from '../../utils/format';
 import { genreLabel, splitGenres } from '../../utils/genres';
+import CommentSection from '../../components/video/CommentSection.jsx';
 
 const PROGRESS_INTERVAL_MS = 15000;
 
@@ -42,12 +43,13 @@ export default function WatchVideo() {
     const [saved, setSaved] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
     const [expanded, setExpanded] = useState(false);
+    const [resumeTime, setResumeTime] = useState(0);
 
     // ---- tải dữ liệu ----
     useEffect(() => {
         if (!videoId) return undefined;
         let alive = true;
-        setData(null); setError(null); setRelated(null); setExpanded(false); setSaved(false);
+        setData(null); setError(null); setRelated(null); setExpanded(false); setSaved(false); setResumeTime(0);
         window.scrollTo({ top: 0 });
         getVideo(videoId)
             .then((d) => alive && setData(d))
@@ -59,6 +61,15 @@ export default function WatchVideo() {
         getLike(videoId)
             .then((d) => alive && setLike(d))
             .catch(() => {});
+        if (isAuthenticated) {
+            getProgress(videoId)
+                .then((p) => {
+                    if (alive && !p.completed && p.positionSeconds >= 5) {
+                        setResumeTime(p.positionSeconds);
+                    }
+                })
+                .catch(() => {});
+        }
         return () => { alive = false; };
     }, [videoId, isAuthenticated]);
 
@@ -71,15 +82,16 @@ export default function WatchVideo() {
         const seconds = Math.round(w.seconds * 10) / 10;
         if (!isAuthenticated || !videoId || seconds < 1 || seconds - w.sent < 1) return;
         w.sent = seconds;
+        const positionSeconds = Math.floor(playerRef.current?.currentTime || 0);
         if (useKeepalive) {
             fetch(`/api/v1/videos/${videoId}/progress`, {
                 method: 'POST',
                 keepalive: true,
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
-                body: JSON.stringify({ watchedSeconds: seconds }),
+                body: JSON.stringify({ watchedSeconds: seconds, positionSeconds }),
             }).catch(() => {});
         } else {
-            sendProgress(videoId, seconds).catch(() => {});
+            sendProgress(videoId, seconds, positionSeconds).catch(() => {});
         }
     }, [isAuthenticated, videoId]);
 
@@ -168,9 +180,30 @@ export default function WatchVideo() {
                 <div className="min-w-0">
                     {data ? (
                         playable ? (
-                            <HlsPlayer ref={playerRef} src={data.url} poster={video.thumbnailUrl}
-                                       className="aspect-video rounded-2xl shadow-card"
-                                       onTimeUpdate={onTimeUpdate} onSeeking={onSeeking} onPause={() => flush()} onEnded={() => flush()} />
+                            <>
+                                <HlsPlayer ref={playerRef} src={data.url} poster={video.thumbnailUrl}
+                                           startTime={resumeTime}
+                                           className="aspect-video rounded-2xl shadow-card"
+                                           onTimeUpdate={onTimeUpdate} onSeeking={onSeeking} onPause={() => flush()} onEnded={() => flush()} />
+                                {resumeTime >= 5 && (
+                                    <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-accent-soft px-3.5 py-2 text-xs">
+                                        <span className="text-fg">
+                                            Tiếp tục phát từ mốc đang xem dở <b className="text-accent">{formatDuration(resumeTime)}</b>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (playerRef.current) playerRef.current.currentTime = 0;
+                                                watched.current.last = 0;
+                                                setResumeTime(0);
+                                            }}
+                                            className="font-semibold text-accent hover:underline"
+                                        >
+                                            Xem từ đầu
+                                        </button>
+                                    </div>
+                                )}
+                            </>
                         ) : (
                             <div className="aspect-video rounded-2xl bg-surface border border-line grid place-items-center text-center p-8">
                                 <div>
@@ -233,13 +266,7 @@ export default function WatchVideo() {
                                 )}
                             </div>
 
-                            <div className="mt-6 rounded-xl border border-dashed border-line p-6 flex items-center gap-4 text-muted">
-                                <IconMessage className="w-6 h-6" />
-                                <div>
-                                    <p className="font-semibold text-fg">Comments</p>
-                                    <p className="text-sm">Comments are coming soon.</p>
-                                </div>
-                            </div>
+                            <CommentSection videoId={videoId} requireLogin={requireLogin} />
                         </>
                     ) : (
                         <div className="mt-5 space-y-3">

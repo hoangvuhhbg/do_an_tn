@@ -31,12 +31,18 @@ public class WatchHistoryService {
     private final RecommendationCache cache;
 
     @Transactional
-    public ProgressResponse recordProgress(Long userId, String videoId, double watchedSeconds) {
+    public ProgressResponse recordProgress(Long userId, String videoId, double watchedSeconds, Double positionSeconds) {
         Video video = LikeService.requireCompleted(videoRepository, videoId);
         Integer duration = video.getDurationSeconds();
         int watched = (int) Math.round(watchedSeconds);
         if (duration != null && duration > 0) {
             watched = Math.min(watched, duration);
+        }
+        int position = positionSeconds != null ? (int) Math.floor(positionSeconds) : 0;
+        if (duration != null && duration > 0) {
+            position = Math.min(Math.max(position, 0), duration);
+        } else {
+            position = Math.max(position, 0);
         }
         LocalDateTime now = LocalDateTime.now();
 
@@ -51,12 +57,34 @@ public class WatchHistoryService {
         } else {
             wh.setWatchDurationSeconds(Math.max(wh.getWatchDurationSeconds(), watched));
         }
+        if (positionSeconds != null) {
+            wh.setLastPositionSeconds(position);
+        }
         wh.setWatchedAt(now);
         wh.setCompleted(duration != null && duration > 0
                 && wh.getWatchDurationSeconds() >= COMPLETED_RATIO * duration);
         watchHistoryRepository.save(wh);
 
         cache.evict(userId);
-        return new ProgressResponse(wh.getWatchDurationSeconds(), duration, wh.isCompleted());
+        int savedPos = wh.getLastPositionSeconds() != null ? wh.getLastPositionSeconds() : 0;
+        return new ProgressResponse(wh.getWatchDurationSeconds(), savedPos, duration, wh.isCompleted());
+    }
+
+    public ProgressResponse getProgress(Long userId, String videoId) {
+        Video video = LikeService.requireCompleted(videoRepository, videoId);
+        Integer duration = video.getDurationSeconds();
+        if (userId == null) {
+            return new ProgressResponse(0, 0, duration, false);
+        }
+        return watchHistoryRepository.findFirstByUser_IdAndVideo_IdOrderByWatchedAtDesc(userId, videoId)
+                .map(wh -> {
+                    int pos = wh.getLastPositionSeconds() != null ? wh.getLastPositionSeconds() : 0;
+                    // Đã xem gần hết thì lần mở sau phát lại từ đầu
+                    if (wh.isCompleted() || (duration != null && duration > 0 && pos >= duration - 5)) {
+                        pos = 0;
+                    }
+                    return new ProgressResponse(wh.getWatchDurationSeconds(), pos, duration, wh.isCompleted());
+                })
+                .orElseGet(() -> new ProgressResponse(0, 0, duration, false));
     }
 }

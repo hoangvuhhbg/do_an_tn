@@ -7,21 +7,37 @@ import { IconAlert } from '../icons.jsx';
  * ref trả về thẻ <video> để trang cha đọc currentTime (ghi tiến độ xem).
  */
 const HlsPlayer = forwardRef(function HlsPlayer(
-    { src, poster, autoPlay = true, className = '', ...events },
+    { src, poster, autoPlay = true, startTime = 0, className = '', ...events },
     ref
 ) {
     const videoRef = useRef(null);
     const hlsRef = useRef(null);
+    const readyRef = useRef(false);
+    const appliedStartRef = useRef(false);
+    const startTimeRef = useRef(startTime);
+    startTimeRef.current = startTime;
     const [error, setError] = useState(null);
     const [levels, setLevels] = useState([]);
     const [currentLevel, setCurrentLevel] = useState(-1); // -1 = Tự động (ABR)
 
     useImperativeHandle(ref, () => videoRef.current);
 
+    const tryApplyStartTime = () => {
+        const video = videoRef.current;
+        const t = startTimeRef.current;
+        if (!video || !readyRef.current || appliedStartRef.current || !t || t <= 0) return;
+        appliedStartRef.current = true;
+        if (video.currentTime < 3) {
+            video.currentTime = t;
+        }
+    };
+
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !src) return undefined;
 
+        readyRef.current = false;
+        appliedStartRef.current = false;
         setError(null);
         setLevels([]);
         setCurrentLevel(-1);
@@ -36,6 +52,8 @@ const HlsPlayer = forwardRef(function HlsPlayer(
 
             hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
                 setLevels(data.levels || []);
+                readyRef.current = true;
+                tryApplyStartTime();
                 if (autoPlay) video.play().catch(() => {});
             });
 
@@ -48,6 +66,11 @@ const HlsPlayer = forwardRef(function HlsPlayer(
                 }
             });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            const onLoadedMeta = () => {
+                readyRef.current = true;
+                tryApplyStartTime();
+            };
+            video.addEventListener('loadedmetadata', onLoadedMeta, { once: true });
             video.src = src;
             if (autoPlay) video.play().catch(() => {});
         } else {
@@ -59,6 +82,11 @@ const HlsPlayer = forwardRef(function HlsPlayer(
             hlsRef.current = null;
         };
     }, [src, autoPlay]);
+
+    // Trường hợp API lấy vị trí xem dở trả về sau khi manifest đã tải xong
+    useEffect(() => {
+        if (startTime > 0) tryApplyStartTime();
+    }, [startTime]);
 
     const handleQualityChange = (e) => {
         const level = Number(e.target.value);

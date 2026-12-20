@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Getter
 @Setter
@@ -22,7 +24,6 @@ public class Comment {
     @Column(name = "level", nullable = false)
     private int level;
 
-    /** null với bình luận gốc. */
     @Column(name = "parent_id")
     private Long parentId;
 
@@ -32,4 +33,12 @@ public class Comment {
     @ManyToOne
     @JoinColumn(name = "video_id", nullable = false)
     private Video video;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
 }
