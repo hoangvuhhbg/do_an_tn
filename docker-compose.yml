@@ -68,6 +68,8 @@ services:
       mc mb --ignore-existing local/raw-videos &&
       mc mb --ignore-existing local/hls-videos &&
       mc anonymous set download local/hls-videos &&
+      mc mb --ignore-existing local/thumbnails &&
+      mc anonymous set download local/thumbnails &&
       echo 'MinIO buckets ready'
       "
     restart: "no"
