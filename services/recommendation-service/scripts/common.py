@@ -120,7 +120,7 @@ _NUMBER_WORDS = {
 
 
 def normalize_for_match(s) -> str:
-    """Chuẩn hóa tên để SO SÁNH (không dùng để hiển thị).
+    """Chuẩn hóa tên để so sánh, không dùng để hiển thị.
 
     'The Usual Suspects!' -> 'the usual suspects'; 'Amélie' -> 'amelie'; '&' -> 'and';
     'Alien³' -> 'alien 3'; 'Bloodsport II' -> 'bloodsport 2'.

@@ -52,13 +52,13 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(a->
                         a.requestMatchers("/api/v1/auth/**")
                                 .permitAll()
-                                // Trang lỗi của Spring: phải mở, nếu không mọi lỗi 400/404 của API cần JWT bị đổi thành 401
+                                // /error phải mở, nếu không lỗi 400/404 sẽ bị đổi thành 401
                                 .requestMatchers("/error")
                                 .permitAll()
-                                // API nội bộ: videoservice gọi thẳng 8081 không có JWT; gateway chặn (403)
+                                // API nội bộ, gateway đã chặn từ bên ngoài
                                 .requestMatchers("/api/v1/internal/**")
                                 .permitAll()
-                                // Thông tin kênh: JWT tùy chọn (AuthTokenFilter vẫn gắn user nếu có token)
+                                // xem thông tin kênh không bắt buộc đăng nhập
                                 .requestMatchers(HttpMethod.GET, "/api/v1/channels/*")
                                 .permitAll()
                                 .anyRequest()

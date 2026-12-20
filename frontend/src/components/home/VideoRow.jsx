@@ -3,7 +3,7 @@ import { VideoCardSkeleton } from '../Skeleton.jsx';
 import { IconChevronRight } from '../icons.jsx';
 import ScrollRow from '../ScrollRow.jsx';
 
-/** Hàng video cuộn ngang có nút mũi tên trái/phải (kiểu Netflix). videos = null → đang tải. */
+/** Hàng video cuộn ngang. videos = null là đang tải. */
 export default function VideoRow({ title, icon: Icon, subtitle, videos, onSeeAll }) {
   if (videos && videos.length === 0) return null;
   return (

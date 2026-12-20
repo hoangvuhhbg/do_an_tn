@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * API nội bộ (quyết định F3): chỉ videoservice gọi thẳng cổng 8081, không có JWT.
- * Gateway chặn mọi /api/v1/internal/** (403) nên client bên ngoài không gọi được qua cổng 8080.
+ * API cho videoservice gọi thẳng cổng 8081, không cần JWT.
+ * Gateway chặn /api/v1/internal/** nên bên ngoài không gọi được.
  */
 @RestController
 @RequestMapping("/api/v1/internal")

@@ -8,8 +8,8 @@ import { IconCheck } from '../icons.jsx';
 import { formatCompact } from '../../utils/format';
 
 /**
- * Nút "Đăng ký / Đã đăng ký" kênh + số người đăng ký (quyết định F2). Tự tải trạng thái theo channelId.
- * Kênh của chính mình: chỉ hiện số người đăng ký. Khách bấm → mời đăng nhập.
+ * Nút đăng ký kênh và số người đăng ký. Kênh của chính mình thì chỉ hiện số,
+ * khách bấm thì được mời đăng nhập.
  */
 export default function SubscribeButton({ channelId }) {
   const { user, isAuthenticated } = useAuth();

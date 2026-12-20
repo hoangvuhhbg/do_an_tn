@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Avatar from './Avatar.jsx';
+import ChannelLink from './ChannelLink.jsx';
 import Thumbnail from './Thumbnail.jsx';
 import { formatViews, timeAgo } from '../utils/format';
 import { matchPercent } from '../utils/match';
@@ -7,10 +8,11 @@ import { splitGenres, genreLabel } from '../utils/genres';
 import { IconPlay, IconSparkles } from './icons.jsx';
 
 /**
- * Thẻ video (VideoItem trong thiết kế): thumbnail + thời lượng, tiêu đề, tên kênh, lượt xem, thời gian đăng.
- * video = VideoCardDTO { id, title, thumbnailUrl, channelName, viewCount, durationSeconds, createdAt }.
- * horizontal: dạng ngang cho cột "Video liên quan".
- * Gợi ý cá nhân có thêm matchScore (cosine) và reasonTitle → nhãn "Phù hợp xx%" và dòng "Vì bạn đã xem …" (D14).
+ * Thẻ video (VideoItem trong thiết kế). horizontal là dạng ngang cho cột video liên quan.
+ * Gợi ý cá nhân có thêm matchScore và reasonTitle.
+ *
+ * Bấm đâu trên thẻ cũng mở video, riêng tên kênh mở trang kênh. HTML không cho lồng link trong link,
+ * nên link tiêu đề được kéo phủ cả thẻ (after:inset-0) và link kênh đặt nổi lên trên (z-10).
  */
 export default function VideoCard({ video, horizontal = false }) {
   const to = `/watch?v=${encodeURIComponent(video.id)}`;
@@ -31,30 +33,40 @@ export default function VideoCard({ video, horizontal = false }) {
     </div>
   );
   const reason = video.reasonTitle && (
-    <p className="text-[12px] text-accent mt-1 truncate" title={`Because you watched ${video.reasonTitle}`}>
+    // Nổi trên lớp phủ để vẫn hiện tooltip, bấm vẫn mở video
+    <Link to={to} tabIndex={-1} className="relative z-10 block text-[12px] text-accent mt-1 truncate"
+      title={`Because you watched ${video.reasonTitle}`}>
       Because you watched <span className="font-semibold">{video.reasonTitle}</span>
-    </p>
+    </Link>
+  );
+  const titleLink = (rounded) => (
+    <Link to={to} className={`after:absolute after:inset-0 ${rounded}
+      focus-visible:!outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent`}>
+      {video.title}
+    </Link>
   );
 
   if (horizontal) {
     return (
-      <Link to={to} className="group flex gap-3 rounded-lg p-1 -m-1 hover:bg-surface transition-colors">
+      <div className="group relative flex gap-3 rounded-lg p-1 -m-1 hover:bg-surface transition-colors">
         <div className="relative w-40 shrink-0 rounded-lg transition-all duration-300 group-hover:ring-2 group-hover:ring-brand">
           <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds} rounded="rounded-lg" />
         </div>
         <div className="min-w-0 py-0.5">
-          <h4 className="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-accent">{video.title}</h4>
+          <h4 className="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-accent">{titleLink('after:rounded-lg')}</h4>
           {genreChips}
-          <p className="text-xs text-muted mt-1 truncate">{channel}</p>
+          <p className="text-xs text-muted mt-1 truncate">
+            <ChannelLink channelId={video.channelId} linkClassName="relative z-10 hover:text-fg hover:underline">{channel}</ChannelLink>
+          </p>
           <p className="text-xs text-subtle mt-0.5">{meta}</p>
           {reason}
         </div>
-      </Link>
+      </div>
     );
   }
 
   return (
-    <Link to={to} className="group block">
+    <div className="group relative">
       <div className="relative rounded-xl transition-all duration-300 ease-out
         group-hover:-translate-y-1 group-hover:shadow-lift">
         <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds}
@@ -68,17 +80,23 @@ export default function VideoCard({ video, horizontal = false }) {
         </span>
       </div>
       <div className="flex gap-3 mt-3">
-        <Avatar name={channel} size={36} />
+        {/* Trùng link với tên kênh bên dưới nên bỏ khỏi thứ tự Tab */}
+        <ChannelLink channelId={video.channelId} className="self-start shrink-0 flex"
+          linkClassName="relative z-10 rounded-full" tabIndex={-1} aria-hidden="true">
+          <Avatar name={channel} size={36} />
+        </ChannelLink>
         <div className="min-w-0">
           <h3 className="text-[15px] font-semibold leading-snug line-clamp-2 group-hover:text-accent" title={video.title}>
-            {video.title}
+            {titleLink('after:rounded-xl')}
           </h3>
           {genreChips}
-          <p className="text-[13px] text-muted mt-1 truncate hover:text-fg">{channel}</p>
+          <p className="text-[13px] text-muted mt-1 truncate">
+            <ChannelLink channelId={video.channelId} linkClassName="relative z-10 hover:text-fg hover:underline">{channel}</ChannelLink>
+          </p>
           <p className="text-[13px] text-subtle">{meta}</p>
           {reason}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

@@ -17,11 +17,9 @@ import { HOME_GENRES, HOME_GENRE_ROWS, genreLabel, splitGenres } from '../../uti
 const HERO_COUNT = 5; // số phim trong băng chuyền đầu trang
 
 /**
- * UserHome.jsx — trang chủ (thiết kế module gợi ý + playlist), bố cục kiểu nền tảng video:
- *   chip thể loại → băng chuyền 5 phim đầu (gợi ý / phổ biến) → lưới (bỏ phim đã có trong băng chuyền) "Đề xuất cho bạn" | "Video phổ biến"
- *   (outSectionTitle + recommendedVideoList) → hàng cuộn ngang "Phổ biến gần đây" và theo thể loại.
- * Chọn chip thể loại G: banner + lưới chỉ còn video thuộc G (gợi ý cá nhân lọc trên client, phổ biến lọc ở API).
- * btnLogin → banner mời đăng nhập cho khách.
+ * Trang chủ, từ trên xuống: chip thể loại, băng chuyền 5 phim, lưới đề xuất (hoặc video phổ biến),
+ * rồi các hàng cuộn ngang. Chọn một thể loại thì banner và lưới chỉ còn phim thể loại đó.
+ * Khách thấy thêm lời mời đăng nhập.
  */
 export default function UserHome() {
   usePageTitle('Home');
@@ -31,11 +29,11 @@ export default function UserHome() {
   const [data, setData] = useState(null);          // { source, videos } từ /recommendations
   const [genrePopular, setGenrePopular] = useState(null);
   const [rows, setRows] = useState({});             // key -> VideoCard[]
-  const [subVideos, setSubVideos] = useState(null); // "Từ các kênh bạn đăng ký" (F4)
+  const [subVideos, setSubVideos] = useState(null); // "Từ các kênh bạn đăng ký"
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
 
-  // Gợi ý / phổ biến chính (lấy 50 để còn đủ video khi lọc theo thể loại)
+  // Lấy 50 để lọc theo thể loại vẫn còn đủ video
   useEffect(() => {
     let alive = true;
     setData(null); setError('');
@@ -68,7 +66,7 @@ export default function UserHome() {
     return () => { alive = false; };
   }, [genre, user?.userId]);
 
-  // Video mới của các kênh đã đăng ký (chỉ khi đăng nhập; lỗi → ẩn mục)
+  // Video mới của các kênh đã đăng ký (chỉ khi đăng nhập; lỗi thì ẩn mục)
   useEffect(() => {
     if (!user) { setSubVideos(null); return undefined; }
     let alive = true;
@@ -80,7 +78,7 @@ export default function UserHome() {
     if (!data || data.source !== 'personal') return [];
     return genre ? data.videos.filter((v) => splitGenres(v.genre).includes(genre)) : data.videos.slice(0, 21);
   }, [data, genre]);
-  // Hiện gợi ý cá nhân khi có; lọc thể loại mà gợi ý không có phim nào của thể loại đó → dùng phổ biến của thể loại
+  // Lọc thể loại mà gợi ý cá nhân không còn phim nào thì lấy phim phổ biến của thể loại đó
   const personal = personalList.length > 0;
   const mainList = !data ? null
     : personal ? personalList

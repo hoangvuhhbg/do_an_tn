@@ -1,21 +1,19 @@
-"""Bước 6: nạp dữ liệu mẫu (MovieLens 100K + TMDb + embedding) vào PostgreSQL dùng chung.
+"""Bước 6: nạp dữ liệu mẫu (MovieLens 100K, TMDb, embedding) vào PostgreSQL.
 
-Tạo:
-  - 1 Video cho mỗi phim trong movies_clean.csv (gộp phim trùng tmdb_id), kèm embedding vector(384).
-    Mọi video mẫu dùng chung file HLS của một video thật đã transcode (SHARED_VIDEO_ID, biến SAMPLE_SHARED_VIDEO_ID
-    trong .env), và có durationSeconds = thời lượng thật của video đó (đọc từ DB, do worker ghi bằng ffprobe).
-  - 5 tài khoản kênh (kenh1..kenh5, có display_name như "Cinema Corner") làm người đăng; video chia đều cho kênh
-    (assign_channels), kênh không gắn thể loại; 6 phim trong bảng kịch bản goi-y.md ghi cứng theo nhóm.
-  - Thumbnail: ảnh ngang w780 nếu script 07 đã lấy backdrop (cache), không có thì poster dọc w342.
-  - 943 người dùng user1..user943 (từ u.user), cùng mật khẩu DEMO_PASSWORD (băm BCrypt như user-service).
-  - WatchHistory từ u.data (mỗi đánh giá = 1 lượt xem), Like cho đánh giá >= 4 sao.
-    Thời gian lượt xem được co giãn vào WATCH_SPAN_DAYS ngày gần nhất (giữ thứ tự, tỉ lệ khoảng cách).
-  - created_at của video: ngẫu nhiên (seed cố định) trong [now - CREATED_WINDOW_DAYS ngày, lượt xem đầu tiên - 1 giờ].
+Dữ liệu được tạo:
+  - Mỗi phim trong movies_clean.csv là một Video kèm embedding, phim trùng tmdb_id được gộp.
+    Video mẫu dùng chung file HLS của một video thật (SAMPLE_SHARED_VIDEO_ID trong .env)
+    nên durationSeconds lấy theo video đó.
+  - 5 kênh kenh1..kenh5 làm người đăng, video chia đều; 6 phim trong kịch bản goi-y.md được gán cố định.
+  - Thumbnail là ảnh ngang nếu script 07 đã tải, không thì dùng poster.
+  - 943 người dùng user1..user943, chung mật khẩu DEMO_PASSWORD.
+  - WatchHistory lấy từ u.data, đánh giá từ 4 sao thêm một Like.
+    Thời gian xem được co vào WATCH_SPAN_DAYS ngày gần nhất.
+  - Ngày đăng video là ngẫu nhiên (seed cố định), luôn trước lượt xem đầu tiên.
 
-Chạy lại nhiều lần được: đầu script xóa dữ liệu mẫu cũ (user ^user[0-9]+$, kênh ^kenh[1-5]$, video do kênh mẫu đăng).
-Không đụng tài khoản admin, tài khoản thật khác và video thật.
+Chạy lại được nhiều lần: script xóa dữ liệu mẫu cũ trước, không đụng admin, tài khoản thật và video thật.
 
-Yêu cầu: bảng video/watch_history/likes đã được videoservice tạo (chạy videoservice một lần trước).
+Cần chạy videoservice một lần trước để có bảng.
 Chạy: python services/recommendation-service/scripts/06_load_db.py
 """
 import base64
@@ -39,14 +37,15 @@ from common import (BACKDROP_BASE, EMBEDDINGS_META, EMBEDDINGS_NPY, MOVIES_CLEAN
 # Hằng số
 # ---------------------------------------------------------------------------
 load_dotenv(REPO_ROOT / ".env")
-# Video thật đã transcode dùng làm file phát chung (Bước 3: demo.mp4 "Big Buck Bunny" của tài khoản chieu)
+# video thật dùng làm file phát chung cho video mẫu
 SHARED_VIDEO_ID = os.getenv("SAMPLE_SHARED_VIDEO_ID", "0c_i7mZcyKY").strip()
-SHARED_OBJECT_KEY = f"{SHARED_VIDEO_ID}/playlist.m3u8"  # key HLS trong bucket hls-videos
+# key HLS trong bucket hls-videos: worker hiện tạo master.m3u8, video transcode trước đây là playlist.m3u8
+SHARED_OBJECT_KEYS = (f"{SHARED_VIDEO_ID}/master.m3u8", f"{SHARED_VIDEO_ID}/playlist.m3u8")
 HLS_BUCKET = "hls-videos"
 MINIO_ENDPOINT = "http://127.0.0.1:9000"
 
 NUM_CHANNELS = 5
-# Tên hiển thị của 5 kênh mẫu: tên trung tính, KHÔNG gắn với thể loại (kênh = người đăng, thể loại = nhãn của từng video)
+# tên kênh cố ý không theo thể loại, vì kênh là người đăng còn thể loại là của từng video
 CHANNEL_NAMES = ["VideoHub Originals", "Cinema Corner", "Home Theater", "Daily Picks", "Cine Club"]
 # Các phim cùng nhóm trong bảng kịch bản goi-y.md phải cùng kênh. Giá trị = chỉ số trong CHANNEL_NAMES.
 # Phim còn lại (kể cả Independence Day) chia đều xoay vòng.
@@ -121,8 +120,8 @@ def load_ratings(df):
 # ---------------------------------------------------------------------------
 # Các bước ghi DB
 # ---------------------------------------------------------------------------
-def check_shared_file():
-    url = f"{MINIO_ENDPOINT}/{HLS_BUCKET}/{SHARED_OBJECT_KEY}"
+def check_shared_file(object_key):
+    url = f"{MINIO_ENDPOINT}/{HLS_BUCKET}/{object_key}"
     try:
         with urllib.request.urlopen(url, timeout=5) as resp:
             body = resp.read(200).decode(errors="replace")
@@ -139,7 +138,7 @@ def fix_schema(cur):
         cur.execute("SELECT to_regclass(%s)", (t,))
         if cur.fetchone()[0] is None:
             raise SystemExit(f"Chưa có bảng {t}: hãy chạy videoservice một lần để Hibernate tạo bảng.")
-    # 0. Cột display_name (Member.displayName) — user-service bản mới tự tạo, thêm ở đây phòng khi chưa chạy
+    # 0. Cột display_name (Member.displayName): user-service bản mới tự tạo, thêm ở đây phòng khi chưa chạy
     cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name varchar(255)")
     # 1. Bỏ ràng buộc UNIQUE cũ trên video.object_key (nhiều video mẫu dùng chung file)
     cur.execute("""
@@ -159,12 +158,12 @@ def fix_schema(cur):
         print(f"Đã sửa object_key cho {cur.rowcount} video COMPLETED còn đuôi .mp4")
     cur.execute("SELECT status, object_key, duration_seconds FROM video WHERE id = %s", (SHARED_VIDEO_ID,))
     row = cur.fetchone()
-    if row is None or row[0] != "COMPLETED" or row[1] != SHARED_OBJECT_KEY:
-        raise SystemExit(f"Video {SHARED_VIDEO_ID} không ở trạng thái COMPLETED với object_key {SHARED_OBJECT_KEY}: {row}")
+    if row is None or row[0] != "COMPLETED" or row[1] not in SHARED_OBJECT_KEYS:
+        raise SystemExit(f"Video {SHARED_VIDEO_ID} không ở trạng thái COMPLETED với object_key thuộc {SHARED_OBJECT_KEYS}: {row}")
     if not row[2] or row[2] <= 0:
         raise SystemExit(f"Video {SHARED_VIDEO_ID} chưa có duration_seconds (upload lại qua worker có ffprobe).")
     print(f"Thời lượng file phát chung: {row[2]} giây")
-    return int(row[2])
+    return row[1], int(row[2])
 
 
 def delete_old_sample(cur):
@@ -190,7 +189,7 @@ def delete_old_sample(cur):
                           "OR playlist_id IN (SELECT id FROM playlist WHERE user_id IN (SELECT id FROM s_users))"),
         ("playlist", "DELETE FROM playlist WHERE user_id IN (SELECT id FROM s_users)"),
         ("violation", "DELETE FROM violation WHERE video_id IN (SELECT id FROM s_videos) OR user_id IN (SELECT id FROM s_users)"),
-        # Đăng ký kênh (user-service) và thông báo (videoservice), quyết định F (chưa có thì bỏ qua)
+        # Đăng ký kênh (user-service) và thông báo (videoservice) (chưa có thì bỏ qua)
         ("notifications", "DELETE FROM notifications WHERE video_id IN (SELECT id FROM s_videos) "
                           "OR recipient_id IN (SELECT id FROM s_users)"),
         ("subscriptions", "DELETE FROM subscriptions WHERE subscriber_id IN (SELECT id FROM s_users) "
@@ -230,7 +229,7 @@ def assign_channels(canon) -> dict:
     return out
 
 
-def insert_videos(cur, canon, emb, channel_ids, duration, created_at):
+def insert_videos(cur, canon, emb, channel_ids, object_key, duration, created_at):
     backdrops = load_backdrops()
     n_backdrop = 0
     chan_idx = assign_channels(canon)
@@ -248,7 +247,7 @@ def insert_videos(cur, canon, emb, channel_ids, duration, created_at):
             created = created_at[m["video_id"]]
             desc = m["description"] if isinstance(m["description"], str) else None
             channel = channel_ids[chan_idx[m["video_id"]]]
-            yield (m["video_id"], SHARED_OBJECT_KEY, m["title"], "COMPLETED", channel,
+            yield (m["video_id"], object_key, m["title"], "COMPLETED", channel,
                    desc, m["genres"], duration, thumb, created, created, vec_literal(emb[int(m["row"])]))
 
     copy_rows(cur, "COPY video (id, object_key, title, status, uploader_id, description, genre, duration_seconds, "
@@ -354,20 +353,20 @@ def main():
                   "video_id": df["video_id"]}).to_csv(VIDEO_ID_MAP_CSV, index=False)
     print(f"Đã ghi {VIDEO_ID_MAP_CSV.relative_to(REPO_ROOT)}")
 
-    check_shared_file()
     # Một hash cho mọi tài khoản mẫu (cùng mật khẩu). Cost 10 giống BCryptPasswordEncoder mặc định.
     pw_hash = bcrypt.hashpw(demo_pw.encode(), bcrypt.gensalt(rounds=10)).decode()
 
     with psycopg.connect(conninfo) as conn:      # một transaction: lỗi giữa chừng thì không ghi gì
         with conn.cursor() as cur:
-            duration = fix_schema(cur)
+            object_key, duration = fix_schema(cur)
+            check_shared_file(object_key)
             print("Xóa dữ liệu mẫu cũ...")
             delete_old_sample(cur)
             channel_ids, user_ids = insert_users(cur, pw_hash)
             now = datetime.now().replace(microsecond=0)
             watched = watch_times(ratings, now)
             created_at = created_times(canon, ratings, watched, now)
-            insert_videos(cur, canon, emb, channel_ids, duration, created_at)
+            insert_videos(cur, canon, emb, channel_ids, object_key, duration, created_at)
             n_completed, first, last = insert_interactions(cur, ratings, user_ids, duration, watched)
             print(f"Lượt xem: completed {n_completed}, thời gian từ {first} đến {last}")
         conn.commit()

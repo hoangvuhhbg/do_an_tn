@@ -3,8 +3,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { IconClock, IconDashboard, IconFlag, IconHome, IconPlaylist, IconThumbUp, IconUsers, IconVideo } from '../components/icons.jsx';
 
 /**
- * Thanh bên. Mỗi nhóm là một module; thêm mục mới (Video của tôi, Kênh đăng ký…) chỉ cần thêm vào NAV.
- * Nhóm "Của bạn" chỉ hiện khi đã đăng nhập, nhóm "Quản trị" chỉ hiện với ADMIN.
+ * Thanh bên. Muốn thêm mục thì thêm vào NAV.
+ * "Của bạn" cần đăng nhập, "Quản trị" chỉ ADMIN thấy.
  */
 const NAV = [
   {

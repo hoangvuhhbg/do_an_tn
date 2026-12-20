@@ -9,10 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/**
- * Mục "Từ các kênh bạn đăng ký" (quyết định F4): hỏi user-service danh sách kênh → lấy video mới nhất của các kênh đó.
- * Không cache để video mới hiện ngay. user-service lỗi → SubscriptionClient trả rỗng → mục trống (giao diện ẩn đi).
- */
+/** Video mới của các kênh đã đăng ký. Không cache để video mới hiện ngay. */
 @Service
 @RequiredArgsConstructor
 public class SubscriptionFeedService {

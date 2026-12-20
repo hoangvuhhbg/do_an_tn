@@ -22,6 +22,7 @@ Thiết kế Chương 3 đặt tên lớp giao diện theo file `.jsx`; code gi�
 | `ReportManagement.jsx` | Vi phạm | `src/pages/violation/ReportManagement.jsx` | reportList: list\<ReportItem\> (hình: tblReportList) → bảng; mỗi dòng: Chi tiết, **Xem video** (hộp phát video để xác minh — vai trò "WatchVideo" trong sơ đồ tuần tự vi phạm; phát được cả video đã khóa qua `GET /admin/violations/{id}/video`), **Xóa video** (= khóa video, C4), **Không vi phạm** (C5), có ô ghi chú admin. btnBack → "Quay lại trang quản trị". Thêm tab lọc trạng thái (API đã có `?status=`). |
 | *(bổ sung, F2)* | Đăng ký kênh | `src/components/video/SubscribeButton.jsx`, `src/pages/subscription/SubscriptionList.jsx` | Nút "Đăng ký / Đã đăng ký" + số người đăng ký cạnh tên kênh trong `WatchVideo` (kênh của mình: chỉ hiện số; khách: mời đăng nhập); trang "Kênh đã đăng ký" (Hủy đăng ký). |
 | *(bổ sung, F4–F5)* | Đăng ký kênh + Thông báo | `UserHome.jsx` (hàng "Từ các kênh bạn đăng ký"), `src/components/NotificationBell.jsx` | Hàng chỉ hiện khi đăng nhập và có video. Chuông ở `Topbar` (chỉ khi đăng nhập): số chưa đọc (badge đỏ, 9+), hỏi lại mỗi 30 s và khi quay lại tab; mở danh sách 10 thông báo mới nhất, bấm → đánh dấu đã đọc + mở `/watch`; "Đánh dấu tất cả đã đọc". |
+| *(bổ sung, mục I)* | Trang kênh | `src/pages/channel/ChannelPage.jsx`, `src/components/ChannelLink.jsx` | Avatar, tên, số người đăng ký + nút Đăng ký, lưới video mới nhất trước, "Load more". `ChannelLink` là tên/avatar kênh bấm được, dùng ở mọi nơi hiện tên kênh. `VideoCard`: link tiêu đề phủ cả thẻ, link kênh nổi lên trên (không lồng link trong link). |
 | `SearchBarComponent.jsx` | Tìm kiếm | `src/components/search/SearchBarComponent.jsx` (nằm trong `Topbar`) | insubSearch → ô nhập, btnSearch → nút kính lúp, txtHistory → danh sách từ khóa đã tìm (`utils/searchHistory.js`, localStorage = `WebCache`). txtSuggest → gợi ý từ khóa từ Redis (`getSearchSuggestions` trong `api/search.js`, G8; từ khóa đã xóa khỏi lịch sử được ẩn khỏi gợi ý). |
 | `SearchResultPage.jsx` | Tìm kiếm | `src/pages/search/SearchResultPage.jsx` | videoList → `VideoGrid` + `VideoCard`. `source = "title"` (FastAPI lỗi) → dòng nhỏ "Đang hiển thị kết quả khớp tiêu đề". btnFilter: chưa làm (G7). |
 | `MyVideo.jsx`, `UploadModal.jsx`, `VideoEditor.jsx` | Upload (Vũ) | *chưa làm* — `src/pages/upload/` | Nút "Tải video lên" ở thanh trên hiện báo "Sắp ra mắt"; mục "Video của tôi" đã chừa sẵn (comment) trong `Sidebar.jsx`. |
@@ -39,7 +40,7 @@ frontend/src/
     routes/     ProtectedRoute (cần đăng nhập), AdminRoute (role ADMIN)
     video/      HlsPlayer, SaveToPlaylistModal, ReportModal
   layouts/      MainLayout (Topbar + Sidebar), AuthLayout
-  pages/        auth/, recommendation/, playlist/, violation/, admin/, upload/, search/
+  pages/        auth/, recommendation/, playlist/, violation/, admin/, upload/, search/, subscription/, channel/
   utils/        format.js (thời lượng, lượt xem, "3 tháng trước"), jwt.js
 ```
 
@@ -51,6 +52,7 @@ frontend/src/
 | `/` | UserHome | công khai (khách thấy video phổ biến) |
 | `/watch?v={id}` | WatchVideo | công khai; Thích / Lưu / Báo cáo cần đăng nhập |
 | `/search?q={từ khóa}` | SearchResultPage | công khai |
+| `/channel/:id` | ChannelPage | công khai; Đăng ký cần đăng nhập |
 | `/playlists`, `/playlists/:id` | PlaylistManagement, PlaylistDetail | cần đăng nhập |
 | `/history`, `/liked` | WatchHistory, LikedVideos | cần đăng nhập |
 | `/subscriptions` | SubscriptionList | cần đăng nhập |
@@ -99,5 +101,5 @@ Chặn quyền 2 lớp: frontend ẩn menu/chặn route theo `role` trong JWT; b
 - `components/ScrollRow.jsx`: hàng cuộn ngang dùng chung (`VideoRow`, `GenreChips`): mờ dần ở mép còn nội dung ẩn (CSS mask), nút mũi tên trái/phải luôn hiện khi còn chỗ cuộn, đo lại khi đổi kích thước.
 - `AdminHome`: có trạng thái lỗi + nút "Thử lại" (trước đây nuốt lỗi, hiện như "không có báo cáo").
 - Sửa lỗi: chấm chọn phim ở góc phải băng chuyền bị dải bấm "Phim sau" che (thêm `z-20`).
-- Test E2E `frontend/e2e/*.spec.js` (auth, recommend, carousel, history-liked, playlist, violation, ui); ảnh chụp `e2e/shots.spec.js` → `docs/screenshots/`; lệnh ở CLAUDE.md.
+- Test E2E `frontend/e2e/*.spec.js` (auth, recommend, carousel, history-liked, playlist, violation, ui, search, subscription, channel); ảnh chụp `e2e/shots.spec.js` → `docs/screenshots/`; lệnh ở CLAUDE.md.
 - Băng chuyền dùng `overflow-clip` (không phải `hidden`) để nội dung không bị trượt ngang khi focus/click vào chấm chọn phim.

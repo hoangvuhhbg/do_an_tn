@@ -11,8 +11,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Tạo sẵn một tài khoản ADMIN khi khởi động (nếu chưa có), vì đăng ký công khai chỉ tạo USER.
- * Thông tin lấy từ ADMIN_USERNAME / ADMIN_PASSWORD trong .env.
+ * Đăng ký công khai chỉ tạo được USER, nên tạo sẵn một tài khoản ADMIN từ
+ * ADMIN_USERNAME / ADMIN_PASSWORD trong .env.
  */
 @Component
 @RequiredArgsConstructor

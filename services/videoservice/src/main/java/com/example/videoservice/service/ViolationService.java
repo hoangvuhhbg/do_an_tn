@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Nghiệp vụ báo cáo vi phạm (quyết định mục C). */
+/** Nghiệp vụ báo cáo vi phạm. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -39,7 +39,7 @@ public class ViolationService {
     @Value("${minio.bucket.hls}")
     private String hlsBucket;
 
-    /** Người dùng gửi báo cáo (C1). */
+    /** Người dùng gửi báo cáo. */
     @Transactional
     public ViolationDTO report(Long userId, String videoId, ViolationReason reason, String description) {
         if (reason == null) {
@@ -66,7 +66,7 @@ public class ViolationService {
         return toDto(v);
     }
 
-    /** getReportList: status null = tất cả. */
+    /** status null thì lấy tất cả. */
     @Transactional(readOnly = true)
     public List<ViolationDTO> list(String statusParam) {
         ViolationStatus status = null;
@@ -80,7 +80,7 @@ public class ViolationService {
         return violationRepository.findReports(status).stream().map(this::toDto).toList();
     }
 
-    /** "Xóa video" = xóa mềm (C4): video → BLOCKED, mọi báo cáo PENDING của video → RESOLVED. */
+    /** Khóa video và đóng mọi báo cáo đang chờ của video đó. Không xóa bản ghi để còn lịch sử. */
     @Transactional
     public ViolationDTO resolve(Long adminId, Long id, String note) {
         Violation v = requirePending(id);
@@ -95,7 +95,7 @@ public class ViolationService {
         return toDto(v);
     }
 
-    /** "Không vi phạm" (C5): báo cáo → REJECTED, video giữ nguyên. */
+    /** Bác bỏ báo cáo, video giữ nguyên. */
     @Transactional
     public ViolationDTO reject(Long adminId, Long id, String note) {
         Violation v = requirePending(id);

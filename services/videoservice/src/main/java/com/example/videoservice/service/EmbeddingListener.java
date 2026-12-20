@@ -8,9 +8,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Video transcode xong (COMPLETED) → gọi FastAPI tạo embedding (quyết định D2). Lỗi chỉ ghi log.
- * Chạy SAU khi transaction cập nhật video đã commit (FastAPI đọc được dữ liệu mới, không phải chờ khóa dòng),
- * và ở luồng riêng (@Async) để không làm chậm request của worker.
+ * Video transcode xong thì gọi FastAPI tạo embedding, lỗi chỉ ghi log.
+ * Chạy sau khi commit để FastAPI đọc được dữ liệu mới, và chạy @Async để worker không phải chờ.
  */
 @Component
 @RequiredArgsConstructor

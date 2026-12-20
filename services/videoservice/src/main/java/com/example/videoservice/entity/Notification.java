@@ -9,12 +9,10 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 /**
- * Một thông báo gửi tới một người dùng (quyết định F5). Bảng bổ sung, ERD không có.
- * - recipientId: CHỈ lưu id, không khóa ngoại (bảng users thuộc user-service) nên không dùng @ManyToOne.
- * - video: khóa ngoại tới bảng video của chính videoservice.
- * - unique (recipient_id, video_id, type): cùng một video không báo hai lần cho một người;
- *   NotificationService chèn bằng INSERT ... ON CONFLICT DO NOTHING dựa vào ràng buộc này.
- * Bản ghi được chèn bằng JdbcTemplate; entity chỉ để Hibernate tạo bảng (ddl-auto) và mô tả cấu trúc.
+ * Thông báo gửi tới một người dùng (bảng này không có trong ERD).
+ * recipientId chỉ lưu id, không khóa ngoại, vì bảng users thuộc user-service.
+ * Unique (recipient_id, video_id, type) để không báo trùng.
+ * Việc chèn làm bằng JdbcTemplate ở NotificationService, entity này chủ yếu để Hibernate tạo bảng.
  */
 @Entity
 @Table(name = "notifications",

@@ -35,7 +35,7 @@ logging:
       springframework:
         web: INFO
 
-# JWT (secret phải giống videoservice). KHÔNG có mặc định: thiếu JWT_SECRET trong .env thì service báo lỗi khi khởi động
+# JWT, secret phải giống videoservice. Thiếu JWT_SECRET trong .env thì service không khởi động.
 jwt:
   secret: ${JWT_SECRET}
   expiration: ${JWT_EXPIRATION:3600000}

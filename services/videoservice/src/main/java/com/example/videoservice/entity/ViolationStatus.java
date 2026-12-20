@@ -1,6 +1,6 @@
 package com.example.videoservice.entity;
 
-/** Trạng thái báo cáo (quyết định C3). */
+/** Trạng thái báo cáo. */
 public enum ViolationStatus {
     PENDING,    // chờ xử lý
     RESOLVED,   // đã xử lý (video bị khóa)

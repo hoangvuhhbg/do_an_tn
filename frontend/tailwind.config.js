@@ -1,4 +1,4 @@
-/** Hệ thống thiết kế VideoHub: nền sáng, màu chủ đạo Indigo (#4F46E5), điểm nhấn phụ tím nhạt (#8B7CF6). */
+/** Màu của VideoHub: nền sáng, màu chính Indigo, màu nhấn tím nhạt. */
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
@@ -13,13 +13,13 @@ export default {
         fg: '#17172A',          // chữ chính
         muted: '#525266',       // chữ phụ
         subtle: '#646478',
-        // Dải Indigo của VideoHub. 400 (brand) chỉ làm nền chip/nhãn (chữ #18181b) hoặc thanh tiến độ (3,33:1 với trắng), KHÔNG làm chữ trên nền sáng.
+        // Màu 400 (brand) chỉ dùng làm nền hoặc thanh tiến độ, không dùng cho chữ trên nền sáng vì khó đọc.
         iris: {
           50: '#F5F5FF', 100: '#EBEBFE', 200: '#D9D8FC', 300: '#C2BEFA', 400: '#8B7CF6',
           500: '#7366F1', 600: '#5F55EA', 700: '#4F46E5', 800: '#4338CA',
         },
-        brand: '#8B7CF6',       // điểm nhấn phụ: chip đang chọn, thanh tiến độ, nhãn "Phù hợp xx%", chữ trên lớp phủ tối
-        accent: { DEFAULT: '#4F46E5', hover: '#4338CA', soft: '#EEEFFE' }, // nút chính, link, chữ nhấn (AA với chữ trắng)
+        brand: '#8B7CF6',       // màu nhấn phụ: chip đang chọn, thanh tiến độ, nhãn phù hợp
+        accent: { DEFAULT: '#4F46E5', hover: '#4338CA', soft: '#EEEFFE' }, // nút chính, link, chữ nhấn
         // Màu trạng thái: hệ riêng, không theo accent. *-fg dùng cho chữ trên nền sáng.
         success: '#16a34a', 'success-fg': '#166534',
         warning: '#d97706', 'warning-fg': '#b45309',

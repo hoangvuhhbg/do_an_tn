@@ -15,9 +15,9 @@ public interface VideoRepository extends JpaRepository<Video, String> {
     Optional<Video> findById(String videoId);
 
     /**
-     * Kết quả transcode: CHỈ ghi status, objectKey, durationSeconds (null = giữ giá trị cũ) và updatedAt.
-     * Không save() cả entity, vì entity đọc ra có thể đã cũ (vd. đọc trước khi publish commit) và save()
-     * sẽ ghi đè title/description/genre bằng giá trị cũ. Trả về số dòng cập nhật (0 = không có video).
+     * Chỉ cập nhật status, objectKey, durationSeconds (null thì giữ cũ) và updatedAt.
+     * Không dùng save() vì entity đọc trước lúc publish sẽ ghi đè title, description, genre bằng giá trị cũ.
+     * Trả về số dòng cập nhật.
      */
     @Modifying
     @Query("UPDATE Video v SET v.status = :status, "

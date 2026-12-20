@@ -1,7 +1,7 @@
 import client from './client';
 
 /**
- * Thông báo (quyết định F5). Mỗi thông báo: { id, type: NEW_VIDEO | VIDEO_READY, videoId, videoTitle,
+ * Mỗi thông báo: { id, type: NEW_VIDEO | VIDEO_READY, videoId, videoTitle,
  * thumbnailUrl, channelName, createdAt, read }.
  */
 export const getNotifications = async (page = 0, size = 10) =>

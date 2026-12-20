@@ -15,7 +15,7 @@ public interface ViolationRepository extends JpaRepository<Violation, Long> {
 
     List<Violation> findByVideo_IdAndStatus(String videoId, ViolationStatus status);
 
-    /** getReportList: :status null = tất cả; mới nhất trước. */
+    /** status null thì lấy tất cả, mới nhất trước. */
     @Query("""
             SELECT v FROM Violation v JOIN FETCH v.user JOIN FETCH v.video
             WHERE (:status IS NULL OR v.status = :status)

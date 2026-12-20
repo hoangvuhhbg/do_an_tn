@@ -17,9 +17,8 @@
     </properties>
 
     <!--
-        Không dùng Eureka (báo cáo không có, định tuyến bằng URL cố định trong application.yaml).
-        Không dùng spring-boot-starter-security: nếu có, Spring Boot tự bật cấu hình mặc định bắt mọi
-        request đăng nhập HTTP Basic (và chặn CSRF) → mọi API bị 401 trước khi tới JwtAuthFilter.
+      Không dùng Eureka, định tuyến bằng URL cố định trong application.yaml.
+      Không thêm spring-boot-starter-security, vì cấu hình mặc định của nó sẽ trả 401 cho mọi API.
     -->
     <dependencies>
         <dependency>

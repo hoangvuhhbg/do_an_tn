@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-/** Lịch sử xem và video đã thích của user hiện tại (cần JWT: /api/v1/me/** trong SecurityConfig). */
+/** Lịch sử xem và video đã thích của người đang đăng nhập. */
 @RestController
 @RequestMapping("/api/v1/me")
 @RequiredArgsConstructor

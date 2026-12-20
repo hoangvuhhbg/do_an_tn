@@ -6,9 +6,8 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
 /**
- * Ánh xạ CHỈ ĐỌC tới bảng users (do user-service quản lý, dùng chung DB).
- * Dùng để Video.uploader, Playlist.user, Violation... tham chiếu khóa ngoại tới users.id.
- * Cố ý không ánh xạ cột password để không bao giờ lộ ra JSON.
+ * Chỉ đọc bảng users do user-service quản lý, để các entity khác tham chiếu tới.
+ * Không ánh xạ cột password để tránh lộ ra JSON.
  */
 @Entity
 @Immutable

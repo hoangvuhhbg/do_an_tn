@@ -10,10 +10,7 @@ import { timeAgo } from '../utils/format';
 
 const POLL_MS = 30000;
 
-/**
- * Chuông thông báo trên thanh trên (quyết định F5): số chưa đọc được hỏi lại mỗi 30 giây và khi quay lại tab;
- * bấm mở danh sách 10 thông báo mới nhất. Bấm một thông báo → đánh dấu đã đọc + mở trang xem video.
- */
+/** Chuông thông báo. Cứ 30 giây (và khi quay lại tab) hỏi lại số chưa đọc. */
 export default function NotificationBell() {
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);

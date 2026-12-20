@@ -1,5 +1,5 @@
 package com.example.videoservice.event;
 
-/** Phát ra khi một video chuyển sang COMPLETED (transcode xong). Module gợi ý nghe để tạo embedding. */
+/** Phát khi video transcode xong, để tạo embedding và gửi thông báo. */
 public record VideoCompletedEvent(String videoId) {
 }

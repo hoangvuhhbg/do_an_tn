@@ -8,7 +8,7 @@ import Button from '../../components/Button.jsx';
 import Input from '../../components/Input.jsx';
 import { IconAlert, IconEye, IconEyeOff } from '../../components/icons.jsx';
 
-/** Login.jsx (sơ đồ tuần tự module vi phạm): đăng nhập → ADMIN về AdminHome, USER về UserHome. */
+/** Đăng nhập xong: ADMIN vào AdminHome, USER vào UserHome. */
 export default function Login() {
   usePageTitle('Sign in');
   const { login, user } = useAuth();

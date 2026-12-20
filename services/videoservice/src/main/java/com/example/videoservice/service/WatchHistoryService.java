@@ -14,9 +14,8 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 /**
- * Ghi tiến độ xem (quyết định D6) — dùng chung cho module xem video và gợi ý.
- * Trình phát gửi nhiều lần trong một lượt xem: nếu lượt xem gần nhất của (user, video) mới trong vòng 30 phút
- * thì cập nhật bản ghi đó (lấy số giây lớn hơn), ngược lại tạo bản ghi mới (một lượt xem mới).
+ * Ghi tiến độ xem. Trình phát gửi nhiều lần trong một lượt, nên nếu bản ghi gần nhất mới trong 30 phút
+ * thì cập nhật nó, không thì tạo lượt xem mới.
  */
 @Service
 @RequiredArgsConstructor

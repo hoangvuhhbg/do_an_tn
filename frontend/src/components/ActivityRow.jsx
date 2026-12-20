@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Thumbnail from './Thumbnail.jsx';
 import Button from './Button.jsx';
+import ChannelLink from './ChannelLink.jsx';
 import { formatViews } from '../utils/format';
 import { genreLabel, splitGenres } from '../utils/genres';
 
@@ -19,7 +20,10 @@ export default function ActivityRow({ video, progress, meta, action }) {
       </Link>
       <div className="flex-1 min-w-0 py-1">
         <Link to={to} className="text-[17px] font-semibold leading-snug line-clamp-2 hover:text-accent">{video.title}</Link>
-        <p className="text-[13px] text-muted mt-1">{video.channelName || 'Unknown channel'} · {formatViews(video.viewCount)}</p>
+        <p className="text-[13px] text-muted mt-1">
+          <ChannelLink channelId={video.channelId} linkClassName="hover:text-fg hover:underline">{video.channelName || 'Unknown channel'}</ChannelLink>
+          {' '}· {formatViews(video.viewCount)}
+        </p>
         <p className="text-[13px] text-subtle mt-0.5">{meta}</p>
         {splitGenres(video.genre).length > 0 && (
           <p className="text-[12px] text-subtle mt-2">{splitGenres(video.genre).map(genreLabel).join(' · ')}</p>

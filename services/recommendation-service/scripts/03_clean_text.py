@@ -1,7 +1,7 @@
 """Bước 3: làm sạch và ghép văn bản -> data/processed/movies_clean.csv
 
 - Bỏ phim không khớp TMDb hoặc overview rỗng / quá ngắn.
-- Chuẩn hóa văn bản (Unicode NFC, bỏ thẻ HTML, gộp khoảng trắng). KHÔNG viết thường, KHÔNG bỏ dấu câu:
+- Chuẩn hóa văn bản (Unicode NFC, bỏ thẻ HTML, gộp khoảng trắng). Không viết thường, không bỏ dấu câu:
   mô hình transformer được huấn luyện trên câu tự nhiên nên hiểu câu nguyên vẹn tốt hơn.
 - Ghép: "{title}. Genres: {g1, g2}. {overview}"
 """
