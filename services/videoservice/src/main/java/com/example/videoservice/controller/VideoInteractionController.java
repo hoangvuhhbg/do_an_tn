@@ -32,9 +32,17 @@ public class VideoInteractionController {
         return likeService.status(CurrentUser.get().map(AuthUser::userId).orElse(null), videoId);
     }
 
-    /** Ghi tiến độ xem: { "watchedSeconds": số giây thật lấy từ trình phát } (cần đăng nhập). */
+    /** Lấy tiến độ và vị trí xem dở gần nhất của user hiện tại. */
+    @GetMapping("/progress")
+    public ProgressResponse getProgress(@PathVariable String videoId) {
+        return watchHistoryService.getProgress(
+                CurrentUser.get().map(AuthUser::userId).orElse(null), videoId);
+    }
+
+    /** Ghi tiến độ xem: { "watchedSeconds": số giây thật, "positionSeconds": vị trí hiện tại } (cần đăng nhập). */
     @PostMapping("/progress")
     public ProgressResponse progress(@PathVariable String videoId, @Valid @RequestBody ProgressRequest body) {
-        return watchHistoryService.recordProgress(CurrentUser.requireId(), videoId, body.watchedSeconds());
+        return watchHistoryService.recordProgress(
+                CurrentUser.requireId(), videoId, body.watchedSeconds(), body.positionSeconds());
     }
 }

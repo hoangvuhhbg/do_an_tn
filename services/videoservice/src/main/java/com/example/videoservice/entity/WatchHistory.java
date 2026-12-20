@@ -37,6 +37,9 @@ public class WatchHistory {
     @Column(nullable = false)
     private Integer watchDurationSeconds;
 
+    /** Vị trí phát gần nhất (giây) để tiếp tục xem từ đoạn đang dở. */
+    private Integer lastPositionSeconds;
+
     @Column(nullable = false)
     private boolean completed;
 }

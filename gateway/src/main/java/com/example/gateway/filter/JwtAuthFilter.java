@@ -73,7 +73,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             rule(HttpMethod.GET, Access.REQUIRED, "/api/v1/videos/*/playlists"),
             rule(null, Access.ADMIN, "/api/v1/admin/**"),
             rule(null, Access.REQUIRED,
-                    "/api/v1/me", "/api/v1/me/**", "/api/v1/playlists/**", "/api/v1/violations/**")
+                    "/api/v1/me", "/api/v1/me/**", "/api/v1/playlists/**", "/api/v1/violations/**"),
+            rule(HttpMethod.DELETE, Access.REQUIRED, "/api/v1/comments/*")
             // còn lại (gợi ý, xem video, video phổ biến...) là PUBLIC
     );
 

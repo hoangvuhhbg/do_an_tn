@@ -8,7 +8,7 @@ import Modal from '../../components/Modal.jsx';
 import Button from '../../components/Button.jsx';
 import { IconCheckCircle, IconFilm, IconUpload, IconX } from '../../components/icons.jsx';
 
-const MAX_FILE_BYTES = 500 * 1024 * 1024; // khớp spring.servlet.multipart.max-file-size: 500MB
+const MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024; // khớp spring.servlet.multipart.max-file-size: 500MB
 
 function formatBytes(bytes) {
   if (!bytes) return '0 B';
@@ -54,11 +54,11 @@ export default function UploadModal({ open, onClose, onUploaded }) {
       setError('Invalid format. Only MP4 (.mp4) video files are supported.');
       return;
     }
-    if (candidate.size > MAX_FILE_BYTES) {
-      setFile(null);
-      setError('The file exceeds the 500 MB limit.');
-      return;
-    }
+      if (candidate.size > MAX_FILE_BYTES) {
+          setFile(null);
+          setError('The file exceeds the 5 GB limit.');
+          return;
+      }
     setFile(candidate);
     setProgress(0);
   }
@@ -131,7 +131,7 @@ export default function UploadModal({ open, onClose, onUploaded }) {
             <IconUpload className="w-7 h-7" />
           </div>
           <p className="font-semibold text-fg">Drag and drop a video here or click to choose a file</p>
-          <p className="mt-1 text-xs text-muted">Supported format: MP4 (.mp4) · Up to 500 MB</p>
+          <p className="mt-1 text-xs text-muted">Supported format: MP4 (.mp4) · Up to 5GB</p>
         </div>
 
         {file && (

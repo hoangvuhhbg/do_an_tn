@@ -55,7 +55,12 @@ export async function toggleLike(videoId) {
   return (await client.post(`/api/v1/videos/${videoId}/like`)).data;
 }
 
-/** watchedSeconds là số giây thật lấy từ trình phát. */
-export async function sendProgress(videoId, watchedSeconds) {
-  return (await client.post(`/api/v1/videos/${videoId}/progress`, { watchedSeconds })).data;
+/** Lấy tiến độ và vị trí xem dở gần nhất của user hiện tại. */
+export async function getProgress(videoId) {
+  return (await client.get(`/api/v1/videos/${videoId}/progress`)).data;
+}
+
+/** Ghi tiến độ xem (WatchHistory), watchedSeconds = số giây thật, positionSeconds = vị trí hiện tại. */
+export async function sendProgress(videoId, watchedSeconds, positionSeconds) {
+  return (await client.post(`/api/v1/videos/${videoId}/progress`, { watchedSeconds, positionSeconds })).data;
 }
