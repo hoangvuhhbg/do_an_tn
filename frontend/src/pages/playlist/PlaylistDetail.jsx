@@ -90,7 +90,7 @@ export default function PlaylistDetail() {
               <p className="mt-2 text-sm text-muted">
                 {videos.length} {videos.length === 1 ? 'video' : 'videos'}{totalSeconds > 0 && ` · ${formatDuration(totalSeconds)}`}
               </p>
-              <p className="text-sm text-subtle">Created {formatDate(playlist.createdAt)} · Playlist ID: #{playlist.id}</p>
+              <p className="text-sm text-subtle">Created {formatDate(playlist.createdAt)}</p>
               <div className="mt-6 flex gap-2">
                 <Button icon={IconPlay} disabled={!videos.length} className="flex-1"
                   onClick={() => navigate(`/watch?v=${encodeURIComponent(videos[0].id)}`)}>Play all</Button>
