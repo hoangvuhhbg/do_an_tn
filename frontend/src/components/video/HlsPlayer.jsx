@@ -19,6 +19,7 @@ const HlsPlayer = forwardRef(function HlsPlayer(
     const [error, setError] = useState(null);
     const [levels, setLevels] = useState([]);
     const [currentLevel, setCurrentLevel] = useState(-1); // -1 = Tự động (ABR)
+    const [activeLevel, setActiveLevel] = useState(-1); // Bậc chất lượng thực tế đang phát
 
     useImperativeHandle(ref, () => videoRef.current);
 
@@ -41,6 +42,7 @@ const HlsPlayer = forwardRef(function HlsPlayer(
         setError(null);
         setLevels([]);
         setCurrentLevel(-1);
+        setActiveLevel(-1);
 
         let hls;
         if (Hls.isSupported()) {
@@ -52,9 +54,14 @@ const HlsPlayer = forwardRef(function HlsPlayer(
 
             hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
                 setLevels(data.levels || []);
+                if (hls.currentLevel >= 0) setActiveLevel(hls.currentLevel);
                 readyRef.current = true;
                 tryApplyStartTime();
                 if (autoPlay) video.play().catch(() => {});
+            });
+
+            hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+                setActiveLevel(data.level);
             });
 
             hls.on(Hls.Events.ERROR, (_, data) => {
@@ -91,10 +98,14 @@ const HlsPlayer = forwardRef(function HlsPlayer(
     const handleQualityChange = (e) => {
         const level = Number(e.target.value);
         setCurrentLevel(level);
+        if (level >= 0) setActiveLevel(level);
         if (hlsRef.current) {
             hlsRef.current.currentLevel = level;
         }
     };
+
+    const activeLvlObj = activeLevel >= 0 ? levels[activeLevel] : null;
+    const activeLabel = activeLvlObj ? (activeLvlObj.height ? `${activeLvlObj.height}p` : `Level ${activeLevel + 1}`) : '';
 
     return (
         <div className={`relative bg-black overflow-hidden group ${className}`}>
@@ -109,7 +120,9 @@ const HlsPlayer = forwardRef(function HlsPlayer(
                         onChange={handleQualityChange}
                         className="bg-transparent text-white font-semibold outline-none cursor-pointer"
                     >
-                        <option value={-1} className="bg-neutral-900 text-white">Auto</option>
+                        <option value={-1} className="bg-neutral-900 text-white">
+                            {currentLevel === -1 && activeLabel ? `Auto (${activeLabel})` : 'Auto'}
+                        </option>
                         {levels.map((lvl, idx) => (
                             <option key={idx} value={idx} className="bg-neutral-900 text-white">
                                 {lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`}

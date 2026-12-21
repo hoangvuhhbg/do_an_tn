@@ -139,8 +139,6 @@ public class VideoService {
         }
         videoRepository.save(video);
 
-        // Đẩy vào hàng đợi sau khi commit. Nếu đẩy ngay, worker có thể đọc video khi DB chưa ghi xong,
-        // hoặc publish bị rollback mà worker vẫn chạy.
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -148,7 +146,6 @@ public class VideoService {
                     redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
                     log.info("Đã xuất bản video ID {} (PROCESSING) và đẩy vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
                 } catch (Exception e) {
-                    // lỗi ở đây thì video kẹt ở PROCESSING, phải đẩy lại bằng tay
                     log.error("Không đẩy được video {} vào hàng đợi {}: {}", videoId, TRANSCODING_QUEUE, e.getMessage(), e);
                 }
             }
@@ -245,7 +242,6 @@ public class VideoService {
         videoResponseDTO.setVideo(video);
 
         if ("COMPLETED".equals(video.getStatus())) {
-            // ghép từ objectKey chứ không từ id vì video mẫu dùng chung file
             String publicUrl = String.format("%s/%s/%s", minioEndpoint, hlsBucket, video.getObjectKey());
             videoResponseDTO.setUrl(publicUrl);
         }
@@ -256,7 +252,6 @@ public class VideoService {
     @Transactional(rollbackOn = Exception.class)
     public void updateTranscodeResult(String videoId, TranscodeResultDTO result) {
         boolean completed = VideoStatus.COMPLETED.name().equals(result.getStatus());
-        // chỉ update 4 cột, không save() cả entity (xem VideoRepository.updateTranscodeResult)
         int updated = videoRepository.updateTranscodeResult(videoId, result.getStatus(),
                 completed ? result.getObjectKey() : null,
                 completed ? result.getDurationSeconds() : null,
@@ -271,7 +266,6 @@ public class VideoService {
             return;
         }
         if (completed) {
-            // sau commit, listener sẽ tạo embedding và gửi thông báo
             eventPublisher.publishEvent(new VideoCompletedEvent(videoId));
         }
         log.info("Đã cập nhật trạng thái video {} thành {}", videoId, result.getStatus());
