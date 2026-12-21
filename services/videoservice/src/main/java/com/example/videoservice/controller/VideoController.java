@@ -36,7 +36,7 @@ public class VideoController {
         if(contentType == null || !ALLOWED_VIDEO_TYPES.contains(contentType)){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "error", "INVALID_FILE_FORMAT",
-                    "message", "Invalid file format! Only MP4, MKV and MOV are accepted."
+                    "message", "Invalid file format! Only MP4 files are accepted."
             ));
         }
         try{
@@ -60,6 +60,13 @@ public class VideoController {
     public ResponseEntity<?> watchVideo(@RequestParam("v") String videoId){
         VideoResponseDTO videoResponseDTO = videoService.findByVideoId(videoId);
         return ResponseEntity.ok(videoResponseDTO);
+    }
+
+    /** Chủ video xóa video (xóa mềm → DELETED). 204; không có 404, không phải chủ 403, bị khóa 409. */
+    @DeleteMapping("/{videoId}")
+    public ResponseEntity<Void> deleteVideo(@PathVariable String videoId) {
+        videoService.deleteVideo(videoId, CurrentUser.requireId());
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{videoId}/transcode-result")

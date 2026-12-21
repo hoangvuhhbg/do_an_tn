@@ -100,6 +100,11 @@ export function keepSearchKeywords() {
 export function cleanupE2E() {
   const ids = "(SELECT id FROM users WHERE username LIKE 'e2e\\_%')";
   const keys = sql("SELECT id FROM users WHERE username LIKE 'e2e\\_%'").split('\n').filter(Boolean);
+  // video do user test đăng (kể cả đã xóa mềm) và mọi thứ trỏ tới chúng
+  const vids = `(SELECT id FROM video WHERE uploader_id IN ${ids})`;
+  for (const t of ['likes', 'watch_history', 'violation', 'comment', 'playlist_item', 'notifications'])
+    sql(`DELETE FROM ${t} WHERE video_id IN ${vids}`);
+  sql(`DELETE FROM video WHERE uploader_id IN ${ids}`);
   for (const t of ['likes', 'watch_history', 'violation', 'comment'])
     sql(`DELETE FROM ${t} WHERE user_id IN ${ids}`);
   sql(`DELETE FROM playlist_item WHERE playlist_id IN (SELECT id FROM playlist WHERE user_id IN ${ids})`);

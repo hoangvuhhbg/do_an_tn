@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import usePageTitle from '../../hooks/usePageTitle.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { getVideo } from '../../api/videos';
+import { deleteVideo, getVideo } from '../../api/videos';
 import { errorMessage } from '../../api/client';
 import { getMyVideoIds, addMyVideoId, removeMyVideoId } from '../../utils/myVideosStorage.js';
 import { genreLabel, splitGenres } from '../../utils/genres';
@@ -57,6 +57,7 @@ export default function MyVideo() {
   const [trackId, setTrackId] = useState('');
   const [tracking, setTracking] = useState(false);
   const [toRemove, setToRemove] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('upload') === '1') {
@@ -136,11 +137,29 @@ export default function MyVideo() {
     }
   }
 
-  function confirmRemove() {
+  // Video còn trên server thì xóa thật (DELETED); video không mở được (đã xóa / bị khóa) chỉ bỏ khỏi danh sách
+  async function confirmRemove() {
     if (!toRemove) return;
-    removeMyVideoId(user?.userId, toRemove.id);
-    setVideos((prev) => (prev || []).filter((v) => v.id !== toRemove.id));
-    toast.success('Video removed from your tracked list.');
+    const target = toRemove;
+    if (!target._unavailable) {
+      setDeleting(true);
+      try {
+        await deleteVideo(target.id);
+      } catch (err) {
+        if (err?.response?.status !== 404) {   // 404: server không còn video, vẫn bỏ khỏi danh sách
+          toast.error(errorMessage(err, {
+            403: 'You are not the owner of this video.',
+            409: 'This video was blocked for a content violation and cannot be deleted.',
+          }));
+          setDeleting(false);
+          return;
+        }
+      }
+      setDeleting(false);
+    }
+    removeMyVideoId(user?.userId, target.id);
+    setVideos((prev) => (prev || []).filter((v) => v.id !== target.id));
+    toast.success(target._unavailable ? 'Video removed from your list.' : 'Video deleted.');
     setToRemove(null);
   }
 
@@ -311,8 +330,8 @@ export default function MyVideo() {
                         )}
                         <button
                           type="button"
-                          title="Remove from list"
-                          aria-label="Remove from list"
+                          title={v._unavailable ? 'Remove from list' : 'Delete video'}
+                          aria-label={v._unavailable ? 'Remove from list' : 'Delete video'}
                           onClick={() => setToRemove(v)}
                           className="p-2 rounded-full text-muted hover:text-danger-fg hover:bg-danger/10 transition-colors"
                         >
@@ -365,11 +384,16 @@ export default function MyVideo() {
         open={!!toRemove}
         onClose={() => setToRemove(null)}
         onConfirm={confirmRemove}
-        title="Remove video from list?"
-        confirmText="Remove"
-        message={(
+        loading={deleting}
+        title={toRemove?._unavailable ? 'Remove video from list?' : 'Delete video?'}
+        confirmText={toRemove?._unavailable ? 'Remove' : 'Delete'}
+        message={toRemove?._unavailable ? (
           <>
-            Video <b className="text-fg">“{toRemove?.title}”</b> will be removed from the tracked list in this browser. No data is deleted on the server.
+            Video <b className="text-fg">“{toRemove?.title}”</b> can no longer be opened (deleted or blocked). It will only be removed from the list in this browser.
+          </>
+        ) : (
+          <>
+            Video <b className="text-fg">“{toRemove?.title}”</b> will be deleted. It disappears from the home page, search, recommendations and your channel, and cannot be restored.
           </>
         )}
       />

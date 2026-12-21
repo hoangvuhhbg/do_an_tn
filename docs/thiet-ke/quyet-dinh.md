@@ -205,6 +205,17 @@ Chương 3 không có trang kênh (không có use case, lớp hay sơ đồ tu�
 4. ✅ Chỉ video được thấy theo `SubscriberVisibility` (hiện = COMPLETED), mới nhất trước theo `created_at` (chưa có cột ngày xuất bản). Phân trang bằng nút "Load more", giống Lịch sử xem.
 5. ✅ `VideoCardDTO` thêm `channelId` (null nếu không có người đăng hoặc người đăng là ADMIN). Tên/avatar kênh ở thẻ video, banner, trang xem, Kênh đã đăng ký, playlist, Lịch sử xem, Video đã thích đều mở trang kênh. Riêng thông báo ở chuông thì không (cả dòng là nút mở video).
 
+## J. Chủ video xóa video *(bổ sung 21/12/2026)*
+
+Thiết kế giao diện MyVideo (`upload.md` mục 3.2.3) có `btnDelete` trong mỗi dòng video, nhưng Chương 3 không có use case, sơ đồ tuần tự hay phương thức xóa cho nó. Trước đây nút thùng rác ở trang My videos chỉ bỏ id khỏi danh sách lưu ở localStorage, video vẫn COMPLETED trên server (vẫn xem, tìm, gợi ý được).
+
+1. ✅ **Xóa mềm:** thêm trạng thái **`DELETED`** (A5), giữ bản ghi như C4 (BLOCKED) để không mất báo cáo vi phạm, lượt xem, bình luận, mục playlist của người khác. Mọi danh sách, tìm kiếm, gợi ý, thông báo chỉ lấy COMPLETED nên video biến mất ngay; `/watch` trả 404 như BLOCKED.
+2. ✅ **API:** `DELETE /api/v1/videos/{id}` (JWT; gateway bắt buộc JWT) → 204. Không có / đã xóa → 404, không phải chủ → 403, video **BLOCKED → 409** (giữ bằng chứng vi phạm; chủ không tự xóa được). Xóa được ở mọi trạng thái còn lại: DRAFT, PROCESSING, COMPLETED, FAILED.
+3. ✅ **File MinIO** xóa sau khi commit (lỗi chỉ ghi log): file gốc `raw-videos/{id}.mp4`, ảnh `thumbnails/{id}`, thư mục `hls-videos/{id}/`. **Không** xóa thư mục HLS nếu video khác còn dùng chung `objectKey` (video mẫu dùng chung file của `SAMPLE_SHARED_VIDEO_ID`, D10), tránh làm hỏng 1632 video mẫu.
+4. ✅ **Xóa lúc đang transcode:** câu cập nhật kết quả transcode bỏ qua video DELETED, nên worker báo COMPLETED/FAILED muộn không làm video hiện lại, không tạo embedding/thông báo; videoservice xóa luôn file HLS worker vừa tải lên.
+5. ✅ **Giao diện:** nút thùng rác ở My videos → hộp xác nhận "Delete video?" → gọi API, rồi bỏ khỏi danh sách. Video không mở được nữa (đã xóa / bị khóa, hiện "Inaccessible") vẫn chỉ bỏ khỏi danh sách trong trình duyệt như cũ.
+6. ✅ **Chưa làm, hướng phát triển:** khôi phục video đã xóa (thùng rác), xóa hẳn bản ghi sau một thời gian, admin xem danh sách video đã xóa. Danh sách My videos vẫn lưu ở localStorage (của Vũ), chưa có API "video của tôi".
+
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
 - ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.

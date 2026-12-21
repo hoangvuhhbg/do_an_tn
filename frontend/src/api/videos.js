@@ -6,6 +6,11 @@ export async function getVideo(videoId) {
   return res.data;
 }
 
+/** Chủ video xóa video (server chuyển sang DELETED). 404 không có, 403 không phải chủ, 409 bị khóa. */
+export async function deleteVideo(videoId) {
+  await client.delete(`/api/v1/videos/${videoId}`);
+}
+
 /**
  * Tải file video thô (.mp4) lên MinIO (tạo bản ghi trạng thái DRAFT).
  * Trả về { message, videoId }. Đặt timeout: 0 để không bị ngắt khi file lớn.

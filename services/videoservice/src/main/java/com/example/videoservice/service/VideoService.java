@@ -10,6 +10,7 @@ import com.example.videoservice.repository.UserRepository;
 import com.example.videoservice.repository.VideoRepository;
 import io.minio.*;
 import io.minio.http.Method;
+import io.minio.messages.Item;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -84,7 +85,7 @@ public class VideoService {
 
         String extension = fileName.substring(fileName.lastIndexOf(".")).toLowerCase();
         if (!extension.equals(".mp4")) {
-            throw new Exception("File type not supported");
+            throw new Exception("Only MP4 files are accepted");
         }
 
         String videoId = generateKey();
@@ -157,6 +158,72 @@ public class VideoService {
         response.setVideo(video);
         return response;
     }
+    /**
+     * Chủ video xóa video của mình: xóa mềm (status DELETED), giữ bản ghi để không mất báo cáo vi phạm,
+     * lượt xem, bình luận. Mọi danh sách, tìm kiếm, gợi ý chỉ lấy COMPLETED nên video biến mất ngay.
+     * File trên MinIO được xóa sau khi commit.
+     * Không có / đã xóa → 404, không phải chủ → 403, đang bị khóa do vi phạm → 409 (giữ bằng chứng).
+     */
+    @Transactional(rollbackOn = Exception.class)
+    public void deleteVideo(String videoId, Long userId) {
+        Video video = videoRepository.findById(videoId)
+                .filter(v -> !VideoStatus.DELETED.name().equals(v.getStatus()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
+
+        if (video.getUploader() == null || !userId.equals(video.getUploader().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not the owner of this video");
+        }
+        if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This video was blocked for a content violation and cannot be deleted");
+        }
+
+        video.setStatus(VideoStatus.DELETED.name());
+        videoRepository.save(video);
+        deleteFilesAfterCommit(video.getId(), video.getObjectKey());
+        log.info("User {} đã xóa video {}", userId, videoId);
+    }
+
+    /** Sau khi commit thì xóa file gốc, ảnh thumbnail và thư mục HLS của video; lỗi chỉ ghi log. */
+    private void deleteFilesAfterCommit(String videoId, String objectKey) {
+        // video khác (video mẫu) còn dùng chung file HLS thì giữ lại thư mục HLS
+        boolean hlsShared = objectKey != null && videoRepository.countByObjectKeyAndIdNot(objectKey, videoId) > 0;
+        Runnable task = () -> {
+            removeQuietly(rawBucket, videoId + ".mp4");
+            removeQuietly(thumbnailBucket, videoId);
+            if (hlsShared) {
+                log.info("Giữ thư mục HLS {}/ vì video khác còn dùng chung", videoId);
+                return;
+            }
+            try {
+                for (Result<Item> r : minioClient.listObjects(ListObjectsArgs.builder()
+                        .bucket(hlsBucket).prefix(videoId + "/").recursive(true).build())) {
+                    removeQuietly(hlsBucket, r.get().objectName());
+                }
+            } catch (Exception e) {
+                log.warn("Không liệt kê được file HLS của video {}: {}", videoId, e.getMessage());
+            }
+        };
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            task.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                task.run();
+            }
+        });
+    }
+
+    private void removeQuietly(String bucket, String object) {
+        try {
+            minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(object).build());
+        } catch (Exception e) {
+            log.warn("Không xóa được {}/{}: {}", bucket, object, e.getMessage());
+        }
+    }
+
     String generateKey() {
         byte[] randomBytes = new byte[8];
         new java.security.SecureRandom().nextBytes(randomBytes);
@@ -168,8 +235,9 @@ public class VideoService {
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
 
-        // video bị khóa thì người xem coi như không tồn tại
-        if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
+        // video bị khóa hoặc đã bị chủ xóa thì người xem coi như không tồn tại
+        if (VideoStatus.BLOCKED.name().equals(video.getStatus())
+                || VideoStatus.DELETED.name().equals(video.getStatus())) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.NOT_FOUND, "Video not found: " + videoId);
         }
@@ -194,7 +262,13 @@ public class VideoService {
                 completed ? result.getDurationSeconds() : null,
                 LocalDateTime.now());
         if (updated == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId);
+            // chủ đã xóa video lúc đang transcode: bỏ qua kết quả, xóa file HLS worker vừa tải lên
+            Video deleted = videoRepository.findById(videoId)
+                    .filter(v -> VideoStatus.DELETED.name().equals(v.getStatus()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
+            log.info("Video {} đã bị xóa, bỏ qua kết quả transcode {}", videoId, result.getStatus());
+            deleteFilesAfterCommit(deleted.getId(), deleted.getObjectKey());
+            return;
         }
         if (completed) {
             // sau commit, listener sẽ tạo embedding và gửi thông báo
