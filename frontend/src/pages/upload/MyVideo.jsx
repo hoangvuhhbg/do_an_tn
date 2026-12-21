@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import usePageTitle from '../../hooks/usePageTitle.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { getVideo } from '../../api/videos';
+import { deleteVideo, getVideo, retryTranscode } from '../../api/videos';
 import { errorMessage } from '../../api/client';
 import { getMyVideoIds, addMyVideoId, removeMyVideoId } from '../../utils/myVideosStorage.js';
 import { genreLabel, splitGenres } from '../../utils/genres';
@@ -57,6 +57,8 @@ export default function MyVideo() {
   const [trackId, setTrackId] = useState('');
   const [tracking, setTracking] = useState(false);
   const [toRemove, setToRemove] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [retryingId, setRetryingId] = useState(null);
 
   useEffect(() => {
     if (searchParams.get('upload') === '1') {
@@ -136,12 +138,43 @@ export default function MyVideo() {
     }
   }
 
-  function confirmRemove() {
+  async function confirmRemove() {
     if (!toRemove) return;
-    removeMyVideoId(user?.userId, toRemove.id);
-    setVideos((prev) => (prev || []).filter((v) => v.id !== toRemove.id));
-    toast.success('Video removed from your tracked list.');
-    setToRemove(null);
+    setDeleting(true);
+    try {
+      await deleteVideo(toRemove.id);
+      removeMyVideoId(user?.userId, toRemove.id);
+      setVideos((prev) => (prev || []).filter((v) => v.id !== toRemove.id));
+      toast.success(`Deleted "${toRemove.title}".`);
+      setToRemove(null);
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        removeMyVideoId(user?.userId, toRemove.id);
+        setVideos((prev) => (prev || []).filter((v) => v.id !== toRemove.id));
+        toast.info('Video was already removed from the server.');
+        setToRemove(null);
+      } else {
+        toast.error(errorMessage(err));
+      }
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function handleRetryTranscode(videoId) {
+    setRetryingId(videoId);
+    try {
+      const res = await retryTranscode(videoId);
+      const updated = res?.video;
+      setVideos((prev) => (prev || []).map((item) => (
+        item.id === videoId ? (updated || { ...item, status: 'PROCESSING' }) : item
+      )));
+      toast.success('Transcoding retry queued.');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setRetryingId(null);
+    }
   }
 
   const filtered = useMemo(() => {
@@ -304,6 +337,17 @@ export default function MyVideo() {
                             Watch video
                           </Button>
                         )}
+                        {v.status === 'FAILED' && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={IconUpload}
+                            loading={retryingId === v.id}
+                            onClick={() => handleRetryTranscode(v.id)}
+                          >
+                            Retry
+                          </Button>
+                        )}
                         {v._unavailable && (
                           <span className="inline-flex items-center gap-1 text-xs text-warning-fg mr-1">
                             <IconAlert className="w-3.5 h-3.5" /> Inaccessible
@@ -311,8 +355,8 @@ export default function MyVideo() {
                         )}
                         <button
                           type="button"
-                          title="Remove from list"
-                          aria-label="Remove from list"
+                          title="Delete video"
+                          aria-label="Delete video"
                           onClick={() => setToRemove(v)}
                           className="p-2 rounded-full text-muted hover:text-danger-fg hover:bg-danger/10 transition-colors"
                         >
@@ -363,13 +407,14 @@ export default function MyVideo() {
 
       <ConfirmModal
         open={!!toRemove}
-        onClose={() => setToRemove(null)}
+        onClose={() => !deleting && setToRemove(null)}
         onConfirm={confirmRemove}
-        title="Remove video from list?"
-        confirmText="Remove"
+        loading={deleting}
+        title="Delete video?"
+        confirmText="Delete"
         message={(
           <>
-            Video <b className="text-fg">“{toRemove?.title}”</b> will be removed from the tracked list in this browser. No data is deleted on the server.
+            Video <b className="text-fg">“{toRemove?.title}”</b> and its files will be permanently deleted from the server. This action cannot be undone.
           </>
         )}
       />

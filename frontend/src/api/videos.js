@@ -42,6 +42,16 @@ export async function publishVideo(payload, thumbnailFile) {
     return res.data;
 }
 
+/** Yêu cầu chuyển mã lại cho video ở trạng thái FAILED. Trả về { video, url }. */
+export async function retryTranscode(videoId) {
+  return (await client.post(`/api/v1/videos/${videoId}/retry-transcode`)).data;
+}
+
+/** Xóa vĩnh viễn video của người dùng (hoặc ADMIN). */
+export async function deleteVideo(videoId) {
+  return client.delete(`/api/v1/videos/${videoId}`);
+}
+
 /** Video của một kênh, mới nhất trước. Trả { items: VideoCard[], hasMore }. */
 export async function getChannelVideos(channelId, page = 0, size = 24) {
   return (await client.get(`/api/v1/videos/by-channel/${channelId}`, { params: { page, size } })).data;
