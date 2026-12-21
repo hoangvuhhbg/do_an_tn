@@ -1,15 +1,73 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "type": "chrome",
-            "request": "launch",
-            "name": "Launch Chrome against localhost",
-            "url": "http://localhost:8080",
-            "webRoot": "${workspaceFolder}"
-        }
-    ]
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "gateway",
+      "mainClass": "com.example.gateway.GatewayApplication",
+      "projectName": "gateway",
+      "cwd": "${workspaceFolder}/gateway"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "user-service",
+      "mainClass": "com.example.user_service.UserServiceApplication",
+      "projectName": "user-service",
+      "cwd": "${workspaceFolder}/services/user-service"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "videoservice",
+      "mainClass": "com.example.videoservice.VideoserviceApplication",
+      "projectName": "videoservice",
+      "cwd": "${workspaceFolder}/services/videoservice"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "TranscodingWorkerService",
+      "mainClass": "com.example.transcodingworker.TranscodingWorkerApplication",
+      "projectName": "TranscodingWorkerService",
+      "cwd": "${workspaceFolder}/services/TranscodingWorkerService"
+    },
+    {
+      "type": "debugpy",
+      "request": "launch",
+      "name": "recommendation-service",
+      "module": "uvicorn",
+      "args": [
+        "app.main:app",
+        "--port",
+        "8000"
+      ],
+      "cwd": "${workspaceFolder}/services/recommendation-service",
+      "python": "${env:HOME}/.pyenv/versions/recsys/bin/python",
+      "jinja": true
+    },
+    {
+      "type": "node-terminal",
+      "request": "launch",
+      "name": "frontend",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/frontend"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "All services",
+      "configurations": [
+        "gateway",
+        "user-service",
+        "videoservice",
+        "TranscodingWorkerService",
+        "recommendation-service",
+        "frontend"
+      ],
+      "preLaunchTask": "docker up",
+      "stopAll": true
+    }
+  ]
 }
