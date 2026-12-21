@@ -58,9 +58,9 @@ jwt:
   secret: ${JWT_SECRET}
   expiration: ${JWT_EXPIRATION:3600000}
 
-# Recommendation Service (FastAPI). Quá timeout thì RecommendationClient trả rỗng -> video phổ biến.
+# Recommendation Service (FastAPI). Quá timeout thì dùng video phổ biến.
 services:
-  # user-service: API nội bộ đăng ký kênh (gọi thẳng, không qua gateway; quyet-dinh.md F3)
+  # API nội bộ của user-service, gọi thẳng không qua gateway.
   user:
     url: ${USER_SERVICE_URL:http://localhost:8081}
     timeout-ms: 2000

@@ -13,10 +13,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * RedisCache trong thiết kế: lưu tạm danh sách video gợi ý của từng user (quyết định D7).
- * Key "rec:user:{userId}", giá trị JSON {"version":n,"items":[...]}, hết hạn sau 10 phút.
- * Key "rec:ver:{userId}" đếm số lần dữ liệu của user thay đổi: kết quả tính từ phiên bản cũ (request chạy
- * song song với lượt thích/lượt xem) không được dùng. Redis lỗi thì coi như không có cache (không làm hỏng request).
+ * Cache gợi ý trong Redis (RedisCache trong thiết kế), hết hạn sau 10 phút.
+ * rec:user:{userId} lưu {"version":n,"items":[...]}.
+ * rec:ver:{userId} tăng mỗi khi user thích hoặc xem thêm, để bỏ kết quả tính từ dữ liệu cũ.
+ * Redis lỗi thì coi như không có cache.
  */
 @Component
 @RequiredArgsConstructor
@@ -41,7 +41,7 @@ public class RecommendationCache {
         return "rec:ver:" + userId;
     }
 
-    /** Phiên bản dữ liệu hiện tại của user. Phải đọc TRƯỚC khi tính gợi ý rồi truyền vào get/put. */
+    /** Phải đọc phiên bản trước khi tính gợi ý rồi truyền vào get/put. */
     public long version(Long userId) {
         try {
             String v = redis.opsForValue().get(versionKey(userId));
@@ -52,7 +52,7 @@ public class RecommendationCache {
         }
     }
 
-    /** Khác phiên bản hoặc định dạng cũ → coi như chưa có cache. */
+    /** Khác phiên bản hoặc định dạng cũ thì coi như chưa có cache. */
     public Optional<List<RecommendationClient.RecItem>> get(Long userId, long version) {
         if (version == NO_VERSION) {
             return Optional.empty();
@@ -82,8 +82,8 @@ public class RecommendationCache {
     }
 
     /**
-     * Xóa cache gợi ý của user. Đang trong transaction thì đợi commit xong mới xóa: xóa trước commit, một request
-     * gợi ý chen vào giữa sẽ đọc dữ liệu cũ rồi lưu lại thêm 10 phút. Rollback thì dữ liệu không đổi, không cần xóa.
+     * Xóa cache gợi ý của user. Nếu đang trong transaction thì đợi commit mới xóa,
+     * không thì request khác có thể đọc dữ liệu cũ và lưu lại thêm 10 phút.
      */
     public void evict(Long userId) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {

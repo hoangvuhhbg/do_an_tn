@@ -9,7 +9,7 @@ import Button from '../../components/Button.jsx';
 import Input from '../../components/Input.jsx';
 import { IconAlert } from '../../components/icons.jsx';
 
-/** Đăng ký tài khoản (user-service). Thành công → về Login, điền sẵn tên đăng nhập. */
+/** Đăng ký xong thì về trang đăng nhập, điền sẵn tên đăng nhập. */
 export default function Signup() {
   usePageTitle('Sign up');
   const { user } = useAuth();

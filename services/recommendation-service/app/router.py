@@ -31,7 +31,7 @@ def get_related_videos(video_id: str, limit: int = Query(10, ge=1, le=100),
 @router.get("/search/videos", response_model=RecommendationResponse)
 def search_videos(q: str = Query(min_length=1, max_length=200), limit: int = Query(24, ge=1, le=100),
                   service: RecommendationService = Depends(get_service)):
-    """Không có video nào đủ gần nghĩa → 200 với danh sách rỗng (backend phân biệt với trường hợp lỗi)."""
+    """Không có video nào đủ gần thì vẫn trả 200 với danh sách rỗng, để backend phân biệt với lỗi."""
     return RecommendationResponse(video_ids=service.search_videos(q, limit))
 
 

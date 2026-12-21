@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { newTestUser, loginUI, MOVIES, cleanupE2E, sql, localTs } from './helpers.js';
 
-// Star Wars thuộc kênh "VideoHub Originals" (kenh1) — quyet-dinh.md D10.
+// Star Wars thuộc kênh "VideoHub Originals" (kenh1).
 const CHANNEL = 'VideoHub Originals';
 const SECTION = 'From your subscriptions';
 
@@ -44,7 +44,7 @@ test('đăng ký kênh → mục trang chủ → hủy ở trang Kênh đã đă
 test('chuông thông báo: số chưa đọc, mở thông báo → trang xem video, hết số', async ({ page }) => {
   const u = await newTestUser();
   const uid = sql(`SELECT id FROM users WHERE username = '${u.username}'`);
-  // Giả lập listener đã tạo thông báo NEW_VIDEO (luồng thật cần upload + transcode, đã test bằng curl)
+  // Chèn thẳng thông báo NEW_VIDEO, vì tạo theo luồng thật phải upload và transcode
   sql(`INSERT INTO notifications (recipient_id, type, video_id, created_at)
        VALUES (${uid}, 'NEW_VIDEO', '${MOVIES.starWars.id}', '${localTs()}')`);
   await loginUI(page, u.username);

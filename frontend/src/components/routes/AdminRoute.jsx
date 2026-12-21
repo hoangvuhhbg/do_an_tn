@@ -4,7 +4,7 @@ import EmptyState from '../EmptyState.jsx';
 import Button from '../Button.jsx';
 import { IconLock } from '../icons.jsx';
 
-/** Route quản trị: chưa đăng nhập → /login; đăng nhập nhưng không phải ADMIN → trang "Không có quyền". */
+/** Chưa đăng nhập thì về /login, không phải ADMIN thì báo không có quyền. */
 export default function AdminRoute() {
   const { isAuthenticated, isAdmin } = useAuth();
   const location = useLocation();

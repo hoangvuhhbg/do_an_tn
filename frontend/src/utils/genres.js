@@ -25,7 +25,7 @@ export const GENRE_LABELS = {
 
 export const genreLabel = (g) => GENRE_LABELS[g] || g;
 
-/** "Action, Sci-Fi" → ["Action", "Sci-Fi"] (bỏ giá trị rỗng / "nan"). */
+/** "Action, Sci-Fi" thành ["Action", "Sci-Fi"] (bỏ giá trị rỗng / "nan"). */
 export function splitGenres(genre) {
   if (!genre) return [];
   return genre.split(',').map((g) => g.trim()).filter((g) => g && g.toLowerCase() !== 'nan');
@@ -37,5 +37,5 @@ export const HOME_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Sci-Fi', 
 /** Các hàng theo thể loại trên trang chủ. */
 export const HOME_GENRE_ROWS = ['Action', 'Comedy', 'Sci-Fi', 'Romance'];
 
-/** Ảnh lớn hơn cho banner: TMDb w780 → w1280. */
+/** Ảnh lớn hơn cho banner: TMDb đổi w780 sang w1280. */
 export const largeImage = (url) => (url ? url.replace('/t/p/w780/', '/t/p/w1280/') : url);

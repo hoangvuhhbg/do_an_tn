@@ -27,7 +27,7 @@ class VideoRepository:
         return None if emb is None else np.asarray(emb, dtype=np.float32)
 
     def get_embeddings(self, video_ids: list[str]) -> dict[str, np.ndarray]:
-        """Embedding của nhiều video trong một truy vấn (thay vì gọi get_embedding từng video)."""
+        """Lấy embedding của nhiều video bằng một truy vấn."""
         if not video_ids:
             return {}
         rows = self.session.execute(

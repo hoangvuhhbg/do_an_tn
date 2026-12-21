@@ -17,7 +17,7 @@ const SIZES = {
   icon: 'h-10 w-10 rounded-full justify-center',
 };
 
-/** Nút dùng chung. Có `to` → render Link. `loading` → hiện spinner và khóa nút. */
+/** Có `to` thì render Link, `loading` thì hiện spinner và khóa nút. */
 export default function Button({
   variant = 'primary', size = 'md', loading = false, disabled, icon: Icon, to, className = '', children, ...rest
 }) {

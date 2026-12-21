@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { getPlaylist, removeVideoFromPlaylist } from '../../api/playlists';
 import { errorMessage } from '../../api/client';
 import Button from '../../components/Button.jsx';
+import ChannelLink from '../../components/ChannelLink.jsx';
 import { ConfirmModal } from '../../components/Modal.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -13,9 +14,8 @@ import { IconAlert, IconArrowLeft, IconLock, IconPlay, IconPlaylist, IconPlus, I
 import { formatDate, formatDuration, formatViews } from '../../utils/format';
 
 /**
- * PlaylistDetail.jsx — chi tiết một danh sách phát.
- * videoList → bảng; mỗi dòng: outVideoThumbnail, outVideoTitle, btnWatchVideo, btnRemoveVideo.
- * btnAddVideo → hướng dẫn dùng nút "Lưu" ở trang xem video; btnBack → về PlaylistManagement.
+ * Chi tiết playlist. Theo thiết kế: btnRemoveVideo bỏ video, btnWatchVideo mở video,
+ * btnAddVideo chỉ hướng dẫn dùng nút Save ở trang xem.
  */
 export default function PlaylistDetail() {
   const { id } = useParams();
@@ -81,7 +81,7 @@ export default function PlaylistDetail() {
     <div className="page">
       {back}
       <div className="grid grid-cols-[360px_minmax(0,1fr)] gap-8 items-start">
-        {/* ---- thẻ thông tin playlist ---- */}
+        {/* thẻ thông tin playlist */}
         <section className="sticky top-20 rounded-2xl overflow-hidden border border-line bg-gradient-to-b from-accent/25 via-surface to-surface p-6">
           {playlist ? (
             <>
@@ -90,7 +90,7 @@ export default function PlaylistDetail() {
               <p className="mt-2 text-sm text-muted">
                 {videos.length} {videos.length === 1 ? 'video' : 'videos'}{totalSeconds > 0 && ` · ${formatDuration(totalSeconds)}`}
               </p>
-              <p className="text-sm text-subtle">Created {formatDate(playlist.createdAt)} · Playlist ID: #{playlist.id}</p>
+              <p className="text-sm text-subtle">Created {formatDate(playlist.createdAt)}</p>
               <div className="mt-6 flex gap-2">
                 <Button icon={IconPlay} disabled={!videos.length} className="flex-1"
                   onClick={() => navigate(`/watch?v=${encodeURIComponent(videos[0].id)}`)}>Play all</Button>
@@ -102,7 +102,7 @@ export default function PlaylistDetail() {
           )}
         </section>
 
-        {/* ---- danh sách video ---- */}
+        {/* danh sách video */}
         <section className="card overflow-hidden">
           <div className="grid grid-cols-[48px_176px_minmax(0,1fr)_auto] gap-4 items-center px-5 py-3 border-b border-line table-head">
             <span className="text-center">#</span><span>Thumbnail</span><span>Title</span><span className="pr-2">Actions</span>
@@ -127,7 +127,10 @@ export default function PlaylistDetail() {
                   </Link>
                   <div className="min-w-0">
                     <Link to={`/watch?v=${encodeURIComponent(v.id)}`} className="font-semibold line-clamp-2 hover:text-accent">{v.title}</Link>
-                    <p className="text-[13px] text-muted mt-1 truncate">{v.channelName || 'Unknown channel'} · {formatViews(v.viewCount)}</p>
+                    <p className="text-[13px] text-muted mt-1 truncate">
+                      <ChannelLink channelId={v.channelId} linkClassName="hover:text-fg hover:underline">{v.channelName || 'Unknown channel'}</ChannelLink>
+                      {' '}· {formatViews(v.viewCount)}
+                    </p>
                   </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="info" icon={IconPlay} to={`/watch?v=${encodeURIComponent(v.id)}`}>Watch video</Button>

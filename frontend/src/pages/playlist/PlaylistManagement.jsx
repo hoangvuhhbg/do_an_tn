@@ -13,11 +13,7 @@ import Thumbnail from '../../components/Thumbnail.jsx';
 import { IconAlert, IconArrowLeft, IconEye, IconPlay, IconPlaylist, IconPlus, IconTrash } from '../../components/icons.jsx';
 import { formatDate } from '../../utils/format';
 
-/**
- * PlaylistManagement.jsx — "Danh sách phát của tôi".
- * playlistList → lưới thẻ; mỗi thẻ: outPlaylistName, outVideoCount, btnViewPlaylist, btnDelete.
- * btnCreatePlaylist → hộp tạo mới; btnBack → "Back to home".
- */
+/** Danh sách phát của tôi: xem, tạo mới (btnCreatePlaylist), xóa (btnDelete). */
 export default function PlaylistManagement() {
   usePageTitle('Playlists');
   const toast = useToast();

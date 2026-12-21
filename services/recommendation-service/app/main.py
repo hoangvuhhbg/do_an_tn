@@ -20,14 +20,14 @@ log = logging.getLogger("uvicorn.error")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     log.info("Đang nạp mô hình embedding...")
-    app.state.embedding_model = EmbeddingModel()   # nạp MỘT lần lúc khởi động
+    app.state.embedding_model = EmbeddingModel()   # chỉ nạp một lần lúc khởi động
     backfill(app.state.embedding_model)
     log.info("Đã nạp mô hình, sẵn sàng nhận request")
     yield
 
 
 def backfill(model: EmbeddingModel) -> None:
-    """Bù embedding cho video transcode xong trong lúc service này tắt. Lỗi chỉ ghi log, service vẫn khởi động."""
+    """Tạo embedding cho video transcode xong trong lúc service này đang tắt. Lỗi thì chỉ ghi log."""
     try:
         with SessionLocal() as session:
             count = RecommendationService(VideoRepository(session), InteractionRepository(session),

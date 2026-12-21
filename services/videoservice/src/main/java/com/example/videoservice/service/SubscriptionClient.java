@@ -10,8 +10,8 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 
 /**
- * Gọi API nội bộ của user-service (quyết định F3). Gọi thẳng cổng 8081, không qua gateway (gateway chặn /internal).
- * Timeout 2 giây; user-service lỗi/tắt → danh sách rỗng (như RecommendationClient), không làm hỏng request.
+ * Gọi API nội bộ của user-service (thẳng cổng 8081 vì gateway chặn /internal).
+ * Quá 2 giây hoặc lỗi thì trả rỗng.
  */
 @Component
 @Slf4j

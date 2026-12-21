@@ -4,10 +4,8 @@ import com.example.videoservice.entity.Video;
 import com.example.videoservice.entity.VideoStatus;
 
 /**
- * MỘT chỗ duy nhất quyết định video nào người đăng ký kênh được thấy (quyết định F5):
- * thông báo NEW_VIDEO và mục "Từ các kênh bạn đăng ký" đều dùng điều kiện này.
- * Hiện Video chưa có chế độ hiển thị (A10) nên điều kiện chỉ là COMPLETED.
- * Khi thêm cột hiển thị: sửa cả isVisible() lẫn SQL bên dưới (thêm "AND v.visibility = 'PUBLIC'").
+ * Điều kiện để người đăng ký thấy một video, dùng cho thông báo, mục kênh đã đăng ký và trang kênh.
+ * Hiện chỉ cần COMPLETED. Nếu sau này có chế độ hiển thị thì sửa cả isVisible() lẫn SQL bên dưới.
  */
 public final class SubscriberVisibility {
 

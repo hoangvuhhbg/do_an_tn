@@ -1,9 +1,8 @@
-// Tạo tài khoản demo cố định cho ảnh chụp báo cáo (chạy lại được, không trùng):
+// Tạo tài khoản demo cố định để chụp ảnh báo cáo, chạy lại nhiều lần không bị trùng:
 //   node e2e/seed-demo.js
-// demo / "Demo User" / DEMO_PASSWORD. Xem hết Star Wars + Thích; playlist "Favorite Movies" 4 phim;
-// đăng ký kênh "VideoHub Originals" (kenh1) và "Cinema Corner" (kenh2) (quyết định F). Chạy lại sau script 06
-// (script 06 tạo lại kênh mẫu với id mới nên lượt đăng ký cũ mất).
-// Script 06 chỉ xóa user^[0-9]+$ và kenh[1-5] nên không đụng tài khoản này.
+// demo / "Demo User" / DEMO_PASSWORD: đã xem và thích Star Wars, có playlist "Favorite Movies" 4 phim,
+// đăng ký kênh "VideoHub Originals" và "Cinema Corner".
+// Script 06 tạo lại kênh mẫu với id mới nên sau khi chạy nó thì chạy lại file này.
 import { api, signup, tokenOf, MOVIES, sql } from './helpers.js';
 
 const r = await signup('demo', 'Demo User');

@@ -16,7 +16,7 @@ public interface LikeRepository extends JpaRepository<Like, Long> {
 
     long countByVideo_Id(String videoId);
 
-    /** Trang "Video đã thích" (D15): video_id, created_at; mới nhất trước, chỉ video COMPLETED. */
+    /** Cho trang "Video đã thích", mới nhất trước. */
     @Query(value = """
             SELECT l.video_id, l.created_at
             FROM likes l JOIN video v ON v.id = l.video_id AND v.status = 'COMPLETED'

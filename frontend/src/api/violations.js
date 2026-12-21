@@ -1,6 +1,6 @@
 import client from './client';
 
-/** Lý do báo cáo cố định (quyết định C2) — khớp enum ViolationReason ở backend. */
+/** Phải khớp enum ViolationReason ở backend. */
 export const VIOLATION_REASONS = [
   { value: 'COPYRIGHT', label: 'Copyright infringement' },
   { value: 'NOT_FOR_CHILDREN', label: 'Not suitable for children' },

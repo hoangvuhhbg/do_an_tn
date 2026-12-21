@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** RestController của module gợi ý: trang chủ "Đề xuất cho bạn" và "Video liên quan". */
+/** Gợi ý ở trang chủ và video liên quan. */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -20,7 +20,7 @@ public class RecommendationController {
 
     private final RecommendationService recommendationService;
 
-    /** Có JWT → gợi ý cá nhân; không có JWT / chưa có lịch sử / FastAPI lỗi → video phổ biến. */
+    /** Không đăng nhập, chưa có lịch sử hoặc FastAPI lỗi thì trả video phổ biến. */
     @GetMapping("/recommendations")
     public RecommendationResponse recommendations(@RequestParam(defaultValue = "10") int limit) {
         return recommendationService.forUser(CurrentUser.get().map(AuthUser::userId), clamp(limit));
@@ -32,7 +32,7 @@ public class RecommendationController {
         return recommendationService.related(videoId, clamp(limit));
     }
 
-    /** Video phổ biến (30 ngày), lọc theo thể loại tùy chọn (tên gốc MovieLens, vd. "Sci-Fi"). Công khai. */
+    /** Video phổ biến 30 ngày, có thể lọc theo thể loại (vd. "Sci-Fi"). */
     @GetMapping("/videos/popular")
     public List<VideoCardDTO> popular(@RequestParam(defaultValue = "24") int limit,
                                       @RequestParam(required = false) String genre) {

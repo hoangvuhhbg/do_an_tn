@@ -1,6 +1,6 @@
 /** Các hàm định dạng hiển thị (tiếng Anh). */
 
-/** 125 → "2:05", 3725 → "1:02:05". */
+/** 125 thành "2:05", 3725 thành "1:02:05". */
 export function formatDuration(seconds) {
   if (seconds == null || Number.isNaN(seconds)) return '';
   const s = Math.max(0, Math.floor(seconds));
@@ -10,7 +10,7 @@ export function formatDuration(seconds) {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-/** 950 → "950", 1234 → "1.2K", 2_500_000 → "2.5M" (kiểu YouTube tiếng Anh). */
+/** 950 thành "950", 1234 thành "1.2K", 2_500_000 thành "2.5M" */
 export function formatCompact(n) {
   if (n == null) return '0';
   return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
@@ -20,7 +20,7 @@ export function formatViews(n) {
   return `${formatCompact(n ?? 0)} ${n === 1 ? 'view' : 'views'}`;
 }
 
-/** Backend trả LocalDateTime không có múi giờ ("2026-12-02T10:00:00") → hiểu là giờ máy. */
+/** Backend trả giờ không kèm múi giờ nên coi là giờ máy. */
 function toDate(value) {
   if (!value) return null;
   const d = value instanceof Date ? value : new Date(value);

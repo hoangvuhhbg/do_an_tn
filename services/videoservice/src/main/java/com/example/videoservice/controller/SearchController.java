@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** RestController của module tìm kiếm. Công khai, không cần đăng nhập. */
+/** Tìm kiếm video, không cần đăng nhập. */
 @RestController
 @RequestMapping("/api/v1/videos")
 @RequiredArgsConstructor

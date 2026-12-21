@@ -11,9 +11,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Đọc / đánh dấu đã đọc thông báo. Việc chèn nằm ở NotificationService (JdbcTemplate + ON CONFLICT DO NOTHING).
- * Chỉ hiện thông báo của video còn xem được: VIDEO_READY cần video COMPLETED,
- * NEW_VIDEO cần thỏa SubscriberVisibility (video bị khóa sau đó thì thông báo tự ẩn).
+ * Đọc và đánh dấu đã đọc. Phần chèn nằm ở NotificationService.
+ * Video bị khóa thì thông báo của nó cũng ẩn đi.
  */
 public interface NotificationRepository extends Repository<Notification, Long> {
 

@@ -19,8 +19,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Lịch sử xem và video đã thích của người dùng (quyết định D15, bổ sung so với báo cáo).
- * Đây chính là dữ liệu đầu vào của thuật toán gợi ý, hiện ra để người dùng thấy và chỉnh (xóa khỏi lịch sử).
+ * Lịch sử xem và video đã thích. Đây cũng là dữ liệu đầu vào của gợi ý,
+ * nên người dùng xóa lịch sử thì gợi ý đổi theo.
  */
 @Service
 @RequiredArgsConstructor
@@ -66,7 +66,7 @@ public class UserActivityService {
         return new PageDTO<>(items, hasMore);
     }
 
-    /** Xóa video khỏi lịch sử xem → gợi ý thay đổi nên xóa cache gợi ý của user. Trả số lượt xem đã xóa. */
+    /** Xóa video khỏi lịch sử, xóa luôn cache gợi ý. Trả số lượt xem đã xóa. */
     @Transactional
     public int removeFromHistory(Long userId, String videoId) {
         int n = watchHistoryRepository.deleteByUserAndVideo(userId, videoId);

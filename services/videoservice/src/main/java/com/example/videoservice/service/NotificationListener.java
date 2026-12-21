@@ -8,9 +8,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Nghe cùng sự kiện với EmbeddingListener (video chuyển COMPLETED), nên không phải sửa code xử lý transcode.
- * Chạy SAU khi transaction cập nhật video đã commit và ở luồng riêng (@Async): không làm chậm request của worker,
- * lỗi chỉ ghi log.
+ * Gửi thông báo khi video transcode xong. Nghe cùng sự kiện với EmbeddingListener,
+ * cũng chạy sau commit và ở luồng riêng.
  */
 @Component
 @RequiredArgsConstructor

@@ -2,8 +2,8 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import { IconChevronRight } from './icons.jsx';
 
 /**
- * Hàng cuộn ngang dùng chung: mờ dần ở mép còn nội dung ẩn + nút mũi tên (luôn hiện khi còn chỗ cuộn).
- * arrowTop: vị trí dọc nút (mặc định giữa hàng). deps: đổi thì đo lại.
+ * Hàng cuộn ngang: mờ ở mép còn nội dung và có nút mũi tên.
+ * arrowTop là vị trí dọc của nút, deps đổi thì đo lại.
  */
 export default function ScrollRow({ children, className = '', arrowTop = '50%', deps = [], testId }) {
   const ref = useRef(null);

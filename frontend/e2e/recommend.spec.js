@@ -7,7 +7,7 @@ test('user mới thấy phổ biến → xem + thích → gợi ý cá nhân có
   const u = await newTestUser();
   await loginUI(page, u.username);
 
-  // User mới: chưa có lịch sử → API trả video phổ biến, giao diện không có "Phù hợp"
+  // User mới chưa có lịch sử nên thấy video phổ biến, không có "Phù hợp"
   const before = await api.get('/api/v1/recommendations?limit=12', u.token);
   expect(before.data.source).toBe('popular');
   await expect(page.getByText(/\d+% match/).first()).toHaveCount(0);

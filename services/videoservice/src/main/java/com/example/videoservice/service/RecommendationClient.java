@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Gọi Recommendation Service (FastAPI). Mọi lỗi (không kết nối được, quá thời gian, lỗi HTTP)
- * đều được ghi log và trả về danh sách rỗng, để RestController chuyển sang video phổ biến (quyết định D3).
+ * Gọi Recommendation Service (FastAPI). Lỗi hoặc quá thời gian thì ghi log và trả rỗng,
+ * bên gọi sẽ lấy video phổ biến.
  */
 @Component
 @Slf4j
@@ -28,7 +28,7 @@ public class RecommendationClient {
         this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
-    /** Body FastAPI trả về (RecommendationResponse bên Python). items chỉ có ở gợi ý cá nhân (D14). */
+    /** Dữ liệu FastAPI trả về, items chỉ có ở gợi ý cá nhân. */
     record IdsResponse(@JsonProperty("video_ids") List<String> videoIds, List<ItemResponse> items) {
     }
 
@@ -45,7 +45,7 @@ public class RecommendationClient {
         return getRecommendations(userId, limit).stream().map(RecItem::id).toList();
     }
 
-    /** Gợi ý cá nhân kèm lý do. Lỗi → danh sách rỗng (fallback video phổ biến, D3). */
+    /** Gợi ý cá nhân kèm lý do, lỗi thì trả rỗng. */
     public List<RecItem> getRecommendations(Long userId, int limit) {
         try {
             IdsResponse body = restClient.get().uri("/recommendations/users/{userId}?limit={limit}", userId, limit)
@@ -68,8 +68,8 @@ public class RecommendationClient {
     }
 
     /**
-     * Tìm video gần nghĩa với từ khóa (module tìm kiếm, quyết định G2). Phân biệt hai trường hợp:
-     * Optional.empty() = FastAPI lỗi / quá thời gian; Optional chứa danh sách rỗng = chạy bình thường nhưng không có kết quả.
+     * Tìm video theo nghĩa. Optional.empty() là FastAPI lỗi,
+     * còn danh sách rỗng là chạy được nhưng không có kết quả.
      */
     public Optional<List<String>> searchVideoIds(String query, int limit) {
         try {
@@ -85,7 +85,7 @@ public class RecommendationClient {
         return Optional.empty();
     }
 
-    /** Yêu cầu FastAPI sinh embedding cho video (quyết định D2). */
+    /** Nhờ FastAPI tạo embedding cho video. */
     public boolean createEmbedding(String videoId) {
         try {
             restClient.post().uri("/embeddings/{videoId}", videoId).retrieve().toBodilessEntity();

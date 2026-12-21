@@ -9,7 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
-/** Một video trong playlist. Unique (playlist_id, video_id): một video một lần trong một playlist (B3). */
+/** Một video trong playlist, mỗi video chỉ có một lần. */
 @Entity
 @Table(name = "playlist_item",
         uniqueConstraints = @UniqueConstraint(name = "uk_playlist_item", columnNames = {"playlist_id", "video_id"}),

@@ -11,8 +11,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * Lượt thích (lớp Like, Chương 3). Bảng tên "likes" vì LIKE là từ khóa SQL.
- * Mỗi user thích một video tối đa một lần (quyết định D5).
+ * Lượt thích. Đặt tên bảng là likes vì LIKE là từ khóa SQL.
+ * Mỗi user chỉ thích một video một lần.
  */
 @Entity
 @Table(name = "likes",

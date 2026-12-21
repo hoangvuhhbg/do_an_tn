@@ -11,8 +11,8 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Chỉ KIỂM TRA và ĐỌC JWT do user-service ký (cùng secret). videoservice không tự cấp token.
- * Token chứa: subject = username, claim "userId", claim "role".
+ * Kiểm tra và đọc JWT do user-service ký (chung secret), service này không tự cấp token.
+ * subject là username, có thêm claim userId và role.
  */
 @Component
 public class JwtUtil {

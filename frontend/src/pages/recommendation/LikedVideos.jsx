@@ -11,7 +11,7 @@ import EmptyState from '../../components/EmptyState.jsx';
 import { IconAlert, IconThumbUp } from '../../components/icons.jsx';
 import { timeAgo } from '../../utils/format';
 
-/** Video đã thích (D15, bổ sung so với báo cáo). Bỏ thích dùng lại API toggle của module gợi ý. */
+/** Video đã thích. Bỏ thích dùng lại API toggle. */
 export default function LikedVideos() {
   usePageTitle('Liked videos');
   const toast = useToast();

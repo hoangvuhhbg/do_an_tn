@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
-/** Cách ghép kết quả và các tình huống lỗi / không có kết quả (bảng ở quyết định G2). */
+/** Ghép kết quả và các trường hợp lỗi, không có kết quả. */
 @ExtendWith(MockitoExtension.class)
 class SearchServiceTest {
 

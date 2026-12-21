@@ -1,9 +1,8 @@
 package com.example.videoservice.entity;
 
 /**
- * Trạng thái video (quyết định A5). Cột Video.status vẫn là String để không phải sửa worker;
- * dùng VideoStatus.X.name() khi so sánh/gán.
- * BLOCKED: bị khóa do vi phạm. Danh sách, tìm kiếm, gợi ý chỉ lấy COMPLETED.
+ * Trạng thái video. Cột status vẫn để String cho khỏi sửa worker, so sánh bằng VideoStatus.X.name().
+ * BLOCKED là bị khóa do vi phạm. Danh sách, tìm kiếm và gợi ý chỉ lấy COMPLETED.
  */
 public enum VideoStatus {
     DRAFT,

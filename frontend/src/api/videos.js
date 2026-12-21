@@ -1,6 +1,6 @@
 import client from './client';
 
-/** Module xem video (của Vũ): { video, url } — url là playlist HLS trên MinIO. */
+/** Trả { video, url }, url là playlist HLS trên MinIO. */
 export async function getVideo(videoId) {
   const res = await client.get('/api/v1/videos/watch', { params: { v: videoId } });
   return res.data;
@@ -42,7 +42,12 @@ export async function publishVideo(payload, thumbnailFile) {
     return res.data;
 }
 
-/** Module gợi ý: thích / bỏ thích (toggle) → { liked, likeCount }. */
+/** Video của một kênh, mới nhất trước. Trả { items: VideoCard[], hasMore }. */
+export async function getChannelVideos(channelId, page = 0, size = 24) {
+  return (await client.get(`/api/v1/videos/by-channel/${channelId}`, { params: { page, size } })).data;
+}
+
+/** Thích / bỏ thích. Trả { liked, likeCount }. */
 export async function getLike(videoId) {
   return (await client.get(`/api/v1/videos/${videoId}/like`)).data;
 }

@@ -8,10 +8,7 @@ import EmptyState from '../../components/EmptyState.jsx';
 import Button from '../../components/Button.jsx';
 import { IconAlert, IconSearch } from '../../components/icons.jsx';
 
-/**
- * Trang kết quả tìm kiếm (SearchResultPage trong thiết kế): /search?q=… Video khớp tiêu đề đứng trước,
- * sau đó là video gần nghĩa với từ khóa (quyết định mục G).
- */
+/** Trang kết quả /search?q=... (SearchResultPage trong thiết kế). */
 export default function SearchResultPage() {
   const [params] = useSearchParams();
   const q = (params.get('q') || '').trim();
@@ -22,7 +19,7 @@ export default function SearchResultPage() {
 
   useEffect(() => {
     if (!q) return undefined;
-    let ignore = false;   // đổi từ khóa khi phản hồi cũ chưa về → bỏ phản hồi cũ
+    let ignore = false;   // đổi từ khóa khi phản hồi cũ chưa về thì bỏ phản hồi cũ
     setResult(null);
     setError('');
     searchVideos(q)

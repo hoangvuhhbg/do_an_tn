@@ -17,11 +17,10 @@ import VideoEditor from './pages/upload/VideoEditor.jsx';
 import SearchResultPage from './pages/search/SearchResultPage.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
 import ReportManagement from './pages/violation/ReportManagement.jsx';
+import ChannelPage from './pages/channel/ChannelPage.jsx';
 import NotFound from './pages/NotFound.jsx';
 
-/**
- * Bảng route của hệ thống. Thêm trang mới = thêm <Route> vào nhóm phù hợp (công khai / cần đăng nhập / chỉ ADMIN).
- */
+/** Bảng route. Thêm trang mới thì thêm <Route> vào nhóm tương ứng. */
 export default function App() {
   return (
     <Routes>
@@ -35,6 +34,7 @@ export default function App() {
         <Route path="/" element={<UserHome />} />
         <Route path="/watch" element={<WatchVideo />} />
         <Route path="/search" element={<SearchResultPage />} />
+        <Route path="/channel/:id" element={<ChannelPage />} />
 
         {/* Cần đăng nhập */}
         <Route element={<ProtectedRoute />}>

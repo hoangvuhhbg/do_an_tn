@@ -15,10 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * API đăng ký kênh cho người dùng (quyết định F2).
- * /api/v1/subscriptions/** cần JWT; GET /api/v1/channels/{id} JWT tùy chọn (khách: subscribed = false).
- */
+/** API đăng ký kênh. /subscriptions cần JWT, còn xem thông tin kênh thì khách cũng xem được. */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -47,10 +44,7 @@ public class SubscriptionController {
         return subscriptionService.getChannel(channelId, currentUserId());
     }
 
-    /**
-     * Id của user đang đăng nhập. AuthTokenFilter đặt UserDetails (chỉ có username) làm principal,
-     * nên tra lại bảng users theo username.
-     */
+    /** Principal chỉ có username nên phải tra bảng users để lấy id. */
     private Optional<Long> currentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {

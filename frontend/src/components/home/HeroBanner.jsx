@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import Button from '../Button.jsx';
 import Skeleton from '../Skeleton.jsx';
+import ChannelLink from '../ChannelLink.jsx';
 import SaveToPlaylistModal from '../video/SaveToPlaylistModal.jsx';
 import { IconBookmark, IconPlay, IconSparkles, IconFire } from '../icons.jsx';
 import { formatDuration, formatViews, timeAgo } from '../../utils/format';
@@ -13,10 +14,9 @@ import { matchPercent } from '../../utils/match';
 export const HERO_INTERVAL_MS = 7000;
 
 /**
- * Băng chuyền nổi bật đầu trang chủ: tối đa 5 phim (gợi ý cá nhân hoặc phổ biến), tự chuyển sau 7 giây với hiệu ứng mờ dần.
- * Tạm dừng khi rê chuột vào banner. Thanh tiến độ là animation CSS 7s: hết animation → sang phim kế
- * (animation-play-state: paused khi hover nên thời gian dừng theo).
- * videos = VideoCard[] (có description); null → khung chờ. Mỗi phim tự quyết nhãn theo matchScore (có = gợi ý cá nhân).
+ * Băng chuyền đầu trang chủ, tối đa 5 phim, 7 giây chuyển một lần, rê chuột vào thì dừng.
+ * Thời gian chuyển dựa vào animation CSS của thanh tiến độ nên khi dừng animation là dừng luôn.
+ * videos = null khi đang tải.
  */
 export default function HeroBanner({ videos }) {
   const { isAuthenticated } = useAuth();
@@ -28,7 +28,7 @@ export default function HeroBanner({ videos }) {
   const [saveId, setSaveId] = useState(null);
   const n = videos?.length || 0;
 
-  // Danh sách đổi (chọn thể loại, đăng nhập…) → về phim đầu
+  // Danh sách đổi (chọn thể loại, đăng nhập...) thì về phim đầu
   const listKey = videos ? videos.map((v) => v.id).join(',') : '';
   useEffect(() => { setIndex(0); }, [listKey]);
 
@@ -80,7 +80,7 @@ export default function HeroBanner({ videos }) {
               <Link to={watchUrl}><h1 className="mt-4 text-[44px] leading-[1.05] font-extrabold tracking-tight hover:text-brand drop-shadow-lg">{video.title}</h1></Link>
               <div className="mt-3 flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-white/80">
                 {pct != null && <span className="font-bold text-brand">{pct}% match</span>}
-                <span>{video.channelName}</span>
+                <ChannelLink channelId={video.channelId} linkClassName="hover:text-white hover:underline">{video.channelName}</ChannelLink>
                 <span className="text-white/50">•</span><span>{formatViews(video.viewCount)}</span>
                 <span className="text-white/50">•</span><span>{timeAgo(video.createdAt)}</span>
                 {video.durationSeconds > 0 && (<><span className="text-white/50">•</span><span>{formatDuration(video.durationSeconds)}</span></>)}
@@ -105,8 +105,7 @@ export default function HeroBanner({ videos }) {
 
       {n > 1 && (
         <>
-          {/* Dải bấm vô hình: trái 3,5%, phải 7% chiều rộng; nội dung lề trái 4,5% (tối thiểu cách dải trái 12px).
-             Dải chỉ dùng chuột (tabIndex -1, không viền focus); bàn phím dùng ← → trên banner, viền focus quanh cả banner */}
+          {/* Dải bấm chuột ở hai mép để chuyển phim. Bàn phím dùng phím ← → nên dải để tabIndex -1. */}
           <button type="button" onClick={() => go(index - 1)} aria-label="Previous movie" tabIndex={-1}
             className="group absolute inset-y-0 left-0 w-[3.5%] z-10 cursor-pointer outline-none focus:outline-none focus-visible:outline-none">
             <span className="absolute inset-0 bg-gradient-to-r from-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
@@ -121,7 +120,7 @@ export default function HeroBanner({ videos }) {
                 className={`h-2 rounded-full transition-all duration-300 ${i === index ? 'w-7 bg-brand' : 'w-2 bg-white/40 hover:bg-white/70'}`} />
             ))}
           </div>
-          {/* Thanh tiến độ: key đổi theo phim → chạy lại từ 0; hết 7 giây thì sang phim kế */}
+          {/* đổi key theo phim để thanh tiến độ chạy lại từ đầu */}
           <div className="absolute left-0 right-0 bottom-0 h-1 bg-white/15">
             <div key={`${listKey}-${index}`} className="h-full bg-brand origin-left"
               style={{ animation: `hero-progress ${HERO_INTERVAL_MS}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }}

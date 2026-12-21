@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Khởi động toàn bộ hệ thống: Docker (Postgres, Redis, MinIO) → user-service → videoservice
-# → API Gateway → TranscodingWorkerService → FastAPI gợi ý → frontend. Log ở logs/, PID ở logs/pids/.
+# Bật toàn bộ hệ thống: Docker, các service Java, FastAPI rồi frontend. Log ở logs/, PID ở logs/pids/.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
@@ -20,7 +19,7 @@ wait_for() { # tên, lệnh kiểm tra, số giây tối đa
 }
 start_bg() { # tên, thư mục, lệnh...
   local name=$1 dir=$2; shift 2
-  # exec: PID ghi lại chính là tiến trình thật (phiên riêng nhờ setsid) → stop-all kill được cả nhóm
+  # exec và setsid để PID ghi lại đúng tiến trình, stop-all tắt được cả nhóm
   (cd "$dir" && exec setsid nohup "$@" > "$ROOT/logs/$name.log" 2>&1 < /dev/null) &
   echo $! > "$ROOT/logs/pids/$name.pid"
 }

@@ -19,7 +19,7 @@ test('báo cáo vi phạm → admin xóa video → video bị khóa', async ({ p
   await page.getByRole('button', { name: 'Submit report' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Báo cáo trùng → 409
+  // Báo cáo trùng thì 409
   const dup = await api.post(`/api/v1/videos/${V.id}/violations`, { reason: 'SPAM', description: null }, u.token);
   expect(dup.status).toBe(409);
 

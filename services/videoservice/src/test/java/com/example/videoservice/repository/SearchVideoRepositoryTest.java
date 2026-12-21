@@ -14,8 +14,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Quy tắc khớp tiêu đề nằm trong câu SQL nên phải chạy trên PostgreSQL thật (docker compose up -d), như
- * VideoserviceApplicationTests. @DataJpaTest rollback sau mỗi test: video thử không được ghi lại vào DB.
+ * Điều kiện khớp tiêu đề nằm trong SQL nên phải test trên PostgreSQL thật (docker compose up -d).
+ * Mỗi test rollback nên không để lại dữ liệu.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)

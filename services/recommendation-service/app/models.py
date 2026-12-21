@@ -1,4 +1,4 @@
-"""Tầng thực thể: ánh xạ các bảng do videoservice (Hibernate) tạo sẵn. Service này KHÔNG tạo/sửa bảng."""
+"""Ánh xạ các bảng do videoservice tạo. Service này không tạo hay sửa bảng."""
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector

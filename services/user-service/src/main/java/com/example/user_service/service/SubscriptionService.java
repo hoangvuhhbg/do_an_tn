@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Optional;
 
-/** Nghiệp vụ đăng ký kênh (quyết định F1–F3). */
+/** Nghiệp vụ đăng ký kênh. */
 @Service
 @RequiredArgsConstructor
 public class SubscriptionService {
@@ -23,14 +23,14 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final UserRepository userRepository;
 
-    /** Đăng ký kênh. Đã đăng ký rồi thì giữ nguyên (không lỗi), để bấm hai lần không sinh 409. */
+    /** Đăng ký rồi thì giữ nguyên, bấm hai lần không báo lỗi. */
     @Transactional
     public ChannelDTO subscribe(Long subscriberId, Long channelId) {
         if (subscriberId.equals(channelId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot subscribe to your own channel");
         }
         User channel = requireChannel(channelId);
-        // ON CONFLICT DO NOTHING: đăng ký trùng (kể cả hai request song song) vẫn thành công, không lỗi 500
+        // ON CONFLICT DO NOTHING: hai request song song cũng không lỗi 500
         subscriptionRepository.insertIgnoreDuplicate(subscriberId, channelId);
         return toDTO(channel, true);
     }
@@ -42,7 +42,7 @@ public class SubscriptionService {
         return toDTO(channel, false);
     }
 
-    /** Thông tin kênh; viewerId rỗng (khách) → subscribed = false. */
+    /** viewerId rỗng là khách, subscribed = false. */
     @Transactional(readOnly = true)
     public ChannelDTO getChannel(Long channelId, Optional<Long> viewerId) {
         User channel = requireChannel(channelId);
@@ -70,7 +70,7 @@ public class SubscriptionService {
     }
 
     private User requireChannel(Long channelId) {
-        // Tài khoản ADMIN không phải kênh: coi như không tồn tại (tránh lộ username admin và đăng ký admin)
+        // ADMIN không phải kênh, trả như không tồn tại để không lộ username
         return userRepository.findById(channelId)
                 .filter(u -> u.getRole() != Role.ADMIN)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Channel not found: " + channelId));

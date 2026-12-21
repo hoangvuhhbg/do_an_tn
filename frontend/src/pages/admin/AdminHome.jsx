@@ -13,9 +13,8 @@ import {
 import { timeAgo } from '../../utils/format';
 
 /**
- * AdminHome.jsx — trang chủ quản trị viên.
- * btnReportManagement → nút/ thẻ "Quản lý báo cáo vi phạm"; btnLogout → nút Sign out (và menu avatar).
- * Ẩn: admin → user trong AuthContext (giải mã từ JWT).
+ * Trang chủ quản trị viên. btnReportManagement trong thiết kế là thẻ "Quản lý báo cáo vi phạm",
+ * btnLogout là nút Sign out.
  */
 export default function AdminHome() {
   usePageTitle('Admin');

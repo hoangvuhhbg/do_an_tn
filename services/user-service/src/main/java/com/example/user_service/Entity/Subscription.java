@@ -9,9 +9,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * Đăng ký kênh (lớp Subscription trong thiết kế): subscriber đăng ký theo dõi channel (cả hai đều là User).
- * Khác ERD (quyết định F1): thêm khóa chính id, viết đúng chính tả subscriber/subscribedAt, kiểu timestamp.
- * Một người chỉ đăng ký một kênh một lần: unique (subscriber_id, channel_id).
+ * Lượt đăng ký kênh: subscriber theo dõi channel, cả hai đều là User.
+ * So với ERD có thêm khóa chính id. Unique (subscriber_id, channel_id).
  */
 @Entity
 @Table(name = "subscriptions",
