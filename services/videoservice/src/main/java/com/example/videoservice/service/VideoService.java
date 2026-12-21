@@ -138,8 +138,6 @@ public class VideoService {
         }
         videoRepository.save(video);
 
-        // Đẩy videoId vào hàng đợi SAU KHI commit: nếu đẩy ngay, worker có thể đọc video trước khi
-        // title/description/genre/PROCESSING được ghi xuống DB (hoặc publish bị rollback mà worker vẫn chạy).
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -147,7 +145,6 @@ public class VideoService {
                     redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
                     log.info("Đã xuất bản video ID {} (PROCESSING) và đẩy vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
                 } catch (Exception e) {
-                    // DB đã commit (PROCESSING) nhưng không vào được hàng đợi: video kẹt ở PROCESSING, cần đẩy lại tay
                     log.error("Không đẩy được video {} vào hàng đợi {}: {}", videoId, TRANSCODING_QUEUE, e.getMessage(), e);
                 }
             }
@@ -168,7 +165,6 @@ public class VideoService {
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
 
-        // Video bị khóa do vi phạm: người xem thường coi như không tồn tại (admin xem qua API vi phạm)
         if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.NOT_FOUND, "Video not found: " + videoId);
@@ -177,7 +173,6 @@ public class VideoService {
         videoResponseDTO.setVideo(video);
 
         if ("COMPLETED".equals(video.getStatus())) {
-            // Ghép từ objectKey (không phải từ id): video mẫu dùng chung file HLS của một video khác
             String publicUrl = String.format("%s/%s/%s", minioEndpoint, hlsBucket, video.getObjectKey());
             videoResponseDTO.setUrl(publicUrl);
         }
@@ -188,8 +183,6 @@ public class VideoService {
     @Transactional(rollbackOn = Exception.class)
     public void updateTranscodeResult(String videoId, TranscodeResultDTO result) {
         boolean completed = VideoStatus.COMPLETED.name().equals(result.getStatus());
-        // Câu UPDATE đúng 4 cột (status, objectKey, durationSeconds, updatedAt), không save() cả entity:
-        // tránh ghi đè title/description/genre bằng bản đọc cũ (xem VideoRepository.updateTranscodeResult)
         int updated = videoRepository.updateTranscodeResult(videoId, result.getStatus(),
                 completed ? result.getObjectKey() : null,
                 completed ? result.getDurationSeconds() : null,
@@ -198,7 +191,6 @@ public class VideoService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId);
         }
         if (completed) {
-            // Module gợi ý: sau khi commit sẽ gọi FastAPI tạo embedding (xem recommendation.service.EmbeddingListener)
             eventPublisher.publishEvent(new VideoCompletedEvent(videoId));
         }
         log.info("Đã cập nhật trạng thái video {} thành {}", videoId, result.getStatus());

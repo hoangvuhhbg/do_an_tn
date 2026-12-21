@@ -91,18 +91,14 @@ public class TranscodingWorkerService {
 
         try {
             Files.createDirectories(hlsOutputDir);
-
-            // Tải tệp gốc từ bucket raw-videos về thư mục tạm
+            //download file
             String rawObjectName = videoId + ".mp4";
             downloadFromMinio(rawBucket, rawObjectName, rawFilePath);
 
-            // Đọc chiều cao gốc và thời lượng bằng ffprobe
+            // Đọc thông tin file
             VideoMeta meta = probeVideoInfo(rawFilePath);
 
-            // Chạy FFmpeg chuyển mã đa độ phân giải sang HLS
             runFfmpegTranscode(rawFilePath, hlsOutputDir, meta.height());
-
-            // Đảm bảo bucket hls-videos tồn tại rồi đẩy toàn bộ thư mục con lên
             ensureBucketExists(hlsBucket);
             uploadDirectoryToMinio(hlsOutputDir, hlsBucket, videoId);
 
@@ -110,9 +106,7 @@ public class TranscodingWorkerService {
             String hlsObjectKey = videoId + "/master.m3u8";
             notifyVideoService(videoId, new TranscodeResultDTO("COMPLETED", hlsObjectKey, meta.durationSeconds()));
 
-            // Xóa file gốc trên bucket raw-videos để giải phóng dung lượng
             deleteFromMinio(rawBucket, rawObjectName);
-
             log.info("Hoàn tất chuyển mã đa độ phân giải video ID: {}", videoId);
 
         } catch (Exception e) {
@@ -155,9 +149,8 @@ public class TranscodingWorkerService {
         }
     }
 
-    // 2. SỬA HÀM NÀY: Lấy cả chiều cao (height) và thời lượng (duration)
     private VideoMeta probeVideoInfo(Path inputFile) {
-        int height = 720; // Mặc định nếu ffprobe lỗi
+        int height = 720;
         Integer durationSeconds = null;
         try {
             Process p = new ProcessBuilder(
@@ -183,7 +176,6 @@ public class TranscodingWorkerService {
         return new VideoMeta(height, durationSeconds);
     }
 
-    // 3. SỬA HÀM NÀY: Render đa độ phân giải (chỉ render các mức <= sourceHeight)
     private void runFfmpegTranscode(Path inputFile, Path outputDir, int sourceHeight) throws Exception {
         List<Rendition> allProfiles = List.of(
                 new Rendition("720p", 720, "2800k", "4200k", "128k", 23),
@@ -195,7 +187,6 @@ public class TranscodingWorkerService {
                 .filter(r -> r.height() <= sourceHeight)
                 .toList();
 
-        // Nếu video gốc nhỏ hơn 360p (ví dụ 240p), giữ nguyên kích thước gốc
         if (targets.isEmpty()) {
             targets = List.of(new Rendition(sourceHeight + "p", sourceHeight, "600k", "900k", "64k", 25));
         }
@@ -278,7 +269,6 @@ public class TranscodingWorkerService {
         }
     }
 
-    // 4. SỬA HÀM NÀY: Giữ nguyên đường dẫn thư mục con (vd: 720p/segment_000.ts) khi upload lên MinIO
     private void uploadDirectoryToMinio(Path sourceDir, String bucket, String targetPrefix) throws Exception {
         try (Stream<Path> paths = Files.walk(sourceDir)) {
             for (Path filePath : paths.filter(Files::isRegularFile).toList()) {
@@ -314,11 +304,11 @@ public class TranscodingWorkerService {
     }
 
     private void cleanupLocalDirectory(Path dir) {
-        if (Files.exists(dir)) {
-            try (Stream<Path> walk = Files.walk(dir)) {
-                walk.sorted(Comparator.reverseOrder())
-                        .map(Path::toFile)
-                        .forEach(File::delete);
+            if (Files.exists(dir)) {
+                try (Stream<Path> walk = Files.walk(dir)) {
+                    walk.sorted(Comparator.reverseOrder())
+                            .map(Path::toFile)
+                            .forEach(File::delete);
             } catch (IOException e) {
                 log.warn("Không thể xóa thư mục tạm {}: {}", dir, e.getMessage());
             }
