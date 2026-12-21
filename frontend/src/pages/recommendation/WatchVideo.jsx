@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { TOKEN_KEY, errorMessage } from '../../api/client';
-import { getLike, getProgress, getVideo, sendProgress, toggleLike } from '../../api/videos';
+import { getLike, getProgress, getVideo, recordView, sendProgress, toggleLike } from '../../api/videos';
 import { getRelated } from '../../api/recommendations';
 import HlsPlayer from '../../components/video/HlsPlayer.jsx';
 import SaveToPlaylistModal from '../../components/video/SaveToPlaylistModal.jsx';
@@ -20,7 +20,7 @@ import Skeleton, { VideoCardSkeleton } from '../../components/Skeleton.jsx';
 import {
     IconArrowLeft, IconBookmark, IconFlag, IconMessage, IconShare, IconThumbUp, IconVideo,
 } from '../../components/icons.jsx';
-import { formatCompact, formatDate, formatDuration, timeAgo } from '../../utils/format';
+import { formatCompact, formatDate, formatDuration, formatViews, timeAgo } from '../../utils/format';
 import { genreLabel, splitGenres } from '../../utils/genres';
 import CommentSection from '../../components/video/CommentSection.jsx';
 
@@ -76,12 +76,29 @@ export default function WatchVideo() {
 
     // ghi tiến độ xem
     const playerRef = useRef(null);
-    const watched = useRef({ seconds: 0, sent: 0, last: null });
+    const watched = useRef({ seconds: 0, sent: 0, last: null, viewSent: false });
 
     const flush = useCallback((useKeepalive = false) => {
         const w = watched.current;
         const seconds = Math.round(w.seconds * 10) / 10;
-        if (!isAuthenticated || !videoId || seconds < 1 || seconds - w.sent < 1) return;
+        if (!videoId || seconds < 1) return;
+
+        // Cả user và khách đều gọi chung 1 API tính view (1 lần khi xem thật >= 1s)
+        if (!w.viewSent) {
+            w.viewSent = true;
+            if (useKeepalive) {
+                const token = localStorage.getItem(TOKEN_KEY);
+                fetch(`/api/v1/videos/${videoId}/view`, {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                }).catch(() => {});
+            } else {
+                recordView(videoId).catch(() => {});
+            }
+        }
+
+        if (!isAuthenticated || seconds - w.sent < 1) return;
         w.sent = seconds;
         const positionSeconds = Math.floor(playerRef.current?.currentTime || 0);
         if (useKeepalive) {
@@ -97,7 +114,7 @@ export default function WatchVideo() {
     }, [isAuthenticated, videoId]);
 
     useEffect(() => {
-        watched.current = { seconds: 0, sent: 0, last: null };
+        watched.current = { seconds: 0, sent: 0, last: null, viewSent: false };
         const timer = setInterval(() => flush(), PROGRESS_INTERVAL_MS);
         const onUnload = () => flush(true);
         window.addEventListener('beforeunload', onUnload);
@@ -253,6 +270,8 @@ export default function WatchVideo() {
 
                             <div className="mt-5 rounded-xl bg-surface border border-line p-4">
                                 <div className="flex items-center gap-2 flex-wrap text-sm font-semibold">
+                                    <span>{formatViews(data.viewCount ?? video.viewCount ?? 0)}</span>
+                                    <span className="text-muted">•</span>
                                     <span title={formatDate(video.createdAt)}>Uploaded {timeAgo(video.createdAt)}</span>
                                     {genres.map((g) => <Badge key={g}>{genreLabel(g)}</Badge>)}
                                 </div>

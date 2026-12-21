@@ -11,4 +11,10 @@ import lombok.NoArgsConstructor;
 public class VideoResponseDTO {
     private Video video;
     private String url;
+    private long viewCount;
+
+    public VideoResponseDTO(Video video, String url) {
+        this.video = video;
+        this.url = url;
+    }
 }

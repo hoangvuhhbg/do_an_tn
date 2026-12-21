@@ -53,6 +53,9 @@ public class VideoService {
     @Autowired
     private ApplicationEventPublisher eventPublisher;
 
+    @Autowired
+    private ViewCountService viewCountService;
+
     @Value("${minio.bucket.raw}")
     private String rawBucket;
 
@@ -279,6 +282,8 @@ public class VideoService {
         }
 
         videoResponseDTO.setVideo(video);
+        long pending = viewCountService.getPendingViews(java.util.List.of(videoId)).getOrDefault(videoId, 0L);
+        videoResponseDTO.setViewCount(video.getViewCount() + pending);
 
         if ("COMPLETED".equals(video.getStatus())) {
             String publicUrl = String.format("%s/%s/%s", minioEndpoint, hlsBucket, video.getObjectKey());

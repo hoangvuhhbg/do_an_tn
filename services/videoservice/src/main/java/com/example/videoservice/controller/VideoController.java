@@ -5,6 +5,7 @@ import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.security.CurrentUser;
 import com.example.videoservice.service.VideoService;
+import com.example.videoservice.service.ViewCountService;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,9 @@ import java.util.Map;
 public class VideoController {
     @Autowired
     private VideoService videoService;
+
+    @Autowired
+    private ViewCountService viewCountService;
 
     private static final List<String> ALLOWED_VIDEO_TYPES = List.of(
             "video/mp4"
@@ -67,6 +71,12 @@ public class VideoController {
         var user = CurrentUser.require();
         videoService.deleteVideo(videoId, user.userId(), user.isAdmin());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/sync-views")
+    public ResponseEntity<Map<String, Object>> syncViews() {
+        int syncedVideos = viewCountService.updateView();
+        return ResponseEntity.ok(Map.of("syncedVideos", syncedVideos));
     }
     @GetMapping("/watch")
     public ResponseEntity<?> watchVideo(@RequestParam("v") String videoId){

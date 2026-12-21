@@ -74,3 +74,8 @@ export async function getProgress(videoId) {
 export async function sendProgress(videoId, watchedSeconds, positionSeconds) {
   return (await client.post(`/api/v1/videos/${videoId}/progress`, { watchedSeconds, positionSeconds })).data;
 }
+
+/** Ghi nhận lượt xem chung cho cả user và khách (lưu tạm vào Redis, không lưu WatchHistory). */
+export async function recordView(videoId) {
+  return client.post(`/api/v1/videos/${videoId}/view`);
+}

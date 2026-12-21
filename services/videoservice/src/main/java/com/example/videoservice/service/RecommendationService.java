@@ -3,8 +3,8 @@ package com.example.videoservice.service;
 import com.example.videoservice.dto.RecommendationResponse;
 import com.example.videoservice.dto.VideoCardDTO;
 import com.example.videoservice.repository.RecommendationVideoRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
@@ -16,7 +16,6 @@ import java.util.*;
  * Không có kết quả thì trả video phổ biến.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class RecommendationService {
 
@@ -28,6 +27,21 @@ public class RecommendationService {
     private final RecommendationClient client;
     private final RecommendationCache cache;
     private final RecommendationVideoRepository videoRepository;
+    private final ViewCountService viewCountService;
+
+    @Autowired
+    public RecommendationService(RecommendationClient client, RecommendationCache cache,
+                                 RecommendationVideoRepository videoRepository, ViewCountService viewCountService) {
+        this.client = client;
+        this.cache = cache;
+        this.videoRepository = videoRepository;
+        this.viewCountService = viewCountService;
+    }
+
+    public RecommendationService(RecommendationClient client, RecommendationCache cache,
+                                 RecommendationVideoRepository videoRepository) {
+        this(client, cache, videoRepository, null);
+    }
 
     /** Trang chủ: userId rỗng (chưa đăng nhập) thì trả video phổ biến. */
     public RecommendationResponse forUser(Optional<Long> userId, int limit) {
@@ -86,11 +100,15 @@ public class RecommendationService {
         if (ids == null || ids.isEmpty()) {
             return new ArrayList<>();
         }
+        Map<String, Long> pendingViews = viewCountService != null ? viewCountService.getPendingViews(ids) : Map.of();
         Map<String, VideoCardDTO> byId = new HashMap<>();
         for (Object[] r : videoRepository.findCardRows(ids)) {
+            String vid = (String) r[0];
+            long dbViews = r[4] == null ? 0 : ((Number) r[4]).longValue();
+            long totalViews = dbViews + pendingViews.getOrDefault(vid, 0L);
             VideoCardDTO card = new VideoCardDTO(
-                    (String) r[0], (String) r[1], (String) r[2], (String) r[3],
-                    r[4] == null ? 0 : ((Number) r[4]).longValue(),
+                    vid, (String) r[1], (String) r[2], (String) r[3],
+                    totalViews,
                     r[5] == null ? null : ((Number) r[5]).intValue(),
                     toLocalDateTime(r[6]),
                     (String) r[7], null, null, (String) r[8],

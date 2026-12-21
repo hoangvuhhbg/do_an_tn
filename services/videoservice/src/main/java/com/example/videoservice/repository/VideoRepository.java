@@ -29,4 +29,8 @@ public interface VideoRepository extends JpaRepository<Video, String> {
                               @Param("objectKey") String objectKey,
                               @Param("durationSeconds") Integer durationSeconds,
                               @Param("now") LocalDateTime now);
+
+    @Modifying
+    @Query("UPDATE Video v SET v.viewCount = v.viewCount + :delta WHERE v.id = :id")
+    int incrementViewCount(@Param("id") String id, @Param("delta") long delta);
 }
