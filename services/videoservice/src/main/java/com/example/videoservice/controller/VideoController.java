@@ -56,6 +56,12 @@ public class VideoController {
             @RequestPart(value = "thumbnailFile", required = false) MultipartFile thumbnailFile){
         return ResponseEntity.ok(videoService.publishVideo(request, thumbnailFile, CurrentUser.requireId()));
     }
+
+    @PostMapping("/{videoId}/retry-transcode")
+    public ResponseEntity<VideoResponseDTO> retryTranscode(@PathVariable String videoId) {
+        return ResponseEntity.ok(videoService.retryTranscode(videoId, CurrentUser.requireId()));
+    }
+
     @GetMapping("/watch")
     public ResponseEntity<?> watchVideo(@RequestParam("v") String videoId){
         VideoResponseDTO videoResponseDTO = videoService.findByVideoId(videoId);

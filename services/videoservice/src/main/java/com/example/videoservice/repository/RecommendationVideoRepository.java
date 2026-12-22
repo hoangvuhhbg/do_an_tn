@@ -74,7 +74,7 @@ public interface RecommendationVideoRepository extends Repository<Video, String>
      */
     @Query(value = """
             SELECT v.id, v.title, v.thumbnail_url, coalesce(nullif(u.display_name, ''), u.username),
-                   (SELECT count(*) FROM watch_history w WHERE w.video_id = v.id) AS view_count,
+                   v.view_count AS view_count,
                    v.duration_seconds, v.created_at, v.genre, left(v.description, 300),
                    CASE WHEN u.role = 'ADMIN' THEN NULL ELSE u.id END
             FROM video v LEFT JOIN users u ON u.id = v.uploader_id

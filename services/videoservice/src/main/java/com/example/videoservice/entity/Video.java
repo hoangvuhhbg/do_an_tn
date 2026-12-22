@@ -48,6 +48,13 @@ public class Video {
 
     private Integer durationSeconds;
 
+    /**
+     * Tổng lượt xem để hiển thị, tính cả khách (ViewCountService cộng dồn từ Redis).
+     * Gợi ý và video phổ biến dùng WatchHistory, không dùng cột này.
+     */
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long viewCount = 0L;
+
     private String thumbnailUrl;
 
     @CreationTimestamp

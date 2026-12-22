@@ -47,6 +47,11 @@ export async function publishVideo(payload, thumbnailFile) {
     return res.data;
 }
 
+/** Yêu cầu chuyển mã lại cho video ở trạng thái FAILED. Trả về { video, url }. */
+export async function retryTranscode(videoId) {
+  return (await client.post(`/api/v1/videos/${videoId}/retry-transcode`)).data;
+}
+
 /** Video của một kênh, mới nhất trước. Trả { items: VideoCard[], hasMore }. */
 export async function getChannelVideos(channelId, page = 0, size = 24) {
   return (await client.get(`/api/v1/videos/by-channel/${channelId}`, { params: { page, size } })).data;
@@ -68,4 +73,9 @@ export async function getProgress(videoId) {
 /** Ghi tiến độ xem (WatchHistory), watchedSeconds = số giây thật, positionSeconds = vị trí hiện tại. */
 export async function sendProgress(videoId, watchedSeconds, positionSeconds) {
   return (await client.post(`/api/v1/videos/${videoId}/progress`, { watchedSeconds, positionSeconds })).data;
+}
+
+/** Ghi nhận lượt xem chung cho cả user và khách (lưu tạm vào Redis, không lưu WatchHistory). */
+export async function recordView(videoId) {
+  return client.post(`/api/v1/videos/${videoId}/view`);
 }

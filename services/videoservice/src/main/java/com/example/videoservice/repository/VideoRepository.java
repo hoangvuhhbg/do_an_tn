@@ -33,4 +33,9 @@ public interface VideoRepository extends JpaRepository<Video, String> {
 
     /** Số video khác dùng chung objectKey (video mẫu dùng chung file HLS của SAMPLE_SHARED_VIDEO_ID). */
     long countByObjectKeyAndIdNot(String objectKey, String id);
+
+    /** Cộng lượt xem gom từ Redis, xem ViewCountService. */
+    @Modifying
+    @Query("UPDATE Video v SET v.viewCount = v.viewCount + :delta WHERE v.id = :id")
+    int incrementViewCount(@Param("id") String id, @Param("delta") long delta);
 }

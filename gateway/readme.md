@@ -26,6 +26,7 @@ Không mở đường tới FastAPI (8000) và worker (8083). Video HLS tải th
 | POST | `/api/v1/videos/upload`, `/api/v1/videos/*/like`, `/*/progress`, `/*/violations` | bắt buộc JWT |
 | POST | `/api/v1/comments/upload` | bắt buộc JWT (userId lấy từ token, không nhận từ body) |
 | PUT | `/api/v1/videos/publish` | bắt buộc JWT (videoservice kiểm tra thêm: chỉ chủ video, sai → 403) |
+| POST | `/api/v1/videos/*/retry-transcode` | bắt buộc JWT (videoservice kiểm tra thêm: chỉ chủ video, chỉ video FAILED) |
 | DELETE | `/api/v1/videos/*` | bắt buộc JWT (chủ video xóa video, quyết định J; videoservice kiểm tra chủ → 403) |
 | DELETE | `/api/v1/comments/*` | bắt buộc JWT (chỉ người viết, videoservice kiểm tra → 403) |
 | GET | `/api/v1/videos/*/playlists` | bắt buộc JWT |

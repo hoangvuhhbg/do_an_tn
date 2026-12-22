@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import usePageTitle from '../../hooks/usePageTitle.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { deleteVideo, getVideo } from '../../api/videos';
+import { deleteVideo, getVideo, retryTranscode } from '../../api/videos';
 import { errorMessage } from '../../api/client';
 import { getMyVideoIds, addMyVideoId, removeMyVideoId } from '../../utils/myVideosStorage.js';
 import { genreLabel, splitGenres } from '../../utils/genres';
@@ -58,6 +58,7 @@ export default function MyVideo() {
   const [tracking, setTracking] = useState(false);
   const [toRemove, setToRemove] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [retryingId, setRetryingId] = useState(null);
 
   useEffect(() => {
     if (searchParams.get('upload') === '1') {
@@ -161,6 +162,22 @@ export default function MyVideo() {
     setVideos((prev) => (prev || []).filter((v) => v.id !== target.id));
     toast.success(target._unavailable ? 'Video removed from your list.' : 'Video deleted.');
     setToRemove(null);
+  }
+
+  async function handleRetryTranscode(videoId) {
+    setRetryingId(videoId);
+    try {
+      const res = await retryTranscode(videoId);
+      const updated = res?.video;
+      setVideos((prev) => (prev || []).map((item) => (
+        item.id === videoId ? (updated || { ...item, status: 'PROCESSING' }) : item
+      )));
+      toast.success('Transcoding retry queued.');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setRetryingId(null);
+    }
   }
 
   const filtered = useMemo(() => {
@@ -323,6 +340,17 @@ export default function MyVideo() {
                             Watch video
                           </Button>
                         )}
+                        {v.status === 'FAILED' && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={IconUpload}
+                            loading={retryingId === v.id}
+                            onClick={() => handleRetryTranscode(v.id)}
+                          >
+                            Retry
+                          </Button>
+                        )}
                         {v._unavailable && (
                           <span className="inline-flex items-center gap-1 text-xs text-warning-fg mr-1">
                             <IconAlert className="w-3.5 h-3.5" /> Inaccessible
@@ -382,7 +410,7 @@ export default function MyVideo() {
 
       <ConfirmModal
         open={!!toRemove}
-        onClose={() => setToRemove(null)}
+        onClose={() => !deleting && setToRemove(null)}
         onConfirm={confirmRemove}
         loading={deleting}
         title={toRemove?._unavailable ? 'Remove video from list?' : 'Delete video?'}

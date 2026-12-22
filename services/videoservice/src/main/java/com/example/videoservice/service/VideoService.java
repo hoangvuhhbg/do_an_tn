@@ -48,6 +48,9 @@ public class VideoService {
     @Autowired
     private ApplicationEventPublisher eventPublisher;
 
+    @Autowired
+    private ViewCountService viewCountService;
+
     @Value("${minio.bucket.raw}")
     private String rawBucket;
 
@@ -139,22 +142,63 @@ public class VideoService {
         }
         videoRepository.save(video);
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
-                    log.info("Đã xuất bản video ID {} (PROCESSING) và đẩy vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
-                } catch (Exception e) {
-                    log.error("Không đẩy được video {} vào hàng đợi {}: {}", videoId, TRANSCODING_QUEUE, e.getMessage(), e);
-                }
-            }
-        });
+        enqueueTranscodeAfterCommit(videoId);
 
         VideoResponseDTO response = new VideoResponseDTO();
         response.setVideo(video);
         return response;
     }
+
+    /** Chủ video đưa video FAILED vào hàng đợi transcode lần nữa (file gốc vẫn còn khi transcode lỗi). */
+    @Transactional(rollbackOn = Exception.class)
+    public VideoResponseDTO retryTranscode(String videoId, Long userId) {
+        Video video = videoRepository.findById(videoId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Video not found: " + videoId));
+
+        if (video.getUploader() == null || !userId.equals(video.getUploader().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not the owner of this video");
+        }
+
+        if (!VideoStatus.FAILED.name().equals(video.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Only failed videos can be transcoded again");
+        }
+
+        try {
+            minioClient.statObject(StatObjectArgs.builder()
+                    .bucket(rawBucket)
+                    .object(video.getObjectKey())
+                    .build());
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The source file no longer exists, please upload the video again");
+        }
+
+        video.setStatus(VideoStatus.PROCESSING.name());
+        videoRepository.save(video);
+
+        enqueueTranscodeAfterCommit(videoId);
+
+        VideoResponseDTO response = new VideoResponseDTO();
+        response.setVideo(video);
+        return response;
+    }
+
+    private void enqueueTranscodeAfterCommit(String videoId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    redisTemplate.opsForList().leftPush(TRANSCODING_QUEUE, videoId);
+                    log.info("Đã đẩy video {} (PROCESSING) vào hàng đợi {}", videoId, TRANSCODING_QUEUE);
+                } catch (Exception e) {
+                    log.error("Không đẩy được video {} vào hàng đợi {}: {}", videoId, TRANSCODING_QUEUE, e.getMessage(), e);
+                }
+            }
+        });
+    }
+
     /**
      * Chủ video xóa video của mình: xóa mềm (status DELETED), giữ bản ghi để không mất báo cáo vi phạm,
      * lượt xem, bình luận. Mọi danh sách, tìm kiếm, gợi ý chỉ lấy COMPLETED nên video biến mất ngay.
@@ -240,6 +284,8 @@ public class VideoService {
         }
 
         videoResponseDTO.setVideo(video);
+        long pending = viewCountService.getPendingViews(java.util.List.of(videoId)).getOrDefault(videoId, 0L);
+        videoResponseDTO.setViewCount(video.getViewCount() + pending);
 
         if ("COMPLETED".equals(video.getStatus())) {
             String publicUrl = String.format("%s/%s/%s", minioEndpoint, hlsBucket, video.getObjectKey());
