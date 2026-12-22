@@ -274,7 +274,7 @@ public class VideoService {
     public VideoResponseDTO findByVideoId(String videoId) {
         VideoResponseDTO videoResponseDTO = new VideoResponseDTO();
         Video video = videoRepository.findById(videoId)
-                .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
 
         // video bị khóa hoặc đã bị chủ xóa thì người xem coi như không tồn tại
         if (VideoStatus.BLOCKED.name().equals(video.getStatus())
@@ -319,7 +319,7 @@ public class VideoService {
     private String saveThumbnail(String videoId, MultipartFile file) {
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
-            throw new IllegalArgumentException("Only JPG, PNG or WEBP images are supported.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only JPG, PNG or WEBP images are supported.");
         }
         String objectKey = videoId;
         try (InputStream is = file.getInputStream()) {

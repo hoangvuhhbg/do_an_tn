@@ -70,7 +70,7 @@ export async function getProgress(videoId) {
   return (await client.get(`/api/v1/videos/${videoId}/progress`)).data;
 }
 
-/** Ghi tiến độ xem (WatchHistory), watchedSeconds = số giây thật, positionSeconds = vị trí hiện tại. */
+/** Ghi tiến độ xem (WatchHistory), watchedSeconds = số giây xem thêm từ lần gửi trước (server cộng dồn), positionSeconds = vị trí hiện tại. */
 export async function sendProgress(videoId, watchedSeconds, positionSeconds) {
   return (await client.post(`/api/v1/videos/${videoId}/progress`, { watchedSeconds, positionSeconds })).data;
 }

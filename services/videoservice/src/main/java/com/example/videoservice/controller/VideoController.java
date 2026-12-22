@@ -52,7 +52,7 @@ public class VideoController {
     }
     @PutMapping("/publish")
     public ResponseEntity<VideoResponseDTO> publishVideo(
-            @RequestPart("request") PublishVideoRequest request,
+            @Valid @RequestPart("request") PublishVideoRequest request,
             @RequestPart(value = "thumbnailFile", required = false) MultipartFile thumbnailFile){
         return ResponseEntity.ok(videoService.publishVideo(request, thumbnailFile, CurrentUser.requireId()));
     }
