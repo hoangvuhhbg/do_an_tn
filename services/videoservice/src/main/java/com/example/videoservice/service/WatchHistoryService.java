@@ -13,10 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-/**
- * Ghi tiến độ xem. Trình phát gửi nhiều lần trong một lượt, nên nếu bản ghi gần nhất mới trong 30 phút
- * thì cập nhật nó, không thì tạo lượt xem mới.
- */
 @Service
 @RequiredArgsConstructor
 public class WatchHistoryService {

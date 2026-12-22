@@ -10,9 +10,6 @@ import com.example.videoservice.repository.UserRepository;
 import com.example.videoservice.repository.VideoRepository;
 import io.minio.*;
 import io.minio.http.Method;
-import io.minio.messages.Item;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,9 +34,6 @@ public class VideoService {
 
     @Autowired
     private VideoRepository videoRepository;
-
-    @PersistenceContext
-    private EntityManager entityManager;
 
     @Autowired
     private UserRepository userRepository;
@@ -201,55 +195,11 @@ public class VideoService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not the owner of this video");
         }
 
-        String objectKey = video.getObjectKey();
-        String thumbnailUrl = video.getThumbnailUrl();
-
-        entityManager.createQuery("DELETE FROM Comment c WHERE c.video.id = :id").setParameter("id", videoId).executeUpdate();
-        entityManager.createQuery("DELETE FROM Like l WHERE l.video.id = :id").setParameter("id", videoId).executeUpdate();
-        entityManager.createQuery("DELETE FROM Notification n WHERE n.video.id = :id").setParameter("id", videoId).executeUpdate();
-        entityManager.createQuery("DELETE FROM PlaylistItem p WHERE p.video.id = :id").setParameter("id", videoId).executeUpdate();
-        entityManager.createQuery("DELETE FROM Violation v WHERE v.video.id = :id").setParameter("id", videoId).executeUpdate();
-        entityManager.createQuery("DELETE FROM WatchHistory w WHERE w.video.id = :id").setParameter("id", videoId).executeUpdate();
-        videoRepository.delete(video);
-
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                cleanupVideoFiles(videoId, objectKey, thumbnailUrl);
-            }
-        });
+        if (!VideoStatus.DELETED.name().equals(video.getStatus())) {
+            video.setStatus(VideoStatus.DELETED.name());
+            videoRepository.save(video);
+        }
         log.info("Đã xóa video ID {} bởi user {}", videoId, userId);
-    }
-
-    private void cleanupVideoFiles(String videoId, String objectKey, String thumbnailUrl) {
-        // 1. Xóa file raw (nếu còn ở DRAFT/PROCESSING/FAILED)
-        String rawKey = (objectKey != null && !objectKey.endsWith(".m3u8")) ? objectKey : (videoId + ".mp4");
-        deleteObject(rawBucket, rawKey);
-
-        // 2. Chỉ xóa thư mục HLS nếu objectKey thuộc chính video này (tránh xóa file dùng chung của video mẫu)
-        if (objectKey != null && objectKey.startsWith(videoId + "/")) {
-            try {
-                Iterable<Result<Item>> objects = minioClient.listObjects(
-                        ListObjectsArgs.builder().bucket(hlsBucket).prefix(videoId + "/").recursive(true).build());
-                for (Result<Item> res : objects) {
-                    deleteObject(hlsBucket, res.get().objectName());
-                }
-            } catch (Exception e) {
-                log.warn("Không thể liệt kê file HLS để xóa cho video {}: {}", videoId, e.getMessage());
-            }
-        }
-
-        if (thumbnailUrl != null && thumbnailUrl.contains("/" + thumbnailBucket + "/")) {
-            deleteObject(thumbnailBucket, videoId);
-        }
-    }
-
-    private void deleteObject(String bucket, String objectName) {
-        try {
-            minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(objectName).build());
-        } catch (Exception e) {
-            log.warn("Không thể xóa object {}/{}: {}", bucket, objectName, e.getMessage());
-        }
     }
 
     private void enqueueTranscodeAfterCommit(String videoId) {
@@ -276,7 +226,8 @@ public class VideoService {
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new RuntimeException("Video not found: " + videoId));
 
-        if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
+        if (VideoStatus.BLOCKED.name().equals(video.getStatus())
+                || VideoStatus.DELETED.name().equals(video.getStatus())) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.NOT_FOUND, "Video not found: " + videoId);
         }

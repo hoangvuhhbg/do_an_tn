@@ -414,7 +414,7 @@ export default function MyVideo() {
         confirmText="Delete"
         message={(
           <>
-            Video <b className="text-fg">“{toRemove?.title}”</b> and its files will be permanently deleted from the server. This action cannot be undone.
+            Video <b className="text-fg">“{toRemove?.title}”</b> will be marked as deleted and hidden from all users.
           </>
         )}
       />

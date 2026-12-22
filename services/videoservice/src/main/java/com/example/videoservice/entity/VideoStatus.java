@@ -9,5 +9,6 @@ public enum VideoStatus {
     PROCESSING,
     COMPLETED,
     FAILED,
-    BLOCKED
+    BLOCKED,
+    DELETED
 }
