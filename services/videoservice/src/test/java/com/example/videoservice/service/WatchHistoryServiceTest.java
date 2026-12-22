@@ -29,6 +29,7 @@ class WatchHistoryServiceTest {
     @Mock VideoRepository videoRepository;
     @Mock UserRepository userRepository;
     @Mock RecommendationCache cache;
+    @Mock InteractionLock interactionLock;
     @InjectMocks WatchHistoryService service;
 
     @BeforeEach
@@ -64,6 +65,14 @@ class WatchHistoryServiceTest {
         lastWatch(100, 5);
 
         assertEquals(120, service.recordProgress(7L, "abc", 60, null).watchDurationSeconds());
+    }
+
+    @Test
+    void soGiayQuaLon_khongThanhSoAm() {
+        lastWatch(100, 5);
+
+        assertEquals(120, service.recordProgress(7L, "abc", 1e12, 1e15).watchDurationSeconds());
+        assertEquals(120, service.recordProgress(7L, "abc", 3e9, null).watchDurationSeconds());
     }
 
     @Test

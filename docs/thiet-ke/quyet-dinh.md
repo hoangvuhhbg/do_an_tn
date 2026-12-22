@@ -51,6 +51,8 @@
 6. ✅ Chưa làm: lọc theo lý do/trạng thái, cảnh cáo/khóa tài khoản, gửi email, nhật ký hành động → ghi vào hướng phát triển.
 7. ✅ Cột lưu thời điểm xử lý tên là `resolved_at` (ERD ghi `resolved`).
 
+8. ✅ **Mỗi người chỉ có một báo cáo PENDING cho một video**, kể cả khi gửi nhiều request cùng lúc *(22/12/2026)*: `InteractionLock` (khóa `pg_advisory_xact_lock` của PostgreSQL theo user + video) cho các request giống nhau chạy lần lượt. Dùng chung cho thích, ghi tiến độ xem và thêm video vào playlist.
+
 ## D. Module Gợi ý
 
 1. ✅ **Nội dung sinh embedding:** title + genre + description. Với dữ liệu MovieLens, `description` lấy từ phần tóm tắt nội dung (overview) của TMDb, nên khớp với cả báo cáo lẫn CLAUDE.md.
@@ -115,6 +117,7 @@
     - `Video` có `@DynamicUpdate` để các thao tác khác (khóa, xóa, xuất bản) không ghi đè `view_count` bằng số cũ.
     - Video có sẵn: chạy một lần `docker/postgres/backfill-view-count.sql` (lấy từ số dòng WatchHistory); script 06 tự điền cho video mẫu.
     - Không mở API đồng bộ thủ công (`sync-views` đã bỏ).
+    - **Hạn chế, hướng phát triển:** khách được nhận diện bằng IP lấy từ header `X-Forwarded-For` do client gửi, nên có thể giả IP để tăng lượt xem ảo; cần để gateway tự ghi IP thật.
 
 ## F. Đăng ký kênh và Thông báo *(bổ sung 09/12/2026)*
 

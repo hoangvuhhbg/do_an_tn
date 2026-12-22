@@ -32,6 +32,7 @@ public class ViolationService {
     private final ViolationRepository violationRepository;
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
+    private final InteractionLock interactionLock;
 
     @Value("${minio.endpoint}")
     private String minioEndpoint;
@@ -54,6 +55,7 @@ public class ViolationService {
         if (!VideoStatus.COMPLETED.name().equals(video.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is not available");
         }
+        interactionLock.lock("report", userId, videoId);
         if (violationRepository.existsByUser_IdAndVideo_IdAndStatus(userId, videoId, ViolationStatus.PENDING)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You already reported this video; the report is pending");
         }

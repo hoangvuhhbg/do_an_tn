@@ -29,21 +29,22 @@ public class WatchHistoryService {
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
     private final RecommendationCache cache;
+    private final InteractionLock interactionLock;
 
     @Transactional
     public ProgressResponse recordProgress(Long userId, String videoId, double watchedSeconds, Double positionSeconds) {
         Video video = LikeService.requireCompleted(videoRepository, videoId);
         Integer duration = video.getDurationSeconds();
-        int watched = (int) Math.round(watchedSeconds);
-        if (duration != null && duration > 0) {
-            watched = Math.min(watched, duration);
-        }
+        // giới hạn trước khi ép về int, nếu không số quá lớn sẽ thành số âm
+        int max = duration != null && duration > 0 ? duration : Integer.MAX_VALUE;
+        int watched = (int) Math.min(Math.round(watchedSeconds), max);
         int position = positionSeconds != null ? (int) Math.floor(positionSeconds) : 0;
         if (duration != null && duration > 0) {
             position = Math.min(Math.max(position, 0), duration);
         } else {
             position = Math.max(position, 0);
         }
+        interactionLock.lock("progress", userId, videoId);
         LocalDateTime now = LocalDateTime.now();
 
         WatchHistory wh = watchHistoryRepository.findFirstByUser_IdAndVideo_IdOrderByWatchedAtDesc(userId, videoId)
@@ -55,8 +56,7 @@ public class WatchHistoryService {
             wh.setVideo(video);
             wh.setWatchDurationSeconds(watched);
         } else {
-            int total = wh.getWatchDurationSeconds() + watched;
-            wh.setWatchDurationSeconds(duration != null && duration > 0 ? Math.min(total, duration) : total);
+            wh.setWatchDurationSeconds((int) Math.min((long) wh.getWatchDurationSeconds() + watched, max));
         }
         if (positionSeconds != null) {
             wh.setLastPositionSeconds(position);
