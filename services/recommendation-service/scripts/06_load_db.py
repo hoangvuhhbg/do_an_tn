@@ -140,6 +140,8 @@ def fix_schema(cur):
             raise SystemExit(f"Chưa có bảng {t}: hãy chạy videoservice một lần để Hibernate tạo bảng.")
     # 0. Cột display_name (Member.displayName): user-service bản mới tự tạo, thêm ở đây phòng khi chưa chạy
     cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name varchar(255)")
+    # Cột view_count: videoservice bản mới tự tạo, thêm ở đây phòng khi chưa chạy
+    cur.execute("ALTER TABLE video ADD COLUMN IF NOT EXISTS view_count bigint NOT NULL DEFAULT 0")
     # 1. Bỏ ràng buộc UNIQUE cũ trên video.object_key (nhiều video mẫu dùng chung file)
     cur.execute("""
         SELECT c.conname FROM pg_constraint c
@@ -295,6 +297,10 @@ def insert_interactions(cur, ratings, user_ids, video_duration, watched):
               ((uids[i], vids[i], watched[i], int(duration[i]), bool(completed[i])) for i in range(len(ratings))))
     copy_rows(cur, "COPY likes (user_id, video_id, created_at) FROM STDIN",
               ((uids[i], vids[i], watched[i]) for i in range(len(ratings)) if ratings_arr[i] >= LIKE_MIN_RATING))
+    # Lượt xem hiển thị của video mẫu = số dòng watch_history (video thật giữ nguyên)
+    cur.execute("""UPDATE video v SET view_count = w.c
+                   FROM (SELECT video_id, count(*) AS c FROM watch_history GROUP BY video_id) w
+                   WHERE w.video_id = v.id AND v.id = ANY(%s)""", (sorted(set(vids)),))
     return int(completed.sum()), watched[0], watched[-1]
 
 

@@ -47,7 +47,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/videos/upload").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/videos/publish").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/videos/*/retry-transcode").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/videos/sync-views").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/videos/*").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/comments/upload").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/comments/*").authenticated()

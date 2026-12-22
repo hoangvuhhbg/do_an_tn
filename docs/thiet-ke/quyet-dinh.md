@@ -59,12 +59,12 @@
    - Video mới: khi transcode xong (COMPLETED), backend gọi `POST /embeddings/{video_id}` sang FastAPI `create_embedding(video_id)`.
      Gọi **sau khi transaction cập nhật video đã commit** và ở luồng riêng (`@TransactionalEventListener` + `@Async`), lỗi chỉ ghi log.
 3. ✅ **Fallback** (đã chốt trước): RecommendationClient trả về danh sách rỗng khi lỗi hoặc user chưa có lịch sử → RestController lấy video phổ biến.
-4. ✅ **Video phổ biến:** không có cột lượt xem. Xếp hạng theo (số lượt xem từ WatchHistory + số lượt thích) trong 30 ngày gần nhất.
+4. ✅ **Video phổ biến:** xếp hạng theo (số lượt xem từ WatchHistory + số lượt thích) trong 30 ngày gần nhất. Không dùng cột `view_count` (D16) vì cột này chỉ có tổng, không biết lượt xem theo thời gian; nên lượt xem của khách chưa được tính vào xếp hạng (hướng phát triển: lưu lượt xem theo ngày).
 5. ✅ **Like:** unique (user_id, video_id). Bấm lần nữa thì bỏ thích (toggle). Mỗi lần thích/bỏ thích thì xóa cache gợi ý của user.
-6. ✅ **Ghi lịch sử xem:** dùng chung một API ghi tiến độ xem với module Xem video (của bạn cùng nhóm), không làm hai chỗ. Module gợi ý chỉ đọc WatchHistory. Không có cột lượt xem: `updateView()` của module xem video được hiểu là ghi một bản ghi WatchHistory, lượt xem = đếm WatchHistory.
-   - API: `POST /api/v1/videos/{id}/progress` body `{ "watchedSeconds": số giây thật lấy từ trình phát }` (cần JWT). Module xem video chưa có API ghi tiến độ nên làm trong module gợi ý (`VideoInteractionController`, `WatchHistoryService`); module xem video dùng lại API này.
+6. ✅ **Ghi lịch sử xem:** dùng chung một API ghi tiến độ xem với module Xem video (của bạn cùng nhóm), không làm hai chỗ. Module gợi ý chỉ đọc WatchHistory. *(22/12/2026: số lượt xem hiển thị chuyển sang cột `view_count`, xem D16; WatchHistory chỉ còn dùng cho gợi ý, lịch sử và video phổ biến.)*
+   - API: `POST /api/v1/videos/{id}/progress` body `{ "watchedSeconds": số giây xem thêm từ lần gửi trước, "positionSeconds": vị trí hiện tại (tùy chọn) }` (cần JWT). Module xem video chưa có API ghi tiến độ nên làm trong module gợi ý (`VideoInteractionController`, `WatchHistoryService`); module xem video dùng lại API này.
    - `watch_duration_seconds = min(watchedSeconds, durationSeconds)`, `completed` khi ≥ 90% thời lượng.
-   - **Gộp trong 30 phút:** trình phát gửi tiến độ nhiều lần trong một lượt xem; nếu lượt xem gần nhất của (user, video) trong vòng 30 phút thì cập nhật bản ghi đó (lấy số giây lớn hơn, cập nhật `watchedAt`), ngược lại tạo bản ghi mới. Tránh một lượt xem bị đếm thành nhiều lượt.
+   - **Gộp trong 30 phút:** trình phát gửi tiến độ nhiều lần trong một lượt xem; nếu lượt xem gần nhất của (user, video) trong vòng 30 phút thì cập nhật bản ghi đó (**cộng dồn** số giây, tối đa bằng thời lượng, cập nhật `watchedAt`; trước 22/12/2026 lấy số lớn hơn nên tải lại trang rồi xem tiếp bị ghi thiếu), ngược lại tạo bản ghi mới. Tránh một lượt xem bị đếm thành nhiều lượt.
    - Thích/bỏ thích: `POST /api/v1/videos/{id}/like` (toggle, trả `{liked, likeCount}`), `GET` cùng đường dẫn trả trạng thái (khách: `liked=false`).
 7. ✅ **RedisCache:** lưu danh sách gợi ý theo userId, hết hạn sau 10 phút, xóa khi có lượt xem hoặc lượt thích mới.
 8. ✅ Lọc video BLOCKED trong `find_similar` (chỉ lấy video COMPLETED).
@@ -92,7 +92,7 @@
     - **Nhận diện dữ liệu mẫu khi xóa:** username `^user[0-9]+$` hoặc `^kenh[1-5]$`, video do kênh mẫu đăng. Lưu ý: tài khoản thật đăng ký tên dạng `user123` sẽ bị coi là mẫu. Tài khoản `demo` (ảnh chụp báo cáo, xem CLAUDE.md) không khớp hai mẫu này nên script 06 không động tới.
 
 11. ✅ **Thuật toán `recommend_for_user`:** trọng số mỗi video = `min(tổng giây đã xem / durationSeconds, 1) + α` nếu đã thích, **α = 0.5**; video chỉ thích mà chưa xem có trọng số α. Vector sở thích = trung bình có trọng số các embedding, chuẩn hóa độ dài 1. Loại mọi video đã xem hoặc đã thích. Chưa có tương tác → trả rỗng (backend lấy video phổ biến).
-12. ✅ **Video phổ biến:** điểm = lượt xem + lượt thích trong 30 ngày, bằng điểm thì video mới hơn đứng trước; "Video liên quan" khi fallback loại chính video đang xem. API trả `{ source: "personal" | "related" | "popular", videos: [...] }`, mỗi video gồm id, title, thumbnailUrl, channelName, viewCount (tổng WatchHistory), durationSeconds, createdAt.
+12. ✅ **Video phổ biến:** điểm = lượt xem + lượt thích trong 30 ngày, bằng điểm thì video mới hơn đứng trước; "Video liên quan" khi fallback loại chính video đang xem. API trả `{ source: "personal" | "related" | "popular", videos: [...] }`, mỗi video gồm id, title, thumbnailUrl, channelName, viewCount (cột `view_count` + phần đang chờ trong Redis, D16), durationSeconds, createdAt.
 13. ✅ **Cache và timeout:** key Redis `rec:user:{userId}` (JSON danh sách gợi ý kèm số phiên bản), TTL 10 phút, chỉ lưu khi có kết quả cá nhân. RecommendationClient timeout 2 giây. `GET /api/v1/recommendations` không bắt buộc JWT.
     - *(19/12/2026)* Cache bị xóa **sau khi** transaction thích / ghi tiến độ / xóa lịch sử commit. Mỗi lần như vậy còn tăng `rec:ver:{userId}`; kết quả cache mang phiên bản cũ (do request gợi ý chạy song song ghi vào) bị bỏ qua.
 
@@ -107,6 +107,14 @@
     - `DELETE /api/v1/me/history/{videoId}`: xóa mọi lượt xem của video đó khỏi lịch sử và xóa cache gợi ý → video không còn ảnh hưởng tới gợi ý.
     - `GET /api/v1/me/likes?page=&size=`: video đã thích, mới nhất trước. Bỏ thích dùng API toggle sẵn có (D5).
     - Cần JWT (`/api/v1/me/**`). Trên trang có ghi chú "Hệ thống dùng dữ liệu này để gợi ý cho bạn".
+
+16. ✅ **Lượt xem hiển thị: cột `video.view_count`** *(22/12/2026, Vũ viết ở commit `e5df819`; khớp sơ đồ 5.1, 5.2 trong xem-video.md)*:
+    - **Hai dữ liệu, hai mục đích:** `view_count` là tổng số lượt xem để hiển thị nhanh, tính cả khách; `watch_history` là hành vi chi tiết (ai, lúc nào, bao lâu) cho gợi ý, lịch sử, video phổ biến. Xóa lịch sử xem không làm giảm lượt xem của video.
+    - `POST /api/v1/videos/{id}/view` (công khai): trang xem gọi một lần khi đã xem thật ≥ 1 giây. Cùng một người (userId, khách: băm IP + trình duyệt) trong 30 phút chỉ tính một lượt (Redis `video:view:dedupe:*`).
+    - Lượt mới cộng vào Redis hash `video:views:pending`; `ViewCountService.updateView()` ghi vào DB mỗi 60 giây. Số hiển thị = cột DB + phần đang chờ. Chỉ trừ Redis **sau khi DB commit**: DB lỗi thì không mất lượt xem (đổi lại, Redis lỗi đúng lúc trừ thì có thể cộng thừa).
+    - `Video` có `@DynamicUpdate` để các thao tác khác (khóa, xóa, xuất bản) không ghi đè `view_count` bằng số cũ.
+    - Video có sẵn: chạy một lần `docker/postgres/backfill-view-count.sql` (lấy từ số dòng WatchHistory); script 06 tự điền cho video mẫu.
+    - Không mở API đồng bộ thủ công (`sync-views` đã bỏ).
 
 ## F. Đăng ký kênh và Thông báo *(bổ sung 09/12/2026)*
 
@@ -205,10 +213,23 @@ Chương 3 không có trang kênh (không có use case, lớp hay sơ đồ tu�
 4. ✅ Chỉ video được thấy theo `SubscriberVisibility` (hiện = COMPLETED), mới nhất trước theo `created_at` (chưa có cột ngày xuất bản). Phân trang bằng nút "Load more", giống Lịch sử xem.
 5. ✅ `VideoCardDTO` thêm `channelId` (null nếu không có người đăng hoặc người đăng là ADMIN). Tên/avatar kênh ở thẻ video, banner, trang xem, Kênh đã đăng ký, playlist, Lịch sử xem, Video đã thích đều mở trang kênh. Riêng thông báo ở chuông thì không (cả dòng là nút mở video).
 
+## J. Chủ video xóa video *(bổ sung 21/12/2026)*
+
+Thiết kế giao diện MyVideo (`upload.md` mục 3.2.3) có `btnDelete` trong mỗi dòng video, nhưng Chương 3 không có use case, sơ đồ tuần tự hay phương thức xóa cho nó. Trước đây nút thùng rác ở trang My videos chỉ bỏ id khỏi danh sách lưu ở localStorage, video vẫn COMPLETED trên server (vẫn xem, tìm, gợi ý được).
+
+1. ✅ **Xóa mềm:** thêm trạng thái **`DELETED`** (A5), giữ bản ghi như C4 (BLOCKED) để không mất báo cáo vi phạm, lượt xem, bình luận, mục playlist của người khác. Mọi danh sách, tìm kiếm, gợi ý, thông báo chỉ lấy COMPLETED nên video biến mất ngay; `/watch` trả 404 như BLOCKED.
+2. ✅ **API:** `DELETE /api/v1/videos/{id}` (JWT; gateway bắt buộc JWT) → 204. Không có / đã xóa → 404, không phải chủ → 403, video **BLOCKED → 409** (giữ bằng chứng vi phạm; chủ không tự xóa được). Xóa được ở mọi trạng thái còn lại: DRAFT, PROCESSING, COMPLETED, FAILED.
+3. ✅ **File MinIO** xóa sau khi commit (lỗi chỉ ghi log): file gốc `raw-videos/{id}.mp4`, ảnh `thumbnails/{id}`, thư mục `hls-videos/{id}/`. **Không** xóa thư mục HLS nếu video khác còn dùng chung `objectKey` (video mẫu dùng chung file của `SAMPLE_SHARED_VIDEO_ID`, D10), tránh làm hỏng 1632 video mẫu.
+4. ✅ **Xóa lúc đang transcode:** câu cập nhật kết quả transcode bỏ qua video DELETED, nên worker báo COMPLETED/FAILED muộn không làm video hiện lại, không tạo embedding/thông báo; videoservice xóa luôn file HLS worker vừa tải lên.
+5. ✅ **Giao diện:** nút thùng rác ở My videos → hộp xác nhận "Delete video?" → gọi API, rồi bỏ khỏi danh sách. Video không mở được nữa (đã xóa / bị khóa, hiện "Inaccessible") vẫn chỉ bỏ khỏi danh sách trong trình duyệt như cũ.
+6. ✅ **Thử lại khi transcode lỗi** *(22/12/2026, của Vũ)*: `POST /api/v1/videos/{id}/retry-transcode` (JWT, chỉ chủ video) đưa video FAILED về PROCESSING và vào lại hàng đợi; trạng thái khác hoặc không còn file gốc → 400. Nút "Retry" ở My videos.
+7. ✅ **Chưa làm, hướng phát triển:** khôi phục video đã xóa (thùng rác), xóa hẳn bản ghi sau một thời gian, admin xem danh sách video đã xóa. Danh sách My videos vẫn lưu ở localStorage (của Vũ), chưa có API "video của tôi".
+
 ## E. Sửa nhỏ trong báo cáo (không đổi thiết kế)
 
 - ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.
 - ERD bảng Video: thêm cột `Userid` (FK → User.id) cho người đăng.
+- ERD bảng Video: thêm cột `view_count` (bigint) cho tổng lượt xem hiển thị (D16).
 - ERD: cột thời gian `date` → `timestamp`; Violation `resolved` → `resolvedAt`.
 - ERD Comment: `parentId` đánh dấu N (bình luận gốc không có cha).
 - Thống nhất tên: `Playlist` (không viết `PlayList`), `PlaylistItem` (không viết `Playlist_Item`).

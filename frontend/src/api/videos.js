@@ -6,6 +6,11 @@ export async function getVideo(videoId) {
   return res.data;
 }
 
+/** Chủ video xóa video (server chuyển sang DELETED). 404 không có, 403 không phải chủ, 409 bị khóa. */
+export async function deleteVideo(videoId) {
+  await client.delete(`/api/v1/videos/${videoId}`);
+}
+
 /**
  * Tải file video thô (.mp4) lên MinIO (tạo bản ghi trạng thái DRAFT).
  * Trả về { message, videoId }. Đặt timeout: 0 để không bị ngắt khi file lớn.
@@ -47,11 +52,6 @@ export async function retryTranscode(videoId) {
   return (await client.post(`/api/v1/videos/${videoId}/retry-transcode`)).data;
 }
 
-/** Xóa vĩnh viễn video của người dùng (hoặc ADMIN). */
-export async function deleteVideo(videoId) {
-  return client.delete(`/api/v1/videos/${videoId}`);
-}
-
 /** Video của một kênh, mới nhất trước. Trả { items: VideoCard[], hasMore }. */
 export async function getChannelVideos(channelId, page = 0, size = 24) {
   return (await client.get(`/api/v1/videos/by-channel/${channelId}`, { params: { page, size } })).data;
@@ -70,7 +70,7 @@ export async function getProgress(videoId) {
   return (await client.get(`/api/v1/videos/${videoId}/progress`)).data;
 }
 
-/** Ghi tiến độ xem (WatchHistory), watchedSeconds = số giây thật, positionSeconds = vị trí hiện tại. */
+/** Ghi tiến độ xem (WatchHistory), watchedSeconds = số giây xem thêm từ lần gửi trước (server cộng dồn), positionSeconds = vị trí hiện tại. */
 export async function sendProgress(videoId, watchedSeconds, positionSeconds) {
   return (await client.post(`/api/v1/videos/${videoId}/progress`, { watchedSeconds, positionSeconds })).data;
 }

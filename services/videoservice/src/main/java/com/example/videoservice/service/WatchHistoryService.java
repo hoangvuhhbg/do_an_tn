@@ -13,6 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
+/**
+ * Ghi tiến độ xem. Mỗi lần trình phát gửi số giây xem thêm từ lần gửi trước. Nếu bản ghi gần nhất
+ * mới trong 30 phút thì cộng dồn vào nó (tối đa bằng thời lượng video), không thì tạo lượt xem mới.
+ * Nhờ cộng dồn, tải lại trang rồi xem tiếp vẫn được tính đủ.
+ */
 @Service
 @RequiredArgsConstructor
 public class WatchHistoryService {
@@ -50,7 +55,8 @@ public class WatchHistoryService {
             wh.setVideo(video);
             wh.setWatchDurationSeconds(watched);
         } else {
-            wh.setWatchDurationSeconds(Math.max(wh.getWatchDurationSeconds(), watched));
+            int total = wh.getWatchDurationSeconds() + watched;
+            wh.setWatchDurationSeconds(duration != null && duration > 0 ? Math.min(total, duration) : total);
         }
         if (positionSeconds != null) {
             wh.setLastPositionSeconds(position);

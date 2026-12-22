@@ -77,8 +77,8 @@ public class PlaylistService {
         }
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
-        if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is blocked and cannot be added to a playlist");
+        if (!VideoStatus.COMPLETED.name().equals(video.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is not available and cannot be added to a playlist");
         }
         if (!itemRepository.existsByPlaylist_IdAndVideo_Id(playlistId, videoId)) {
             PlaylistItem item = new PlaylistItem();

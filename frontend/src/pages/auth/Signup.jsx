@@ -61,7 +61,7 @@ export default function Signup() {
       )}
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
         <Input label="Username" autoFocus autoComplete="username" value={form.username} onChange={set('username')}
-          error={errors.username} placeholder="vd. nguyenvana" />
+          error={errors.username} placeholder="e.g. nguyenvana" />
         <Input label="Display name (optional)" autoComplete="name" value={form.displayName} onChange={set('displayName')}
           error={errors.displayName} placeholder="e.g. John Smith" hint="Shown on your channel and comments" />
         <Input label="Password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')}

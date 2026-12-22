@@ -43,7 +43,7 @@ public class VideoInteractionController {
                 CurrentUser.get().map(AuthUser::userId).orElse(null), videoId);
     }
 
-    /** Ghi tiến độ xem: { "watchedSeconds": số giây thật, "positionSeconds": vị trí hiện tại } (cần đăng nhập). */
+    /** Ghi tiến độ xem: { "watchedSeconds": số giây xem thêm từ lần gửi trước, "positionSeconds": vị trí hiện tại } (cần đăng nhập). */
     @PostMapping("/progress")
     public ProgressResponse progress(@PathVariable String videoId, @Valid @RequestBody ProgressRequest body) {
         return watchHistoryService.recordProgress(
