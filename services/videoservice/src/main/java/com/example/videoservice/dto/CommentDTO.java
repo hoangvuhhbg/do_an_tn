@@ -22,6 +22,8 @@ public final class CommentDTO {
             int level,
             String videoId,
             LocalDateTime createdAt,
-            String username
+            String username,
+            /* Tên hiển thị, không đặt thì là username */
+            String authorName
     ) {}
 }

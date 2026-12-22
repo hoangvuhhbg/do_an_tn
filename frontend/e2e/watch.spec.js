@@ -56,6 +56,7 @@ test('bình luận: chỉ người viết thấy nút xóa và xóa được', a
   await loginUI(page, b.username);
   await page.goto(`/watch?v=${video.id}`);
   await expect(row).toBeVisible();
+  await expect(row.getByText(`E2E ${a.username}`, { exact: true })).toBeVisible();   // tên hiển thị, không phải username
   await expect(row.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 
   await page.evaluate(() => localStorage.clear());

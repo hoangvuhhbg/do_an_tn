@@ -32,6 +32,7 @@ const STATUS = {
 const VIDEO_STATUS = {
   COMPLETED: { label: 'Visible', tone: 'success' },
   BLOCKED: { label: 'Blocked', tone: 'danger' },
+  DELETED: { label: 'Deleted by owner', tone: 'neutral' },
   PENDING: { label: 'Pending', tone: 'neutral' },
   PROCESSING: { label: 'Processing', tone: 'neutral' },
   FAILED: { label: 'Failed', tone: 'neutral' },

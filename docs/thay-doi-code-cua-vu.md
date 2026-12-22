@@ -138,3 +138,14 @@ Chỉ đổi chữ hiển thị, không đổi logic: trang upload/xuất bản 
 | `security/SecurityConfig`, gateway `JwtAuthFilter` | `DELETE /api/v1/videos/*` bắt buộc JWT | |
 | frontend `api/videos.js`, `pages/upload/MyVideo.jsx` | thêm `deleteVideo`; nút thùng rác gọi API (video còn mở được), hộp xác nhận "Delete video?"; video "Inaccessible" vẫn chỉ bỏ khỏi danh sách | |
 | Test | `VideoServiceDeleteTest` (6 test), `e2e/delete-video.spec.js` (2 test); `cleanupE2E` dọn cả video do user test đăng | videoservice 33/33, E2E 32/32. |
+
+## 22/12/2026 — Sửa lỗi nhỏ và gộp phần lượt xem, retry của Vũ
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| `VideoController`, `ViewCountService`, `entity/Video` | bỏ `POST /videos/sync-views`; trừ Redis sau khi DB commit; `@DynamicUpdate` | Lượt xem vẫn tự đồng bộ mỗi phút (quyết định D16). |
+| `service/VideoService` | `/watch` với id không tồn tại → 404 (trước là 500); ảnh sai định dạng → 400; còn báo cáo PENDING thì không xóa được video (409); câu lỗi retry bằng tiếng Anh | |
+| `VideoController.publishVideo` | thêm `@Valid` | Thiếu tiêu đề → 400 (trước là 500). |
+| `service/CommentService`, `dto/CommentDTO` | response thêm `authorName` (tên hiển thị, trống thì username) | `username` giữ nguyên. |
+| frontend `CommentSection.jsx` | hiện `authorName`; nút xóa chỉ hiện cho người viết (`user.userId`) | |
+| frontend `MyVideo.jsx` | truyền số giây vào `Thumbnail` để hiện thời lượng; lỗi 409 hiện lý do từ server | |

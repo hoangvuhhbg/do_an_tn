@@ -46,7 +46,7 @@
 1. ✅ **Thêm chức năng người dùng gửi báo cáo** (chọn lý do, mô tả). Thiết kế chưa có phần này nhưng thiếu nó thì không có dữ liệu cho admin xử lý.
 2. ✅ **Lý do vi phạm** (cố định): Vi phạm bản quyền, Không phù hợp với trẻ em, Nội dung bạo lực, Spam, Khác.
 3. ✅ **Trạng thái báo cáo:** PENDING (chờ xử lý) / RESOLVED (đã xử lý) / REJECTED (đã bác bỏ). `resolvedAt` ghi thời điểm admin xử lý.
-4. ✅ **"Xóa video" = xóa mềm:** chuyển Video sang BLOCKED, báo cáo sang RESOLVED, không xóa bản ghi. Nhờ vậy giữ được lịch sử vi phạm (thiết kế để Video–Violation là composition, xóa cứng sẽ mất luôn báo cáo). Khớp với nghiệp vụ "ẩn video" và "chuyển video sang trạng thái Bị khóa".
+4. ✅ **"Xóa video" = xóa mềm:** chuyển Video sang BLOCKED, báo cáo sang RESOLVED, không xóa bản ghi. Nhờ vậy giữ được lịch sử vi phạm (thiết kế để Video–Violation là composition, xóa cứng sẽ mất luôn báo cáo). Khớp với nghiệp vụ "ẩn video" và "chuyển video sang trạng thái Bị khóa". Video đã bị chủ xóa (DELETED, mục J) thì giữ DELETED, chỉ đóng báo cáo.
 5. ✅ **"Không vi phạm"** → báo cáo sang REJECTED, video giữ nguyên.
 6. ✅ Chưa làm: lọc theo lý do/trạng thái, cảnh cáo/khóa tài khoản, gửi email, nhật ký hành động → ghi vào hướng phát triển.
 7. ✅ Cột lưu thời điểm xử lý tên là `resolved_at` (ERD ghi `resolved`).
@@ -218,7 +218,7 @@ Chương 3 không có trang kênh (không có use case, lớp hay sơ đồ tu�
 Thiết kế giao diện MyVideo (`upload.md` mục 3.2.3) có `btnDelete` trong mỗi dòng video, nhưng Chương 3 không có use case, sơ đồ tuần tự hay phương thức xóa cho nó. Trước đây nút thùng rác ở trang My videos chỉ bỏ id khỏi danh sách lưu ở localStorage, video vẫn COMPLETED trên server (vẫn xem, tìm, gợi ý được).
 
 1. ✅ **Xóa mềm:** thêm trạng thái **`DELETED`** (A5), giữ bản ghi như C4 (BLOCKED) để không mất báo cáo vi phạm, lượt xem, bình luận, mục playlist của người khác. Mọi danh sách, tìm kiếm, gợi ý, thông báo chỉ lấy COMPLETED nên video biến mất ngay; `/watch` trả 404 như BLOCKED.
-2. ✅ **API:** `DELETE /api/v1/videos/{id}` (JWT; gateway bắt buộc JWT) → 204. Không có / đã xóa → 404, không phải chủ → 403, video **BLOCKED → 409** (giữ bằng chứng vi phạm; chủ không tự xóa được). Xóa được ở mọi trạng thái còn lại: DRAFT, PROCESSING, COMPLETED, FAILED.
+2. ✅ **API:** `DELETE /api/v1/videos/{id}` (JWT; gateway bắt buộc JWT) → 204. Không có / đã xóa → 404, không phải chủ → 403, video **BLOCKED → 409** (giữ bằng chứng vi phạm; chủ không tự xóa được). Còn **báo cáo PENDING → 409**, chờ admin xử lý xong mới xóa được, vì xóa sẽ dọn file và admin không còn gì để xem *(22/12/2026; đánh đổi: báo cáo sai cũng tạm chặn việc xóa)*. Xóa được ở mọi trạng thái còn lại: DRAFT, PROCESSING, COMPLETED, FAILED.
 3. ✅ **File MinIO** xóa sau khi commit (lỗi chỉ ghi log): file gốc `raw-videos/{id}.mp4`, ảnh `thumbnails/{id}`, thư mục `hls-videos/{id}/`. **Không** xóa thư mục HLS nếu video khác còn dùng chung `objectKey` (video mẫu dùng chung file của `SAMPLE_SHARED_VIDEO_ID`, D10), tránh làm hỏng 1632 video mẫu.
 4. ✅ **Xóa lúc đang transcode:** câu cập nhật kết quả transcode bỏ qua video DELETED, nên worker báo COMPLETED/FAILED muộn không làm video hiện lại, không tạo embedding/thông báo; videoservice xóa luôn file HLS worker vừa tải lên.
 5. ✅ **Giao diện:** nút thùng rác ở My videos → hộp xác nhận "Delete video?" → gọi API, rồi bỏ khỏi danh sách. Video không mở được nữa (đã xóa / bị khóa, hiện "Inaccessible") vẫn chỉ bỏ khỏi danh sách trong trình duyệt như cũ.

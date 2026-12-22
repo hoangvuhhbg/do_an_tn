@@ -85,13 +85,16 @@ public class ViolationService {
     public ViolationDTO resolve(Long adminId, Long id, String note) {
         Violation v = requirePending(id);
         Video video = v.getVideo();
-        video.setStatus(VideoStatus.BLOCKED.name());
-        videoRepository.save(video);
+        // video chủ đã xóa thì giữ DELETED, chỉ đóng báo cáo
+        if (!VideoStatus.DELETED.name().equals(video.getStatus())) {
+            video.setStatus(VideoStatus.BLOCKED.name());
+            videoRepository.save(video);
+        }
         LocalDateTime now = LocalDateTime.now();
         for (Violation p : violationRepository.findByVideo_IdAndStatus(video.getId(), ViolationStatus.PENDING)) {
             close(p, ViolationStatus.RESOLVED, adminId, note, now);
         }
-        log.info("Admin {} khóa video {} (báo cáo {})", adminId, video.getId(), id);
+        log.info("Admin {} xử lý báo cáo {}, video {} → {}", adminId, id, video.getId(), video.getStatus());
         return toDto(v);
     }
 

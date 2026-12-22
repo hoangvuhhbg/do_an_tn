@@ -13,6 +13,8 @@ public interface ViolationRepository extends JpaRepository<Violation, Long> {
 
     boolean existsByUser_IdAndVideo_IdAndStatus(Long userId, String videoId, ViolationStatus status);
 
+    boolean existsByVideo_IdAndStatus(String videoId, ViolationStatus status);
+
     List<Violation> findByVideo_IdAndStatus(String videoId, ViolationStatus status);
 
     /** status null thì lấy tất cả, mới nhất trước. */
