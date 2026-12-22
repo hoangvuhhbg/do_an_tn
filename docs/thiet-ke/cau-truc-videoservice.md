@@ -21,7 +21,7 @@ Gốc: `services/videoservice/src/main/java/com/example/videoservice/`
 
 | Module | Thiết kế / quyết định | controller | service | repository | entity | dto | khác |
 |---|---|---|---|---|---|---|---|
-| Upload, xem video (Vũ) | upload.md, xem-video.md | `VideoController` | `VideoService` | `VideoRepository`, `UserRepository` | `Video`, `VideoStatus`, `User` | `VideoResponseDTO`, `PublishVideoRequest`, `TranscodeResultDTO` | `config/MinioConfig` |
+| Upload, xem video (Vũ) | upload.md, xem-video.md | `VideoController` | `VideoService`, `ViewCountService` (lượt xem, D16) | `VideoRepository`, `UserRepository` | `Video`, `VideoStatus`, `User` | `VideoResponseDTO`, `PublishVideoRequest`, `TranscodeResultDTO` | `config/MinioConfig` |
 | Bình luận (Vũ) | xem-video.md | `CommentController` | `CommentService` | `CommentRepository` | `Comment` | `CommentDTO` | |
 | Playlist | playlist.md, mục B | `PlaylistController` | `PlaylistService` | `PlaylistRepository`, `PlaylistItemRepository` | `Playlist`, `PlaylistItem` | `PlaylistRequest`, `AddVideoRequest`, `PlaylistSummaryDTO`, `PlaylistDetailDTO`, `PlaylistContainsDTO`, `PlaylistVideoStateDTO` | |
 | Quản lý vi phạm | vi-pham.md, mục C | `ViolationController`, `AdminViolationController` | `ViolationService` | `ViolationRepository` | `Violation`, `ViolationReason`, `ViolationStatus` | `ViolationRequest`, `AdminNoteRequest`, `ViolationDTO`, `AdminVideoDTO` | |
@@ -39,5 +39,5 @@ Ghi chú:
 - **Thông báo** là `NotificationService` trong sơ đồ tuần tự upload 5.2 (bước 15–16): VIDEO_READY cho người đăng khi
   video transcode xong, NEW_VIDEO cho người đăng ký kênh.
 - **Đăng ký kênh:** bảng `subscriptions` thuộc user-service; videoservice chỉ hỏi qua API nội bộ (`SubscriptionClient`).
-- Test: `src/test/.../service/SearchServiceTest`, `ChannelVideoServiceTest`, `src/test/.../repository/SearchVideoRepositoryTest` (cần Postgres).
+- Test: `src/test/.../service/SearchServiceTest`, `ViewCountServiceTest`, `WatchHistoryServiceTest`, `VideoServiceDeleteTest`, `ChannelVideoServiceTest`, `src/test/.../repository/SearchVideoRepositoryTest` (cần Postgres).
 - **Lưu ý khi thêm lớp mới:** mọi lớp cùng loại nằm chung một package, nên tên lớp không được trùng nhau giữa các module.
