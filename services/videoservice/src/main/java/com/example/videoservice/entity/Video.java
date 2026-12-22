@@ -4,11 +4,14 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
 @Entity
+// Chỉ UPDATE cột thực sự đổi, để save() (khóa, xóa, xuất bản) không ghi đè view_count bằng số cũ
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
