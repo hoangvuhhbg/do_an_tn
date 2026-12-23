@@ -69,11 +69,26 @@ export async function loginUI(page, username, password = DEMO_PASSWORD) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
 }
 
-/** Chạy SQL (psql qua cổng 5433) – dùng để dọn dữ liệu test. */
+/**
+ * Chạy SQL (psql qua cổng 5433) – dùng để dọn dữ liệu test.
+ * Máy không có lệnh psql (thường gặp trên Windows) thì chạy psql bên trong container streaming-postgres.
+ */
+let psqlInDocker = false;
 export function sql(query) {
-  return execFileSync('psql', ['-h', '127.0.0.1', '-p', env.POSTGRES_PORT || '5433', '-U', env.POSTGRES_USER || 'do_an',
-    '-d', env.POSTGRES_DB || 'do_an', '-At', '-c', query],
-  { env: { ...process.env, PGPASSWORD: env.POSTGRES_PASSWORD }, encoding: 'utf8' }).trim();
+  const user = env.POSTGRES_USER || 'do_an';
+  const db = env.POSTGRES_DB || 'do_an';
+  if (!psqlInDocker) {
+    try {
+      return execFileSync('psql', ['-h', '127.0.0.1', '-p', env.POSTGRES_PORT || '5433', '-U', user,
+        '-d', db, '-At', '-c', query],
+      { env: { ...process.env, PGPASSWORD: env.POSTGRES_PASSWORD }, encoding: 'utf8' }).trim();
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+      psqlInDocker = true;
+    }
+  }
+  return execFileSync('docker', ['exec', 'streaming-postgres', 'psql', '-U', user, '-d', db,
+    '-v', 'ON_ERROR_STOP=1', '-At', '-c', query], { encoding: 'utf8' }).trim();
 }
 /** Giờ địa phương 'YYYY-MM-DD HH:MM:SS' (backend ghi LocalDateTime theo giờ máy; localtimestamp của Postgres là UTC). */
 export function localTs(msAgo = 0) {
