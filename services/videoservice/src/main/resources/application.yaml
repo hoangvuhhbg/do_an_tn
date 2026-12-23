@@ -56,7 +56,7 @@ minio:
 # JWT: phải cùng secret với user-service
 jwt:
   secret: ${JWT_SECRET}
-  expiration: ${JWT_EXPIRATION:3600000}
+  expiration: ${JWT_EXPIRATION:86400000}
 
 # Recommendation Service (FastAPI). Quá timeout thì dùng video phổ biến.
 services:
