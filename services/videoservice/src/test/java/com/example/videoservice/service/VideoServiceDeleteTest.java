@@ -4,7 +4,9 @@ import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.entity.User;
 import com.example.videoservice.entity.Video;
 import com.example.videoservice.entity.VideoStatus;
+import com.example.videoservice.entity.ViolationStatus;
 import com.example.videoservice.repository.VideoRepository;
+import com.example.videoservice.repository.ViolationRepository;
 import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.RemoveObjectArgs;
@@ -32,6 +34,7 @@ import static org.mockito.Mockito.*;
 class VideoServiceDeleteTest {
 
     @Mock VideoRepository videoRepository;
+    @Mock ViolationRepository violationRepository;
     @Mock MinioClient minioClient;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks VideoService service;
@@ -104,6 +107,18 @@ class VideoServiceDeleteTest {
         ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> service.deleteVideo("abc", 7L));
         assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
         verify(videoRepository, never()).save(any());
+    }
+
+    @Test
+    void conBaoCaoChoXuLy_409() {
+        when(videoRepository.findById("abc"))
+                .thenReturn(Optional.of(video("abc", VideoStatus.COMPLETED.name(), 7L, "abc/master.m3u8")));
+        when(violationRepository.existsByVideo_IdAndStatus("abc", ViolationStatus.PENDING)).thenReturn(true);
+
+        ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> service.deleteVideo("abc", 7L));
+        assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
+        verify(videoRepository, never()).save(any());
+        verifyNoInteractions(minioClient);
     }
 
     @Test

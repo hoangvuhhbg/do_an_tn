@@ -36,7 +36,7 @@ public class UserActivityService {
     @Transactional(readOnly = true)
     public PageDTO<HistoryItemDTO> history(Long userId, int page, int size) {
         int s = clamp(size);
-        List<Object[]> rows = watchHistoryRepository.findHistoryRows(userId, s + 1, Math.max(page, 0) * s);
+        List<Object[]> rows = watchHistoryRepository.findHistoryRows(userId, s + 1, (long) Math.max(page, 0) * s);
         boolean hasMore = rows.size() > s;
         rows = rows.subList(0, Math.min(rows.size(), s));
         Map<String, VideoCardDTO> cards = cardsFor(rows);
@@ -54,7 +54,7 @@ public class UserActivityService {
     @Transactional(readOnly = true)
     public PageDTO<LikedItemDTO> likes(Long userId, int page, int size) {
         int s = clamp(size);
-        List<Object[]> rows = likeRepository.findLikedRows(userId, s + 1, Math.max(page, 0) * s);
+        List<Object[]> rows = likeRepository.findLikedRows(userId, s + 1, (long) Math.max(page, 0) * s);
         boolean hasMore = rows.size() > s;
         rows = rows.subList(0, Math.min(rows.size(), s));
         Map<String, VideoCardDTO> cards = cardsFor(rows);

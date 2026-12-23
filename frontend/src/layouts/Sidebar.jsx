@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { IconClock, IconDashboard, IconFlag, IconHome, IconPlaylist, IconThumbUp, IconUsers, IconVideo } from '../components/icons.jsx';
+import { IconClock, IconDashboard, IconFlag, IconHome, IconPlaylist, IconThumbUp, IconAlert, IconChart, IconUsers, IconVideo } from '../components/icons.jsx';
 
 /**
  * Thanh bên. Muốn thêm mục thì thêm vào NAV.
@@ -29,6 +29,8 @@ const NAV = [
     items: [
       { to: '/admin', label: 'Dashboard', icon: IconDashboard, end: true },
       { to: '/admin/reports', label: 'Violation reports', icon: IconFlag },
+      { to: '/admin/dashboard', label: 'Report statistics', icon: IconChart },
+      { to: '/admin/reporters', label: 'False reporters', icon: IconAlert },
     ],
   },
 ];

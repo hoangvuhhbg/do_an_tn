@@ -32,6 +32,7 @@ public class PlaylistService {
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
     private final RecommendationService recommendationService;
+    private final InteractionLock interactionLock;
 
     @Transactional(readOnly = true)
     public List<PlaylistSummaryDTO> list(Long userId) {
@@ -80,6 +81,7 @@ public class PlaylistService {
         if (!VideoStatus.COMPLETED.name().equals(video.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is not available and cannot be added to a playlist");
         }
+        interactionLock.lock("playlist", playlistId, videoId);
         if (!itemRepository.existsByPlaylist_IdAndVideo_Id(playlistId, videoId)) {
             PlaylistItem item = new PlaylistItem();
             item.setPlaylist(p);

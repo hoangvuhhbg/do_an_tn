@@ -37,6 +37,10 @@ public class Violation {
     @Column(length = 1000)
     private String adminNote;
 
+    /** Admin bác bỏ và kết luận người báo cáo cố tình báo sai (quyết định C9). */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean abusive = false;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

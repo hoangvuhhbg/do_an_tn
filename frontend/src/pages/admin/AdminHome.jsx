@@ -8,7 +8,7 @@ import Badge from '../../components/Badge.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import Thumbnail from '../../components/Thumbnail.jsx';
 import {
-  IconAlert, IconCheckCircle, IconChevronRight, IconClock, IconFlag, IconLogout, IconUsers, IconVideo, IconXCircle,
+  IconAlert, IconCheckCircle, IconChevronRight, IconClock, IconChart, IconFlag, IconLogout, IconUsers, IconVideo, IconXCircle,
 } from '../../components/icons.jsx';
 import { timeAgo } from '../../utils/format';
 
@@ -89,17 +89,11 @@ export default function AdminHome() {
         </section>
 
         <section className="space-y-4">
-          <Link to="/admin/reports" className="block card p-5 hover:border-accent/50 transition-colors">
-            <div className="flex items-center gap-3">
-              <span className="grid place-items-center w-10 h-10 rounded-lg bg-accent-soft text-accent"><IconFlag /></span>
-              <div>
-                <p className="font-semibold">Manage violation reports</p>
-                <p className="text-xs text-muted">Review reported videos, block or reject</p>
-              </div>
-            </div>
-          </Link>
-          <ComingSoon icon={IconVideo} title="Video management" desc="All videos on the platform" />
-          <ComingSoon icon={IconUsers} title="User management" desc="Accounts, roles, account bans" />
+          <LinkCard to="/admin/reports" icon={IconFlag} title="Manage violation reports" desc="Review reported videos, block or reject" />
+          <LinkCard to="/admin/dashboard" icon={IconChart} title="Report statistics" desc="Charts for the last 30 days" />
+          <LinkCard to="/admin/reporters" icon={IconAlert} title="False reporters" desc="Ranking of users with the most rejected reports" />
+          <PlannedCard icon={IconVideo} title="Video management" desc="All videos on the platform" />
+          <PlannedCard icon={IconUsers} title="User management" desc="Accounts, roles, account bans" />
         </section>
       </div>
     </div>
@@ -118,7 +112,22 @@ function StatCard({ icon: Icon, tone, label, value, to }) {
   );
 }
 
-function ComingSoon({ icon: Icon, title, desc }) {
+function LinkCard({ to, icon: Icon, title, desc }) {
+  return (
+    <Link to={to} className="block card p-5 hover:border-accent/50 transition-colors">
+      <div className="flex items-center gap-3">
+        <span className="grid place-items-center w-10 h-10 rounded-lg bg-accent-soft text-accent"><Icon /></span>
+        <div>
+          <p className="font-semibold">{title}</p>
+          <p className="text-xs text-muted">{desc}</p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/** Chức năng chưa làm: chỉ hiển thị, không bấm được. */
+function PlannedCard({ icon: Icon, title, desc }) {
   return (
     <div className="card p-5 bg-surface-2 border-dashed shadow-none">
       <div className="flex items-center gap-3">
@@ -127,7 +136,6 @@ function ComingSoon({ icon: Icon, title, desc }) {
           <p className="font-semibold">{title}</p>
           <p className="text-xs text-muted">{desc}</p>
         </div>
-        <Badge>Coming soon</Badge>
       </div>
     </div>
   );

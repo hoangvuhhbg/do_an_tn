@@ -5,9 +5,11 @@ import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.entity.Video;
 import com.example.videoservice.entity.VideoStatus;
+import com.example.videoservice.entity.ViolationStatus;
 import com.example.videoservice.event.VideoCompletedEvent;
 import com.example.videoservice.repository.UserRepository;
 import com.example.videoservice.repository.VideoRepository;
+import com.example.videoservice.repository.ViolationRepository;
 import io.minio.*;
 import io.minio.http.Method;
 import io.minio.messages.Item;
@@ -38,6 +40,9 @@ public class VideoService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ViolationRepository violationRepository;
 
     @Autowired
     private MinioClient minioClient;
@@ -203,7 +208,7 @@ public class VideoService {
      * Chủ video xóa video của mình: xóa mềm (status DELETED), giữ bản ghi để không mất báo cáo vi phạm,
      * lượt xem, bình luận. Mọi danh sách, tìm kiếm, gợi ý chỉ lấy COMPLETED nên video biến mất ngay.
      * File trên MinIO được xóa sau khi commit.
-     * Không có / đã xóa → 404, không phải chủ → 403, đang bị khóa do vi phạm → 409 (giữ bằng chứng).
+     * Không có / đã xóa → 404, không phải chủ → 403, đang bị khóa do vi phạm hoặc còn báo cáo chờ xử lý → 409 (giữ bằng chứng).
      */
     @Transactional(rollbackOn = Exception.class)
     public void deleteVideo(String videoId, Long userId) {
@@ -217,6 +222,11 @@ public class VideoService {
         if (VideoStatus.BLOCKED.name().equals(video.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This video was blocked for a content violation and cannot be deleted");
+        }
+        // xóa sẽ dọn luôn file, admin không còn gì để xem lại
+        if (violationRepository.existsByVideo_IdAndStatus(videoId, ViolationStatus.PENDING)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This video has a pending report and cannot be deleted until it is reviewed");
         }
 
         video.setStatus(VideoStatus.DELETED.name());

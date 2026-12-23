@@ -7,7 +7,7 @@ import { deleteVideo, getVideo, retryTranscode } from '../../api/videos';
 import { errorMessage } from '../../api/client';
 import { getMyVideoIds, addMyVideoId, removeMyVideoId } from '../../utils/myVideosStorage.js';
 import { genreLabel, splitGenres } from '../../utils/genres';
-import { formatDateTime, formatDuration } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
@@ -150,7 +150,6 @@ export default function MyVideo() {
         if (err?.response?.status !== 404) {   // 404: server không còn video, vẫn bỏ khỏi danh sách
           toast.error(errorMessage(err, {
             403: 'You are not the owner of this video.',
-            409: 'This video was blocked for a content violation and cannot be deleted.',
           }));
           setDeleting(false);
           return;
@@ -295,7 +294,7 @@ export default function MyVideo() {
                           <Thumbnail
                             src={v.thumbnailUrl}
                             title={v.title}
-                            duration={formatDuration(v.durationSeconds)}
+                            duration={v.durationSeconds}
                           />
                         </div>
                         <div className="min-w-0 max-w-md">

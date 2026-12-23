@@ -70,22 +70,32 @@ public class CommentService {
         Set<Long> userIds = comments.stream()
                 .map(Comment::getUserId)
                 .collect(Collectors.toSet());
-        Map<Long, String> usernamesById = userRepository.findAllById(userIds).stream()
-                .collect(Collectors.toMap(User::getId, User::getUsername));
+        Map<Long, User> usersById = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, u -> u));
 
         return comments.stream()
-                .map(c -> new CommentDTO.Response(
-                        c.getId(),
-                        c.getContent(),
-                        c.getUserId(),
-                        c.getParentId(),
-                        c.getLevel(),
-                        c.getVideo().getId(),
-                        c.getCreatedAt(),
-                        usernamesById.get(c.getUserId())
-                ))
+                .map(c -> {
+                    User author = usersById.get(c.getUserId());
+                    return new CommentDTO.Response(
+                            c.getId(),
+                            c.getContent(),
+                            c.getUserId(),
+                            c.getParentId(),
+                            c.getLevel(),
+                            c.getVideo().getId(),
+                            c.getCreatedAt(),
+                            author == null ? null : author.getUsername(),
+                            authorName(author));
+                })
                 .toList();
     }
+
+    /** Giống tên kênh: tên hiển thị, không có thì username. */
+    private static String authorName(User u) {
+        if (u == null) return null;
+        return u.getDisplayName() == null || u.getDisplayName().isBlank() ? u.getUsername() : u.getDisplayName();
+    }
+
     @Transactional
     public void deleteComment(Long commentId, Long userId) {
         Comment comment = commentRepository.findById(commentId)
