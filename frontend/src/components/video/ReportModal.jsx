@@ -15,6 +15,8 @@ export default function ReportModal({ open, onClose, videoId, videoTitle }) {
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const needsDescription = reason === 'OTHER' && !description.trim();
+
   useEffect(() => {
     if (open) { setReason(''); setDescription(''); }
   }, [open]);
@@ -26,7 +28,7 @@ export default function ReportModal({ open, onClose, videoId, videoTitle }) {
       toast.success('Report submitted. An administrator will review it soon.');
       onClose();
     } catch (e) {
-      toast.error(errorMessage(e, { 409: 'You already reported this video and the report is pending.' }));
+      toast.error(errorMessage(e)); // backend nói rõ: đang chờ, đã bị bác bỏ, quá giới hạn hay bị khóa quyền
     } finally {
       setLoading(false);
     }
@@ -38,7 +40,7 @@ export default function ReportModal({ open, onClose, videoId, videoTitle }) {
       footer={(
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>Cancel</Button>
-          <Button onClick={submit} loading={loading} disabled={!reason}>Submit report</Button>
+          <Button onClick={submit} loading={loading} disabled={!reason || needsDescription}>Submit report</Button>
         </>
       )}>
       <p className="text-sm text-muted mb-3">What is wrong with this video?</p>
@@ -54,7 +56,7 @@ export default function ReportModal({ open, onClose, videoId, videoTitle }) {
         ))}
       </div>
       <div className="mt-4">
-        <Textarea label="Additional details (optional)" maxLength={MAX} value={description}
+        <Textarea label={reason === 'OTHER' ? 'Describe the violation (required)' : 'Additional details (optional)'} maxLength={MAX} value={description}
           onChange={(e) => setDescription(e.target.value)} placeholder="Describe the violation, e.g. the timestamp in the video…"
           hint={`${description.length}/${MAX} characters`} />
       </div>

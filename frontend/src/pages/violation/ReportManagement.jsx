@@ -15,6 +15,7 @@ import HlsPlayer from '../../components/video/HlsPlayer.jsx';
 import {
   IconAlert, IconArrowLeft, IconCheck, IconCheckCircle, IconInfo, IconPlay, IconTrash,
 } from '../../components/icons.jsx';
+import ReporterTags, { alertLines } from '../../components/admin/ReporterTags.jsx';
 import { formatDateTime, timeAgo } from '../../utils/format';
 
 const TABS = [
@@ -23,6 +24,8 @@ const TABS = [
   { value: 'REJECTED', label: 'Rejected' },
   { value: '', label: 'All' },
 ];
+const ORDINAL = new Intl.PluralRules('en-US', { type: 'ordinal' });
+const ordinal = (n) => `${n}${{ one: 'st', two: 'nd', few: 'rd', other: 'th' }[ORDINAL.select(n)]}`;
 const REASON_TONE = { COPYRIGHT: 'danger', NOT_FOR_CHILDREN: 'purple', VIOLENCE: 'warning', SPAM: 'info', OTHER: 'neutral' };
 const STATUS = {
   PENDING: { label: 'Pending', tone: 'warning' },
@@ -47,20 +50,22 @@ export default function ReportManagement() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? 'PENDING';
+  const reporterId = params.get('reporter');
   const [reports, setReports] = useState(null);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState(null);
   const [watching, setWatching] = useState(null); // { report, video?, error? }
   const [action, setAction] = useState(null);     // { type: 'resolve' | 'reject', report }
   const [note, setNote] = useState('');
+  const [abusive, setAbusive] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = () => {
     setReports(null);
     setError('');
-    listViolations(status || undefined).then(setReports).catch((e) => setError(errorMessage(e)));
+    listViolations(status, reporterId).then(setReports).catch((e) => setError(errorMessage(e)));
   };
-  useEffect(load, [status]);
+  useEffect(load, [status, reporterId]);
 
   async function openVideo(report) {
     setWatching({ report });
@@ -73,6 +78,7 @@ export default function ReportManagement() {
 
   function startAction(type, report) {
     setNote('');
+    setAbusive(false);
     setAction({ type, report });
   }
 
@@ -84,8 +90,8 @@ export default function ReportManagement() {
         await resolveViolation(report.id, note.trim() || null);
         toast.success(`Blocked video “${report.video.title}”. Its pending reports were marked as resolved.`);
       } else {
-        await rejectViolation(report.id, note.trim() || null);
-        toast.success('Report rejected, the video is unchanged.');
+        await rejectViolation(report.id, note.trim() || null, abusive);
+        toast.success(abusive ? 'Report rejected and marked as abuse.' : 'Report rejected, the video is unchanged.');
       }
       setAction(null);
       setDetail(null);
@@ -106,6 +112,18 @@ export default function ReportManagement() {
     </>
   ) : null);
 
+  function openTab(value) {
+    const next = {};
+    if (value !== 'PENDING') next.status = value;
+    if (reporterId) next.reporter = reporterId;
+    setParams(next, { replace: true });
+  }
+
+  // Báo trước hậu quả khi đánh dấu lạm dụng
+  const alerts = action?.report.alerts;
+  const markNumber = (alerts?.reporter.abuseMarks ?? 0) + 1;
+  const willSuspend = alerts && markNumber >= alerts.abuseLimit;
+
   return (
     <div className="page">
       <Link to="/admin" className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg mb-4">
@@ -120,7 +138,7 @@ export default function ReportManagement() {
 
       <div className="flex gap-1 p-1 mb-5 w-fit rounded-xl bg-surface border border-line">
         {TABS.map((t) => (
-          <button key={t.value} onClick={() => setParams(t.value === 'PENDING' ? {} : { status: t.value }, { replace: true })}
+          <button key={t.value} onClick={() => openTab(t.value)}
             className={`px-4 h-9 rounded-lg text-sm font-medium transition-colors
               ${status === t.value ? 'bg-surface-3 text-fg shadow' : 'text-muted hover:text-fg'}`}>
             {t.label}
@@ -129,7 +147,14 @@ export default function ReportManagement() {
         ))}
       </div>
 
-      <section className="card overflow-hidden">
+      {reporterId && (
+        <div className="flex items-center gap-3 mb-4 text-sm">
+          <span>Showing reports from <b className="font-mono">{reports?.[0]?.reporter ?? `user ${reporterId}`}</b></span>
+          <button className="link font-semibold" onClick={() => setParams(status === 'PENDING' ? {} : { status }, { replace: true })}>Show everyone</button>
+        </div>
+      )}
+
+      <section className="card overflow-x-auto">
         {error ? (
           <EmptyState icon={IconAlert} title="Could not load reports" description={error}
             action={<Button variant="secondary" onClick={load}>Retry</Button>} />
@@ -166,16 +191,26 @@ export default function ReportManagement() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-2 py-3 text-center font-mono text-[13px] text-muted">{r.reporter}</td>
+                    <td className="px-2 py-3 text-center">
+                      <span className="font-mono text-[13px] text-muted">{r.reporter}</span>
+                      {r.alerts && <ReporterTags alerts={r.alerts} className="items-center mt-1.5" />}
+                    </td>
                     <td className="px-2 py-3 text-center">
                       <Badge tone={REASON_TONE[r.reason]}>{r.reasonLabel}</Badge>
                       {r.description && <p className="text-xs text-muted mt-1.5 line-clamp-2 max-w-[150px] mx-auto">{r.description}</p>}
+                      {r.status === 'PENDING' && alertLines(r.alerts).map((line) => (
+                        <p key={line} className="flex gap-1 text-left text-xs text-warning-fg mt-1.5 max-w-[190px] mx-auto">
+                          <IconAlert className="w-3.5 h-3.5 shrink-0 mt-px" /> {line}
+                        </p>
+                      ))}
                     </td>
                     <td className="px-2 py-3 text-center text-muted whitespace-nowrap" title={formatDateTime(r.createdAt)}>{timeAgo(r.createdAt)}</td>
-                    <td className="px-2 py-3 text-center"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
+                    <td className="px-2 py-3 text-center"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
+                      {r.abusive && <Badge tone="danger" className="mt-1.5">Abuse</Badge>}
+                    </td>
                     <td className="px-3 py-3">
-                      {/* Hàng trên là nút xem, hàng dưới là nút xử lý */}
-                      <div className="mx-auto grid grid-cols-2 gap-2 w-[280px]">
+                      {/* Hàng trên là nút xem, hàng dưới là nút xử lý; màn hình hẹp thì xếp một cột */}
+                      <div className="mx-auto grid gap-2 w-[140px] min-[1440px]:grid-cols-2 min-[1440px]:w-[280px]">
                         <Button size="sm" variant="secondary" icon={IconInfo} onClick={() => setDetail(r)} className="w-full">Details</Button>
                         <Button size="sm" variant="secondary" icon={IconPlay} onClick={() => openVideo(r)} className="w-full [&>svg]:text-accent">Watch video</Button>
                         {r.status === 'PENDING' && (
@@ -259,6 +294,20 @@ export default function ReportManagement() {
           : <>The report will be marked Rejected and video <b className="text-fg">“{action?.report.video.title}”</b> stays visible.</>}>
         <Textarea label="Admin note (optional)" value={note} maxLength={1000}
           onChange={(e) => setNote(e.target.value)} placeholder="Reason for your decision…" />
+        {action?.type === 'reject' && (
+          <div>
+            <label className="flex items-start gap-2.5 text-sm cursor-pointer">
+              <input type="checkbox" checked={abusive} onChange={(e) => setAbusive(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#4F46E5]" />
+              <span><b>Mark as abuse</b><br /><span className="text-muted">The user reported falsely on purpose. Leave unchecked for an honest mistake.</span></span>
+            </label>
+            {abusive && alerts && (
+              <p className={`mt-3 rounded-lg border px-3 py-2 text-sm ${willSuspend ? 'border-danger/30 bg-danger/10 text-danger-fg' : 'border-warning/30 bg-warning/10 text-warning-fg'}`}>
+                This is the {ordinal(markNumber)} abuse mark for <b className="font-mono">{action.report.reporter}</b> in 30 days.{' '}
+                {willSuspend ? `They will be unable to report for ${alerts.suspendDays} days.` : `At ${alerts.abuseLimit} marks they cannot report for ${alerts.suspendDays} days.`}
+              </p>
+            )}
+          </div>
+        )}
       </ConfirmModal>
     </div>
   );

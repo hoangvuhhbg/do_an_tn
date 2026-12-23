@@ -1,5 +1,7 @@
 package com.example.videoservice.service;
 
+import com.example.videoservice.config.ReportRules;
+import com.example.videoservice.dto.ReportAlertsDTO;
 import com.example.videoservice.entity.Video;
 import com.example.videoservice.entity.VideoStatus;
 import com.example.videoservice.repository.UserRepository;
@@ -19,7 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /** Nghiệp vụ báo cáo vi phạm. */
 @Service
@@ -28,11 +33,14 @@ import java.util.List;
 public class ViolationService {
 
     static final int MAX_TEXT = 1000;
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("MMM d, yyyy, HH:mm", Locale.ENGLISH);
 
     private final ViolationRepository violationRepository;
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
     private final InteractionLock interactionLock;
+    private final ReportStatsService statsService;
+    private final ReportRules rules;
 
     @Value("${minio.endpoint}")
     private String minioEndpoint;
@@ -40,7 +48,7 @@ public class ViolationService {
     @Value("${minio.bucket.hls}")
     private String hlsBucket;
 
-    /** Người dùng gửi báo cáo. */
+    /** Người dùng gửi báo cáo. Các quy tắc chống báo cáo sai: quyết định C9. */
     @Transactional
     public ViolationDTO report(Long userId, String videoId, ViolationReason reason, String description) {
         if (reason == null) {
@@ -50,14 +58,33 @@ public class ViolationService {
         if (desc != null && desc.length() > MAX_TEXT) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Description must be at most " + MAX_TEXT + " characters");
         }
+        if (reason == ViolationReason.OTHER && (desc == null || desc.isEmpty())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please describe the violation when choosing \"Other\"");
+        }
         Video video = videoRepository.findById(videoId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Video not found: " + videoId));
         if (!VideoStatus.COMPLETED.name().equals(video.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This video is not available");
         }
-        interactionLock.lock("report", userId, videoId);
+        // Khóa theo người dùng (không theo video) để đếm đúng số báo cáo đang chờ khi gửi nhiều request cùng lúc
+        interactionLock.lock("report", userId, "");
+        LocalDateTime suspendedUntil = statsService.suspendedUntil(userId);
+        if (suspendedUntil != null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You cannot report videos until " + suspendedUntil.format(DATE_TIME) + " because of repeated false reports");
+        }
         if (violationRepository.existsByUser_IdAndVideo_IdAndStatus(userId, videoId, ViolationStatus.PENDING)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You already reported this video; the report is pending");
+        }
+        // "Other" có thể là nhiều lỗi khác nhau nên không chặn báo cáo lại
+        if (reason != ViolationReason.OTHER && violationRepository
+                .existsByUser_IdAndVideo_IdAndReasonAndStatus(userId, videoId, reason, ViolationStatus.REJECTED)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Your report for this reason was already reviewed and rejected. You can still report a different violation");
+        }
+        if (violationRepository.countByUser_IdAndStatus(userId, ViolationStatus.PENDING) >= rules.getMaxPending()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "You have " + rules.getMaxPending() + " reports waiting for review. Please wait until some are handled");
         }
         Violation v = new Violation();
         v.setReason(reason);
@@ -68,9 +95,9 @@ public class ViolationService {
         return toDto(v);
     }
 
-    /** status null thì lấy tất cả. */
+    /** status, reporterId null thì không lọc. */
     @Transactional(readOnly = true)
-    public List<ViolationDTO> list(String statusParam) {
+    public List<ViolationDTO> list(String statusParam, Long reporterId) {
         ViolationStatus status = null;
         if (statusParam != null && !statusParam.isBlank()) {
             try {
@@ -79,7 +106,9 @@ public class ViolationService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status must be PENDING, RESOLVED or REJECTED");
             }
         }
-        return violationRepository.findReports(status).stream().map(this::toDto).toList();
+        List<Violation> reports = violationRepository.findReports(status, reporterId);
+        Map<Long, ReportAlertsDTO> alerts = statsService.alerts(reports);
+        return reports.stream().map(v -> toDto(v, alerts.get(v.getId()))).toList();
     }
 
     /** Khóa video và đóng mọi báo cáo đang chờ của video đó. Không xóa bản ghi để còn lịch sử. */
@@ -100,10 +129,11 @@ public class ViolationService {
         return toDto(v);
     }
 
-    /** Bác bỏ báo cáo, video giữ nguyên. */
+    /** Bác bỏ báo cáo, video giữ nguyên. abusive = người báo cáo cố tình báo sai. */
     @Transactional
-    public ViolationDTO reject(Long adminId, Long id, String note) {
+    public ViolationDTO reject(Long adminId, Long id, String note, boolean abusive) {
         Violation v = requirePending(id);
+        v.setAbusive(abusive);
         close(v, ViolationStatus.REJECTED, adminId, note, LocalDateTime.now());
         return toDto(v);
     }
@@ -138,10 +168,14 @@ public class ViolationService {
     }
 
     private ViolationDTO toDto(Violation v) {
+        return toDto(v, null);
+    }
+
+    private ViolationDTO toDto(Violation v, ReportAlertsDTO alerts) {
         Video video = v.getVideo();
         return new ViolationDTO(v.getId(),
                 new ViolationDTO.VideoInfo(video.getId(), video.getTitle(), video.getStatus(), video.getThumbnailUrl()),
                 v.getUser().getUsername(), v.getReason().name(), v.getReason().label(), v.getDescription(),
-                v.getStatus().name(), v.getAdminNote(), v.getCreatedAt(), v.getResolvedAt());
+                v.getStatus().name(), v.getAdminNote(), v.isAbusive(), v.getCreatedAt(), v.getResolvedAt(), alerts);
     }
 }

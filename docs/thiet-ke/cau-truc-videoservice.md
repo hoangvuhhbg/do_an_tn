@@ -13,7 +13,7 @@ Gốc: `services/videoservice/src/main/java/com/example/videoservice/`
 | `repository/` | Spring Data JPA, truy vấn (thay lớp DAO trong thiết kế, quyết định A6) |
 | `entity/` | entity JPA, enum |
 | `dto/` | request/response |
-| `config/` | cấu hình Spring (`MinioConfig`, `RecommendationConfig`) |
+| `config/` | cấu hình Spring (`MinioConfig`, `RecommendationConfig`, `ReportRules`) |
 | `event/` | sự kiện nội bộ (`VideoCompletedEvent`) |
 | `security/` | đọc JWT, `CurrentUser`, `SecurityConfig`, `MeController` |
 
@@ -24,7 +24,7 @@ Gốc: `services/videoservice/src/main/java/com/example/videoservice/`
 | Upload, xem video (Vũ) | upload.md, xem-video.md | `VideoController` | `VideoService`, `ViewCountService` (lượt xem, D16) | `VideoRepository`, `UserRepository` | `Video`, `VideoStatus`, `User` | `VideoResponseDTO`, `PublishVideoRequest`, `TranscodeResultDTO` | `config/MinioConfig` |
 | Bình luận (Vũ) | xem-video.md | `CommentController` | `CommentService` | `CommentRepository` | `Comment` | `CommentDTO` | |
 | Playlist | playlist.md, mục B | `PlaylistController` | `PlaylistService` | `PlaylistRepository`, `PlaylistItemRepository` | `Playlist`, `PlaylistItem` | `PlaylistRequest`, `AddVideoRequest`, `PlaylistSummaryDTO`, `PlaylistDetailDTO`, `PlaylistContainsDTO`, `PlaylistVideoStateDTO` | |
-| Quản lý vi phạm | vi-pham.md, mục C | `ViolationController`, `AdminViolationController` | `ViolationService` | `ViolationRepository` | `Violation`, `ViolationReason`, `ViolationStatus` | `ViolationRequest`, `AdminNoteRequest`, `ViolationDTO`, `AdminVideoDTO` | |
+| Quản lý vi phạm | vi-pham.md, mục C | `ViolationController`, `AdminViolationController` | `ViolationService`, `ReportStatsService` (khóa quyền báo cáo, xếp hạng, thống kê, C9) | `ViolationRepository`, `ReportStatsRepository` (SQL thống kê) | `Violation`, `ViolationReason`, `ViolationStatus` | `ViolationRequest`, `AdminNoteRequest`, `RejectReportRequest`, `ViolationDTO`, `AdminVideoDTO`, `ReporterDTO`, `ReportAlertsDTO`, `ReportDashboardDTO` | `config/ReportRules` |
 | Gợi ý (Like, lịch sử xem, gọi FastAPI, video phổ biến, cache Redis) | goi-y.md, mục D | `RecommendationController`, `VideoInteractionController`, `UserActivityController` | `RecommendationService`, `RecommendationClient`, `RecommendationCache`, `LikeService`, `WatchHistoryService`, `UserActivityService`, `InteractionLock` (dùng chung với playlist, vi phạm), `EmbeddingListener` | `RecommendationVideoRepository`, `LikeRepository`, `WatchHistoryRepository` | `Like`, `WatchHistory` | `VideoCardDTO`, `RecommendationResponse`, `HistoryItemDTO`, `LikedItemDTO`, `LikeStatusDTO`, `PageDTO`, `ProgressRequest`, `ProgressResponse` | `config/RecommendationConfig`, `event/VideoCompletedEvent` |
 | Tìm kiếm | tim-kiem.md, mục G | `SearchController` | `SearchService` | `SearchVideoRepository` | | `SearchResponse` | |
 | Đăng ký kênh (phía videoservice) | mục F3, F4 | `SubscriptionFeedController` | `SubscriptionFeedService`, `SubscriptionClient`, `SubscriberVisibility` | | | | |

@@ -48,10 +48,29 @@
 3. ✅ **Trạng thái báo cáo:** PENDING (chờ xử lý) / RESOLVED (đã xử lý) / REJECTED (đã bác bỏ). `resolvedAt` ghi thời điểm admin xử lý.
 4. ✅ **"Xóa video" = xóa mềm:** chuyển Video sang BLOCKED, báo cáo sang RESOLVED, không xóa bản ghi. Nhờ vậy giữ được lịch sử vi phạm (thiết kế để Video–Violation là composition, xóa cứng sẽ mất luôn báo cáo). Khớp với nghiệp vụ "ẩn video" và "chuyển video sang trạng thái Bị khóa". Video đã bị chủ xóa (DELETED, mục J) thì giữ DELETED, chỉ đóng báo cáo.
 5. ✅ **"Không vi phạm"** → báo cáo sang REJECTED, video giữ nguyên.
-6. ✅ Chưa làm: lọc theo lý do/trạng thái, cảnh cáo/khóa tài khoản, gửi email, nhật ký hành động → ghi vào hướng phát triển.
+6. ✅ Chưa làm: lọc theo lý do, cảnh cáo/khóa tài khoản, gửi email, nhật ký hành động → ghi vào hướng phát triển. (Lọc theo trạng thái và người báo cáo đã có; khóa **quyền báo cáo** xem C9.)
 7. ✅ Cột lưu thời điểm xử lý tên là `resolved_at` (ERD ghi `resolved`).
 
 8. ✅ **Mỗi người chỉ có một báo cáo PENDING cho một video**, kể cả khi gửi nhiều request cùng lúc *(22/12/2026)*: `InteractionLock` (khóa `pg_advisory_xact_lock` của PostgreSQL theo user + video) cho các request giống nhau chạy lần lượt. Dùng chung cho thích, ghi tiến độ xem và thêm video vào playlist.
+
+9. ✅ **Chống báo cáo sai** *(bổ sung so với báo cáo, 23/12/2026)*: phân biệt báo cáo **nhầm** (không phạt) với **cố tình** (do admin kết luận). Hệ thống chỉ đếm, cảnh báo và khóa quyền báo cáo; không tự bác bỏ báo cáo, không tự khóa video.
+   - **CSDL:** thêm cột `violation.abusive` (boolean, mặc định false). Mọi số liệu khác tính trực tiếp từ bảng `violation`, không lưu riêng. Các con số nằm ở `application.yaml` mục `violation` (lớp `ReportRules`).
+   - **Quy tắc khi gửi:**
+
+     | Tình huống | Kết quả |
+     |---|---|
+     | Cùng video, cùng lý do đã bị bác bỏ | 409; lý do khác vẫn nhận |
+     | Lý do "Khác" | không chặn lặp, bắt buộc có mô tả (400) |
+     | Đang có 3 báo cáo chờ | 429 |
+     | 2 lần bị đánh dấu lạm dụng trong 30 ngày | 403, khóa quyền báo cáo 7 ngày kể từ lần thứ 2; vẫn xem, thích, bình luận |
+
+     Hết 7 ngày mà bị đánh dấu thêm, trong 30 ngày vẫn đủ 2 lần thì khóa tiếp 7 ngày. Vì đếm theo người, `InteractionLock` của báo cáo khóa theo user (trước đây theo user + video, C8).
+   - **Admin bác bỏ:** ô "Mark as abuse" trong hộp "No violation"; báo trước nếu lần này làm người đó bị khóa.
+   - **Cảnh báo cho admin** (chỉ để tham khảo, người dùng không thấy): tag "#n False reporter" (top 10), nhãn "Flagged for abuse (n/2)", "Suspended until…", số báo cáo bị bác bỏ; người báo cáo từ 5 video của cùng kênh trong 7 ngày; số báo cáo đang chờ và số lần từng lý do đã bị bác bỏ của video.
+   - **Xếp hạng** (`/admin/reporters`): 30 ngày gần nhất, chỉ người sai từ 3 lần **và** tỉ lệ sai từ 50% (để không oan người báo cáo nhiều mà phần lớn đúng). Thứ tự: số lần sai, số lần lạm dụng, ít báo cáo đúng hơn. Không công khai.
+   - **Thống kê** (`/admin/dashboard`): đang chờ, đã xử lý, tỉ lệ bác bỏ, thời gian xử lý trung bình, báo cáo theo ngày, theo lý do, top 5 người báo cáo sai, top 5 kênh bị báo cáo.
+   - **API** (ADMIN): `POST /admin/violations/{id}/reject` nhận thêm `abusive`; `GET /admin/violations?status=&reporterId=` trả thêm `alerts`; mới: `GET /admin/violations/reporters?limit=`, `GET /admin/violations/stats?days=` (tối đa 90).
+   - **Hướng phát triển:** phát hiện nhóm tài khoản phối hợp (độ giống Jaccard giữa các cặp người báo cáo cùng video trong 24 giờ, ghép cặp thành nhóm, chỉ cảnh báo khi phần lớn bị bác bỏ), khiếu nại, chọn nhiều lý do trong một báo cáo, chuông/email cho admin, dashboard toàn hệ thống.
 
 ## D. Module Gợi ý
 
@@ -233,6 +252,7 @@ Thiết kế giao diện MyVideo (`upload.md` mục 3.2.3) có `btnDelete` trong
 - ERD: cột `embedding` ghi `integer(384)` → sửa thành `vector(384)`.
 - ERD bảng Video: thêm cột `Userid` (FK → User.id) cho người đăng.
 - ERD bảng Video: thêm cột `view_count` (bigint) cho tổng lượt xem hiển thị (D16).
+- ERD bảng Violation: thêm cột `abusive` (boolean) (C9).
 - ERD: cột thời gian `date` → `timestamp`; Violation `resolved` → `resolvedAt`.
 - ERD Comment: `parentId` đánh dấu N (bình luận gốc không có cha).
 - Thống nhất tên: `Playlist` (không viết `PlayList`), `PlaylistItem` (không viết `Playlist_Item`).

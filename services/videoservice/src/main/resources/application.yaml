@@ -67,3 +67,15 @@ services:
   recommendation:
     url: ${RECOMMENDATION_URL:http://localhost:8000}
     timeout-ms: 2000
+
+# Quy tắc chống báo cáo sai (quyết định C9, lớp ReportRules)
+violation:
+  max-pending: 3         # số báo cáo đang chờ tối đa mỗi người
+  abuse-limit: 2         # bị đánh dấu lạm dụng đủ số lần này...
+  window-days: 30        # ...trong khoảng này
+  suspend-days: 7        # thì khóa quyền báo cáo bấy nhiêu ngày
+  rank-min-wrong: 3
+  rank-min-wrong-percent: 50
+  rank-tag-top: 10
+  channel-alert-videos: 5
+  channel-alert-days: 7
