@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getPopular, getRecommendations } from '../../api/recommendations';
 import { getSubscriptionVideos } from '../../api/subscriptions';
 import { getHistory } from '../../api/me';
+import { waitForPendingProgressSave } from '../../utils/watchProgress.js';
 import { errorMessage } from '../../api/client';
 import VideoGrid from '../../components/VideoGrid.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
@@ -77,11 +78,12 @@ export default function UserHome() {
     return () => { alive = false; };
   }, [user?.userId]);
 
-  // Lịch sử xem gần đây (chỉ khi đăng nhập)
+  // Lịch sử xem gần đây (chỉ khi đăng nhập, đợi lần lưu tiến độ cuối xong)
   useEffect(() => {
     if (!user) { setHistoryVideos(null); return undefined; }
     let alive = true;
-    getHistory(0, 12)
+    waitForPendingProgressSave()
+      .then(() => getHistory(0, 12))
       .then((res) => {
         if (!alive) return;
         const list = (res?.items || []).map((it) => {

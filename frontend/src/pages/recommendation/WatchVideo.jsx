@@ -22,7 +22,7 @@ import {
 } from '../../components/icons.jsx';
 import { formatCompact, formatDate, formatDuration, formatViews, timeAgo } from '../../utils/format';
 import { genreLabel, splitGenres } from '../../utils/genres';
-import { updateLocalVideoProgress } from '../../utils/watchProgress.js';
+import { trackProgressSave, updateLocalVideoProgress } from '../../utils/watchProgress.js';
 import CommentSection from '../../components/video/CommentSection.jsx';
 
 const PROGRESS_INTERVAL_MS = 15000;
@@ -106,21 +106,25 @@ export default function WatchVideo() {
         const sendDelta = Math.max(delta, 0);
         w.sent += sendDelta;
         if (useKeepalive) {
-            fetch(`/api/v1/videos/${videoId}/progress`, {
-                method: 'POST',
-                keepalive: true,
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
-                body: JSON.stringify({ watchedSeconds: sendDelta, positionSeconds }),
-            }).catch(() => {});
+            trackProgressSave(
+                fetch(`/api/v1/videos/${videoId}/progress`, {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
+                    body: JSON.stringify({ watchedSeconds: sendDelta, positionSeconds }),
+                }).catch(() => {})
+            );
         } else {
-            sendProgress(videoId, sendDelta, positionSeconds)
-                .then((res) => {
-                    const dur = res?.durationSeconds;
-                    if (dur > 0) {
-                        updateLocalVideoProgress(user?.userId, videoId, (res.positionSeconds || 0) / dur);
-                    }
-                })
-                .catch(() => { w.sent -= sendDelta; });   // lỗi thì lần sau gửi bù
+            trackProgressSave(
+                sendProgress(videoId, sendDelta, positionSeconds)
+                    .then((res) => {
+                        const dur = res?.durationSeconds;
+                        if (dur > 0) {
+                            updateLocalVideoProgress(user?.userId, videoId, (res.positionSeconds || 0) / dur);
+                        }
+                    })
+                    .catch(() => { w.sent -= sendDelta; })   // lỗi thì lần sau gửi bù
+            );
         }
     }, [isAuthenticated, user?.userId, videoId]);
 

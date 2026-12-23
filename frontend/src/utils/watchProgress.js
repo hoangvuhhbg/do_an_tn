@@ -4,10 +4,30 @@ import { getHistory } from '../api/me';
 let cachedUserId = null;
 let progressMap = new Map();
 let inflight = null;
+let pendingSavePromise = null;
 const listeners = new Set();
 
 function notify() {
   listeners.forEach((fn) => fn());
+}
+
+/** Giữ lại promise của lần gửi tiến độ cuối để getHistory đợi lưu xong trên server. */
+export function trackProgressSave(promise) {
+  if (!promise) return promise;
+  const tracked = Promise.resolve(promise)
+    .catch(() => {})
+    .finally(() => {
+      if (pendingSavePromise === tracked) {
+        pendingSavePromise = null;
+      }
+    });
+  pendingSavePromise = tracked;
+  return promise;
+}
+
+/** Đợi lần gửi tiến độ cuối (nếu đang chạy) hoàn tất. */
+export function waitForPendingProgressSave() {
+  return pendingSavePromise || Promise.resolve();
 }
 
 function ensureLoaded(userId) {
@@ -27,7 +47,8 @@ function ensureLoaded(userId) {
     inflight = null;
   }
   if (!inflight) {
-    inflight = getHistory(0, 100)
+    inflight = waitForPendingProgressSave()
+      .then(() => getHistory(0, 100))
       .then((res) => {
         if (cachedUserId !== userId) return;
         const next = new Map();

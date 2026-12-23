@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getHistory, removeFromHistory } from '../../api/me';
-import { updateLocalVideoProgress } from '../../utils/watchProgress.js';
+import { updateLocalVideoProgress, waitForPendingProgressSave } from '../../utils/watchProgress.js';
 import { errorMessage } from '../../api/client';
 import ActivityRow, { ActivityRowSkeleton } from '../../components/ActivityRow.jsx';
 import ActivityNote from '../../components/ActivityNote.jsx';
@@ -41,7 +41,9 @@ export default function WatchHistory() {
 
   const load = (p) => {
     if (p === 0) { setItems(null); setError(''); } else setLoadingMore(true);
-    getHistory(p)
+    const ready = p === 0 ? waitForPendingProgressSave() : Promise.resolve();
+    ready
+      .then(() => getHistory(p))
       .then((d) => {
         setItems((old) => (p === 0 ? d.items : [...(old || []), ...d.items]));
         setHasMore(d.hasMore);
