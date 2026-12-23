@@ -85,7 +85,20 @@ export default function UploadModal({ open, onClose, onUploaded }) {
       resetState();
       onUploaded?.(videoId, { fileName: file.name, previewUrl });
     } catch (err) {
-      setError(errorMessage(err, {}, 'Upload failed, please try again.'));
+      if (!err?.response) {
+        setError('Could not connect to the server. Please check your connection and try again.');
+        return;
+      }
+      const status = err.response.status;
+      if (status === 400 && err.response.data?.error === 'INVALID_FILE_FORMAT') {
+        setError('Invalid format. Only MP4 (.mp4) video files are supported.');
+      } else {
+        setError(errorMessage(err, {
+          400: 'Invalid video file. Please choose another MP4 file.',
+          413: 'File is too large for the server upload limit.',
+          500: 'Server error while storing the video. Please try again later.',
+        }, 'Upload failed, please try again.'));
+      }
     } finally {
       setUploading(false);
     }

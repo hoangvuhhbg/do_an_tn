@@ -302,6 +302,11 @@ export default function MyVideo() {
                           <p className="text-xs text-muted mt-0.5 line-clamp-1">
                             {v.description || (v.status === 'DRAFT' ? 'No description yet · Click Edit to finish' : 'No description')}
                           </p>
+                          {v.status === 'FAILED' && v.failReason && (
+                            <p className="text-xs text-danger-fg mt-1 line-clamp-2" title={v.failReason}>
+                              Error: {v.failReason}
+                            </p>
+                          )}
                           <p className="text-[11px] font-mono text-subtle mt-1">ID: {v.id}</p>
                         </div>
                       </div>

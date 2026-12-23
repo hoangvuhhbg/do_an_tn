@@ -14,3 +14,11 @@ export const resolveViolation = async (id, adminNote) =>
 /** Bác bỏ báo cáo, video giữ nguyên. abusive: người báo cáo cố tình báo sai. */
 export const rejectViolation = async (id, adminNote, abusive = false) =>
   (await client.post(`/api/v1/admin/violations/${id}/reject`, { adminNote, abusive })).data;
+
+/** Thống kê upload và tỉ lệ thành công/lỗi cho Admin. */
+export const getUploadStats = async (days = 30) =>
+  (await client.get('/api/v1/admin/uploads/stats', { params: { days } })).data;
+
+/** Danh sách lịch sử video upload/transcode bị lỗi (FAILED). */
+export const listFailedUploads = async (limit = 50) =>
+  (await client.get('/api/v1/admin/uploads/failed', { params: { limit } })).data;

@@ -24,11 +24,13 @@ public interface VideoRepository extends JpaRepository<Video, String> {
     @Query("UPDATE Video v SET v.status = :status, "
             + "v.objectKey = COALESCE(:objectKey, v.objectKey), "
             + "v.durationSeconds = COALESCE(:durationSeconds, v.durationSeconds), "
+            + "v.failReason = :failReason, "
             + "v.updatedAt = :now WHERE v.id = :id AND v.status <> 'DELETED'")
     int updateTranscodeResult(@Param("id") String id,
                               @Param("status") String status,
                               @Param("objectKey") String objectKey,
                               @Param("durationSeconds") Integer durationSeconds,
+                              @Param("failReason") String failReason,
                               @Param("now") LocalDateTime now);
 
     /** Số video khác dùng chung objectKey (video mẫu dùng chung file HLS của SAMPLE_SHARED_VIDEO_ID). */

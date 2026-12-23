@@ -136,7 +136,7 @@ class VideoServiceDeleteTest {
     @Test
     void workerBaoXongSauKhiXoa_khongHienLai_khongTaoEmbedding() {
         // query cập nhật bỏ qua video DELETED nên trả 0 dòng
-        when(videoRepository.updateTranscodeResult(eq("abc"), eq("COMPLETED"), any(), any(), any())).thenReturn(0);
+        when(videoRepository.updateTranscodeResult(eq("abc"), eq("COMPLETED"), any(), any(), any(), any())).thenReturn(0);
         when(videoRepository.findById("abc"))
                 .thenReturn(Optional.of(video("abc", VideoStatus.DELETED.name(), 7L, "abc.mp4")));
         when(minioClient.listObjects(any(ListObjectsArgs.class))).thenReturn(List.of());

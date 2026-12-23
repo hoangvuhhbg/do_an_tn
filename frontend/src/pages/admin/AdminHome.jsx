@@ -8,7 +8,7 @@ import Badge from '../../components/Badge.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import Thumbnail from '../../components/Thumbnail.jsx';
 import {
-  IconAlert, IconCheckCircle, IconChevronRight, IconClock, IconChart, IconFlag, IconLogout, IconUsers, IconVideo, IconXCircle,
+  IconAlert, IconCheckCircle, IconChevronRight, IconClock, IconChart, IconFlag, IconLogout, IconUpload, IconUsers, IconVideo, IconXCircle,
 } from '../../components/icons.jsx';
 import { timeAgo } from '../../utils/format';
 
@@ -91,6 +91,7 @@ export default function AdminHome() {
         <section className="space-y-4">
           <LinkCard to="/admin/reports" icon={IconFlag} title="Manage violation reports" desc="Review reported videos, block or reject" />
           <LinkCard to="/admin/dashboard" icon={IconChart} title="Report statistics" desc="Charts for the last 30 days" />
+          <LinkCard to="/admin/uploads" icon={IconUpload} title="Upload statistics" desc="Success/failure rates and failed upload history" />
           <LinkCard to="/admin/reporters" icon={IconAlert} title="False reporters" desc="Ranking of users with the most rejected reports" />
           <PlannedCard icon={IconVideo} title="Video management" desc="All videos on the platform" />
           <PlannedCard icon={IconUsers} title="User management" desc="Accounts, roles, account bans" />

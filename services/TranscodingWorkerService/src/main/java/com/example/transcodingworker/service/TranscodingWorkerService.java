@@ -52,7 +52,7 @@ public class TranscodingWorkerService {
     private final ExecutorService workerExecutor = Executors.newSingleThreadExecutor();
     private volatile boolean running = true;
 
-    private record VideoMeta(int height, Integer durationSeconds) {}
+    private record VideoMeta(int height, Integer durationSeconds, boolean hasAudio) {}
     private record Rendition(String name, int height, String maxrate, String bufsize, String audioBitrate, int crf) {}
 
     @PostConstruct
@@ -98,7 +98,7 @@ public class TranscodingWorkerService {
             // Đọc thông tin file
             VideoMeta meta = probeVideoInfo(rawFilePath);
 
-            runFfmpegTranscode(rawFilePath, hlsOutputDir, meta.height());
+            runFfmpegTranscode(rawFilePath, hlsOutputDir, meta);
             ensureBucketExists(hlsBucket);
             uploadDirectoryToMinio(hlsOutputDir, hlsBucket, videoId);
 
@@ -111,7 +111,7 @@ public class TranscodingWorkerService {
 
         } catch (Exception e) {
             log.error("Chuyển mã thất bại cho video ID {}: {}", videoId, e.getMessage(), e);
-            notifyVideoService(videoId, new TranscodeResultDTO("FAILED", null));
+            notifyVideoService(videoId, new TranscodeResultDTO("FAILED", null, null, toUserFriendlyReason(e)));
         } finally {
             cleanupLocalDirectory(tempDir);
         }
@@ -152,6 +152,7 @@ public class TranscodingWorkerService {
     private VideoMeta probeVideoInfo(Path inputFile) {
         int height = 720;
         Integer durationSeconds = null;
+        boolean hasAudio = false;
         try {
             Process p = new ProcessBuilder(
                     "ffprobe", "-v", "error",
@@ -168,19 +169,34 @@ public class TranscodingWorkerService {
             if (p.waitFor() == 0 && lines.size() >= 2) {
                 height = Integer.parseInt(lines.get(0).trim());
                 durationSeconds = (int) Math.round(Double.parseDouble(lines.get(1).trim()));
-                log.info("Thông số video gốc: {}p, thời lượng {} giây", height, durationSeconds);
             }
+
+            Process audioProbe = new ProcessBuilder(
+                    "ffprobe", "-v", "error",
+                    "-select_streams", "a:0",
+                    "-show_entries", "stream=index",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    inputFile.toAbsolutePath().toString()
+            ).redirectErrorStream(true).start();
+            try (BufferedReader ar = new BufferedReader(new InputStreamReader(audioProbe.getInputStream()))) {
+                hasAudio = ar.lines().anyMatch(s -> !s.isBlank());
+            }
+            audioProbe.waitFor();
+            log.info("Thông số video gốc: {}p, thời lượng {} giây, có âm thanh: {}", height, durationSeconds, hasAudio);
         } catch (Exception e) {
             log.warn("Lỗi chạy ffprobe: {}", e.getMessage());
         }
-        return new VideoMeta(height, durationSeconds);
+        return new VideoMeta(height, durationSeconds, hasAudio);
     }
 
-    private void runFfmpegTranscode(Path inputFile, Path outputDir, int sourceHeight) throws Exception {
+    private void runFfmpegTranscode(Path inputFile, Path outputDir, VideoMeta meta) throws Exception {
+        int sourceHeight = meta.height();
+        boolean hasAudio = meta.hasAudio();
         List<Rendition> allProfiles = List.of(
-                new Rendition("720p", 720, "2800k", "4200k", "128k", 23),
-                new Rendition("480p", 480, "1400k", "2100k", "96k", 24),
-                new Rendition("360p", 360, "800k",  "1200k", "64k", 25)
+                new Rendition("1080p", 1080, "5000k", "7500k", "192k", 22),
+                new Rendition("720p",  720,  "2800k", "4200k", "128k", 23),
+                new Rendition("480p",  480,  "1400k", "2100k", "96k",  24),
+                new Rendition("360p",  360,  "800k",  "1200k", "64k",  25)
         );
 
         List<Rendition> targets = allProfiles.stream()
@@ -199,7 +215,7 @@ public class TranscodingWorkerService {
             Rendition r = targets.get(0);
             Files.createDirectories(outputDir.resolve(r.name()));
             filterComplex.append("[0:v]scale=-2:").append(r.height()).append("[v0]");
-            varStreamMap.append("v:0,a:0,name:").append(r.name());
+            varStreamMap.append(hasAudio ? "v:0,a:0,name:" : "v:0,name:").append(r.name());
         } else {
             filterComplex.append("[0:v]split=").append(count);
             for (int i = 0; i < count; i++) {
@@ -213,7 +229,11 @@ public class TranscodingWorkerService {
                 filterComplex.append("[vin").append(i).append("]scale=-2:").append(r.height()).append("[v").append(i).append("]");
                 if (i < count - 1) filterComplex.append(";");
 
-                varStreamMap.append("v:").append(i).append(",a:").append(i).append(",name:").append(r.name());
+                varStreamMap.append("v:").append(i);
+                if (hasAudio) {
+                    varStreamMap.append(",a:").append(i);
+                }
+                varStreamMap.append(",name:").append(r.name());
                 if (i < count - 1) varStreamMap.append(" ");
             }
         }
@@ -227,11 +247,16 @@ public class TranscodingWorkerService {
         for (int i = 0; i < count; i++) {
             Rendition r = targets.get(i);
             ffmpegCmd.addAll(List.of(
-                    "-map", "[v" + i + "]", "-map", "0:a?",
+                    "-map", "[v" + i + "]",
                     "-c:v:" + i, "libx264", "-preset", "veryfast", "-crf", String.valueOf(r.crf()),
-                    "-maxrate:v:" + i, r.maxrate(), "-bufsize:v:" + i, r.bufsize(),
-                    "-c:a:" + i, "aac", "-b:a:" + i, r.audioBitrate()
+                    "-maxrate:v:" + i, r.maxrate(), "-bufsize:v:" + i, r.bufsize()
             ));
+            if (hasAudio) {
+                ffmpegCmd.addAll(List.of(
+                        "-map", "0:a",
+                        "-c:a:" + i, "aac", "-b:a:" + i, r.audioBitrate()
+                ));
+            }
         }
 
         ffmpegCmd.addAll(List.of(
@@ -249,11 +274,16 @@ public class TranscodingWorkerService {
         pb.redirectErrorStream(true);
         Process process = pb.start();
 
+        List<String> tailLogs = new ArrayList<>();
         Thread logThread = new Thread(() -> {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     log.debug("[FFmpeg] {}", line);
+                    synchronized (tailLogs) {
+                        if (tailLogs.size() >= 3) tailLogs.remove(0);
+                        tailLogs.add(line);
+                    }
                 }
             } catch (IOException e) {
                 log.warn("Lỗi đọc luồng log FFmpeg: {}", e.getMessage());
@@ -265,7 +295,9 @@ public class TranscodingWorkerService {
         logThread.join();
 
         if (exitCode != 0) {
-            throw new RuntimeException("FFmpeg kết thúc với mã lỗi: " + exitCode);
+            String detail = String.join(" | ", tailLogs);
+            log.error("FFmpeg chi tiết lỗi (exit {}): {}", exitCode, detail);
+            throw new TranscodeProcessException("FFmpeg failed with exit code " + exitCode);
         }
     }
 
@@ -312,6 +344,34 @@ public class TranscodingWorkerService {
             } catch (IOException e) {
                 log.warn("Không thể xóa thư mục tạm {}: {}", dir, e.getMessage());
             }
+        }
+    }
+
+    /** Chuyển lỗi kỹ thuật sang thông báo an toàn cho người dùng (không lộ IP, đường dẫn, stack trace). */
+    private static String toUserFriendlyReason(Throwable e) {
+        if (e instanceof TranscodeProcessException) {
+            return "Video transcoding failed. Please try a different file or retry.";
+        }
+        String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+        if (msg.contains("ffprobe") || msg.contains("luồng video") || msg.contains("không hợp lệ")) {
+            return "Invalid or corrupted video file.";
+        }
+        Throwable cur = e;
+        while (cur != null) {
+            if (cur instanceof java.net.ConnectException
+                    || cur instanceof java.net.UnknownHostException
+                    || cur instanceof java.net.SocketTimeoutException
+                    || cur.getClass().getName().startsWith("io.minio.errors.")) {
+                return "Could not connect to storage server. Please retry later.";
+            }
+            cur = cur.getCause();
+        }
+        return "Video processing failed. Please try again later.";
+    }
+
+    private static class TranscodeProcessException extends RuntimeException {
+        TranscodeProcessException(String message) {
+            super(message);
         }
     }
 }

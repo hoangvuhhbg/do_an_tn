@@ -181,6 +181,7 @@ public class VideoService {
         }
 
         video.setStatus(VideoStatus.PROCESSING.name());
+        video.setFailReason(null);
         videoRepository.save(video);
 
         enqueueTranscodeAfterCommit(videoId);
@@ -308,9 +309,12 @@ public class VideoService {
     @Transactional(rollbackOn = Exception.class)
     public void updateTranscodeResult(String videoId, TranscodeResultDTO result) {
         boolean completed = VideoStatus.COMPLETED.name().equals(result.getStatus());
+        boolean failed = VideoStatus.FAILED.name().equals(result.getStatus());
+        String failReason = failed ? result.getErrorMessage() : null;
         int updated = videoRepository.updateTranscodeResult(videoId, result.getStatus(),
                 completed ? result.getObjectKey() : null,
                 completed ? result.getDurationSeconds() : null,
+                failReason,
                 LocalDateTime.now());
         if (updated == 0) {
             // chủ đã xóa video lúc đang transcode: bỏ qua kết quả, xóa file HLS worker vừa tải lên

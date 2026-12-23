@@ -16,6 +16,7 @@ import MyVideo from './pages/upload/MyVideo.jsx';
 import VideoEditor from './pages/upload/VideoEditor.jsx';
 import SearchResultPage from './pages/search/SearchResultPage.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
+import UploadStats from './pages/admin/UploadStats.jsx';
 import ReportManagement from './pages/violation/ReportManagement.jsx';
 import ReporterRanking from './pages/violation/ReporterRanking.jsx';
 import ReportDashboard from './pages/violation/ReportDashboard.jsx';
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/admin/reports" element={<ReportManagement />} />
           <Route path="/admin/reporters" element={<ReporterRanking />} />
           <Route path="/admin/dashboard" element={<ReportDashboard />} />
+          <Route path="/admin/uploads" element={<UploadStats />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

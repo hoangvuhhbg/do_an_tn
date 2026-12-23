@@ -60,6 +60,10 @@ public class Video {
 
     private String thumbnailUrl;
 
+    /** Lý do lỗi khi chuyển mã thất bại (FAILED). */
+    @Column(columnDefinition = "text")
+    private String failReason;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

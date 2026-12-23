@@ -12,4 +12,10 @@ public class TranscodeResultDTO {
     private String objectKey;
     /** Thời lượng thật của file (giây), worker đọc bằng ffprobe. */
     private Integer durationSeconds;
+    /** Lý do lỗi khi status là FAILED. */
+    private String errorMessage;
+
+    public TranscodeResultDTO(String status, String objectKey, Integer durationSeconds) {
+        this(status, objectKey, durationSeconds, null);
+    }
 }
