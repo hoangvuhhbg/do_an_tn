@@ -7,7 +7,7 @@ import { deleteVideo, getVideo, retryTranscode } from '../../api/videos';
 import { errorMessage } from '../../api/client';
 import { getMyVideoIds, addMyVideoId, removeMyVideoId } from '../../utils/myVideosStorage.js';
 import { genreLabel, splitGenres } from '../../utils/genres';
-import { formatDateTime, formatDuration } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 import Button from '../../components/Button.jsx';
 import Badge from '../../components/Badge.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
@@ -138,27 +138,29 @@ export default function MyVideo() {
     }
   }
 
+  // Video còn trên server thì xóa thật (DELETED); video không mở được (đã xóa / bị khóa) chỉ bỏ khỏi danh sách
   async function confirmRemove() {
     if (!toRemove) return;
-    setDeleting(true);
-    try {
-      await deleteVideo(toRemove.id);
-      removeMyVideoId(user?.userId, toRemove.id);
-      setVideos((prev) => (prev || []).filter((v) => v.id !== toRemove.id));
-      toast.success(`Deleted "${toRemove.title}".`);
-      setToRemove(null);
-    } catch (err) {
-      if (err?.response?.status === 404) {
-        removeMyVideoId(user?.userId, toRemove.id);
-        setVideos((prev) => (prev || []).filter((v) => v.id !== toRemove.id));
-        toast.info('Video was already removed from the server.');
-        setToRemove(null);
-      } else {
-        toast.error(errorMessage(err));
+    const target = toRemove;
+    if (!target._unavailable) {
+      setDeleting(true);
+      try {
+        await deleteVideo(target.id);
+      } catch (err) {
+        if (err?.response?.status !== 404) {   // 404: server không còn video, vẫn bỏ khỏi danh sách
+          toast.error(errorMessage(err, {
+            403: 'You are not the owner of this video.',
+          }));
+          setDeleting(false);
+          return;
+        }
       }
-    } finally {
       setDeleting(false);
     }
+    removeMyVideoId(user?.userId, target.id);
+    setVideos((prev) => (prev || []).filter((v) => v.id !== target.id));
+    toast.success(target._unavailable ? 'Video removed from your list.' : 'Video deleted.');
+    setToRemove(null);
   }
 
   async function handleRetryTranscode(videoId) {
@@ -292,7 +294,7 @@ export default function MyVideo() {
                           <Thumbnail
                             src={v.thumbnailUrl}
                             title={v.title}
-                            duration={formatDuration(v.durationSeconds)}
+                            duration={v.durationSeconds}
                           />
                         </div>
                         <div className="min-w-0 max-w-md">
@@ -355,8 +357,8 @@ export default function MyVideo() {
                         )}
                         <button
                           type="button"
-                          title="Delete video"
-                          aria-label="Delete video"
+                          title={v._unavailable ? 'Remove from list' : 'Delete video'}
+                          aria-label={v._unavailable ? 'Remove from list' : 'Delete video'}
                           onClick={() => setToRemove(v)}
                           className="p-2 rounded-full text-muted hover:text-danger-fg hover:bg-danger/10 transition-colors"
                         >
@@ -410,11 +412,15 @@ export default function MyVideo() {
         onClose={() => !deleting && setToRemove(null)}
         onConfirm={confirmRemove}
         loading={deleting}
-        title="Delete video?"
-        confirmText="Delete"
-        message={(
+        title={toRemove?._unavailable ? 'Remove video from list?' : 'Delete video?'}
+        confirmText={toRemove?._unavailable ? 'Remove' : 'Delete'}
+        message={toRemove?._unavailable ? (
           <>
-            Video <b className="text-fg">“{toRemove?.title}”</b> will be marked as deleted and hidden from all users.
+            Video <b className="text-fg">“{toRemove?.title}”</b> can no longer be opened (deleted or blocked). It will only be removed from the list in this browser.
+          </>
+        ) : (
+          <>
+            Video <b className="text-fg">“{toRemove?.title}”</b> will be deleted. It disappears from the home page, search, recommendations and your channel, and cannot be restored.
           </>
         )}
       />

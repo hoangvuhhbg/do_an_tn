@@ -97,18 +97,20 @@ export default function WatchVideo() {
             }
         }
 
-        if (!isAuthenticated || seconds - w.sent < 1) return;
-        w.sent = seconds;
+        // chỉ gửi số giây xem thêm từ lần gửi trước, server cộng dồn
+        const delta = Math.floor(w.seconds - w.sent);
+        if (!isAuthenticated || delta < 1) return;
+        w.sent += delta;
         const positionSeconds = Math.floor(playerRef.current?.currentTime || 0);
         if (useKeepalive) {
             fetch(`/api/v1/videos/${videoId}/progress`, {
                 method: 'POST',
                 keepalive: true,
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
-                body: JSON.stringify({ watchedSeconds: seconds, positionSeconds }),
+                body: JSON.stringify({ watchedSeconds: delta, positionSeconds }),
             }).catch(() => {});
         } else {
-            sendProgress(videoId, seconds, positionSeconds).catch(() => {});
+            sendProgress(videoId, delta, positionSeconds).catch(() => { w.sent -= delta; });   // lỗi thì lần sau gửi bù
         }
     }, [isAuthenticated, videoId]);
 
@@ -207,7 +209,7 @@ export default function WatchVideo() {
                                 {resumeTime >= 5 && (
                                     <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-accent-soft px-3.5 py-2 text-xs">
                                         <span className="text-fg">
-                                            Tiếp tục phát từ mốc đang xem dở <b className="text-accent">{formatDuration(resumeTime)}</b>
+                                            Resume from where you left off at <b className="text-accent">{formatDuration(resumeTime)}</b>
                                         </span>
                                         <button
                                             type="button"
@@ -218,7 +220,7 @@ export default function WatchVideo() {
                                             }}
                                             className="font-semibold text-accent hover:underline"
                                         >
-                                            Xem từ đầu
+                                            Start over
                                         </button>
                                     </div>
                                 )}

@@ -124,3 +124,28 @@ Bảng module → file: `docs/thiet-ke/cau-truc-videoservice.md`. **Khi tạo l�
 ## Giao diện tiếng Anh (19/12/2026, quyết định H)
 
 Chỉ đổi chữ hiển thị, không đổi logic: trang upload/xuất bản (`MyVideo.jsx`, `UploadModal.jsx`, `VideoEditor.jsx`), tìm kiếm (`SearchBarComponent.jsx`, `SearchResultPage.jsx`), trình phát `HlsPlayer.jsx`, và câu lỗi API trong `VideoController`, `VideoService`, `SearchService`, `CommentService`, `CommentDTO`, `PublishVideoRequest`.
+
+## 21/12/2026 — Nút xóa video ở My videos xóa thật (quyết định J)
+
+**Lý do:** nút thùng rác chỉ bỏ id khỏi localStorage, video vẫn COMPLETED trên server nên vẫn tìm kiếm/gợi ý được (gặp khi tập demo). Chiêu đề xuất, người dùng chốt: xóa mềm bằng trạng thái `DELETED`, chủ video xóa được mọi trạng thái trừ BLOCKED.
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| `entity/VideoStatus` | thêm `DELETED` | Cột `status` vẫn là String, worker không đổi. |
+| `controller/VideoController` | thêm `DELETE /api/v1/videos/{videoId}` → 204 | API mới, không đổi API cũ. |
+| `service/VideoService` | thêm `deleteVideo` (404/403/409, xóa file MinIO sau commit, giữ HLS dùng chung); `findByVideoId` coi DELETED như BLOCKED (404); `updateTranscodeResult` bỏ qua video DELETED và dọn file HLS | Video COMPLETED/BLOCKED như cũ. |
+| `repository/VideoRepository` | `updateTranscodeResult` thêm `AND v.status <> 'DELETED'`; thêm `countByObjectKeyAndIdNot` | Video chưa xóa: như cũ. |
+| `security/SecurityConfig`, gateway `JwtAuthFilter` | `DELETE /api/v1/videos/*` bắt buộc JWT | |
+| frontend `api/videos.js`, `pages/upload/MyVideo.jsx` | thêm `deleteVideo`; nút thùng rác gọi API (video còn mở được), hộp xác nhận "Delete video?"; video "Inaccessible" vẫn chỉ bỏ khỏi danh sách | |
+| Test | `VideoServiceDeleteTest` (6 test), `e2e/delete-video.spec.js` (2 test); `cleanupE2E` dọn cả video do user test đăng | videoservice 33/33, E2E 32/32. |
+
+## 22/12/2026 — Sửa lỗi nhỏ và gộp phần lượt xem, retry của Vũ
+
+| File | Sửa | Ảnh hưởng |
+|---|---|---|
+| `VideoController`, `ViewCountService`, `entity/Video` | bỏ `POST /videos/sync-views`; trừ Redis sau khi DB commit; `@DynamicUpdate` | Lượt xem vẫn tự đồng bộ mỗi phút (quyết định D16). |
+| `service/VideoService` | `/watch` với id không tồn tại → 404 (trước là 500); ảnh sai định dạng → 400; còn báo cáo PENDING thì không xóa được video (409); câu lỗi retry bằng tiếng Anh | |
+| `VideoController.publishVideo` | thêm `@Valid` | Thiếu tiêu đề → 400 (trước là 500). |
+| `service/CommentService`, `dto/CommentDTO` | response thêm `authorName` (tên hiển thị, trống thì username) | `username` giữ nguyên. |
+| frontend `CommentSection.jsx` | hiện `authorName`; nút xóa chỉ hiện cho người viết (`user.userId`) | |
+| frontend `MyVideo.jsx` | truyền số giây vào `Thumbnail` để hiện thời lượng; lỗi 409 hiện lý do từ server | |

@@ -22,10 +22,12 @@ public class LikeService {
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
     private final RecommendationCache cache;
+    private final InteractionLock interactionLock;
 
     @Transactional
     public LikeStatusDTO toggle(Long userId, String videoId) {
         Video video = requireCompleted(videoRepository, videoId);
+        interactionLock.lock("like", userId, videoId);
         boolean liked;
         var existing = likeRepository.findByUser_IdAndVideo_Id(userId, videoId);
         if (existing.isPresent()) {

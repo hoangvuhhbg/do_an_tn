@@ -8,6 +8,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -85,6 +87,18 @@ public class ViewCountService {
         }
     }
 
+    /** Trừ đúng phần đã ghi vào DB, lượt xem mới đến trong lúc đồng bộ vẫn được giữ. */
+    private void subtractPending(String videoId, long delta) {
+        try {
+            Long remaining = redisTemplate.opsForHash().increment(PENDING_VIEWS_KEY, videoId, -delta);
+            if (remaining != null && remaining <= 0) {
+                redisTemplate.opsForHash().delete(PENDING_VIEWS_KEY, videoId);
+            }
+        } catch (Exception e) {
+            log.warn("Không trừ được lượt xem đã đồng bộ của video {}: {}", videoId, e.getMessage());
+        }
+    }
+
     @Scheduled(fixedDelayString = "${app.view-sync.interval-ms:60000}")
     @Transactional
     public int updateView() {
@@ -101,6 +115,7 @@ public class ViewCountService {
             return 0;
         }
 
+        Map<String, Long> synced = new HashMap<>();
         int syncedVideos = 0;
         long totalViews = 0;
         for (Map.Entry<Object, Object> entry : entries.entrySet()) {
@@ -118,13 +133,18 @@ public class ViewCountService {
             }
 
             videoRepository.incrementViewCount(videoId, delta);
-            Long remaining = hashOps.increment(PENDING_VIEWS_KEY, videoId, -delta);
-            if (remaining != null && remaining <= 0) {
-                hashOps.delete(PENDING_VIEWS_KEY, videoId);
-            }
+            synced.put(videoId, delta);
             syncedVideos++;
             totalViews += delta;
         }
+
+        // Commit xong mới trừ trong Redis: DB lỗi thì lượt xem còn nguyên, phút sau cộng lại
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                synced.forEach((videoId, delta) -> subtractPending(videoId, delta));
+            }
+        });
 
         if (syncedVideos > 0) {
             log.info("Đã đồng bộ {} lượt xem cho {} video từ Redis sang DB", totalViews, syncedVideos);

@@ -17,6 +17,8 @@ import VideoEditor from './pages/upload/VideoEditor.jsx';
 import SearchResultPage from './pages/search/SearchResultPage.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
 import ReportManagement from './pages/violation/ReportManagement.jsx';
+import ReporterRanking from './pages/violation/ReporterRanking.jsx';
+import ReportDashboard from './pages/violation/ReportDashboard.jsx';
 import ChannelPage from './pages/channel/ChannelPage.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -51,6 +53,8 @@ export default function App() {
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminHome />} />
           <Route path="/admin/reports" element={<ReportManagement />} />
+          <Route path="/admin/reporters" element={<ReporterRanking />} />
+          <Route path="/admin/dashboard" element={<ReportDashboard />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

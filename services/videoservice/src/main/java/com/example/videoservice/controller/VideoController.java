@@ -5,7 +5,6 @@ import com.example.videoservice.dto.TranscodeResultDTO;
 import com.example.videoservice.dto.VideoResponseDTO;
 import com.example.videoservice.security.CurrentUser;
 import com.example.videoservice.service.VideoService;
-import com.example.videoservice.service.ViewCountService;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +23,6 @@ public class VideoController {
     @Autowired
     private VideoService videoService;
 
-    @Autowired
-    private ViewCountService viewCountService;
-
     private static final List<String> ALLOWED_VIDEO_TYPES = List.of(
             "video/mp4"
     );
@@ -40,7 +36,7 @@ public class VideoController {
         if(contentType == null || !ALLOWED_VIDEO_TYPES.contains(contentType)){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "error", "INVALID_FILE_FORMAT",
-                    "message", "Invalid file format! Only MP4, MKV and MOV are accepted."
+                    "message", "Invalid file format! Only MP4 files are accepted."
             ));
         }
         try{
@@ -56,7 +52,7 @@ public class VideoController {
     }
     @PutMapping("/publish")
     public ResponseEntity<VideoResponseDTO> publishVideo(
-            @RequestPart("request") PublishVideoRequest request,
+            @Valid @RequestPart("request") PublishVideoRequest request,
             @RequestPart(value = "thumbnailFile", required = false) MultipartFile thumbnailFile){
         return ResponseEntity.ok(videoService.publishVideo(request, thumbnailFile, CurrentUser.requireId()));
     }
@@ -66,22 +62,17 @@ public class VideoController {
         return ResponseEntity.ok(videoService.retryTranscode(videoId, CurrentUser.requireId()));
     }
 
-    @DeleteMapping("/{videoId}")
-    public ResponseEntity<Void> deleteVideo(@PathVariable String videoId) {
-        var user = CurrentUser.require();
-        videoService.deleteVideo(videoId, user.userId(), user.isAdmin());
-        return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/sync-views")
-    public ResponseEntity<Map<String, Object>> syncViews() {
-        int syncedVideos = viewCountService.updateView();
-        return ResponseEntity.ok(Map.of("syncedVideos", syncedVideos));
-    }
     @GetMapping("/watch")
     public ResponseEntity<?> watchVideo(@RequestParam("v") String videoId){
         VideoResponseDTO videoResponseDTO = videoService.findByVideoId(videoId);
         return ResponseEntity.ok(videoResponseDTO);
+    }
+
+    /** Chủ video xóa video (xóa mềm → DELETED). 204; không có 404, không phải chủ 403, bị khóa 409. */
+    @DeleteMapping("/{videoId}")
+    public ResponseEntity<Void> deleteVideo(@PathVariable String videoId) {
+        videoService.deleteVideo(videoId, CurrentUser.requireId());
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{videoId}/transcode-result")

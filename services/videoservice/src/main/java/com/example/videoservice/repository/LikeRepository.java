@@ -24,5 +24,5 @@ public interface LikeRepository extends JpaRepository<Like, Long> {
             ORDER BY l.created_at DESC, l.id DESC
             LIMIT :limit OFFSET :offset
             """, nativeQuery = true)
-    List<Object[]> findLikedRows(@Param("userId") Long userId, @Param("limit") int limit, @Param("offset") int offset);
+    List<Object[]> findLikedRows(@Param("userId") Long userId, @Param("limit") int limit, @Param("offset") long offset);
 }

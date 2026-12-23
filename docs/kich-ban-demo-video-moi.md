@@ -45,7 +45,7 @@ Kết quả đo được với các cách viết mô tả (để trả lời n�
    - Cửa sổ 2: http://localhost:5173 → đăng nhập `demo`.
 3. (Tùy chọn) Ở cửa sổ `demo`, mở **History** và xóa các mục khác Star Wars (hiện có *Wild Things*, *Air Force One*,
    *I Don't Want to Talk About It* — vài giây xem còn sót từ lúc test). Chúng ảnh hưởng rất ít, kết quả ở trên đã tính cả chúng.
-4. Kiểm tra chưa có video "Rebels of the Galaxy" từ lần demo trước (nếu có → chạy mục 5 "Dọn sau demo").
+4. Kiểm tra chưa có video "Rebels of the Galaxy" đang hiện từ lần demo trước (nếu có → xóa ở My videos của `kenh1`, xem mục 5).
 5. Chụp sẵn trang chủ của `demo` lúc này (top: Return of the Jedi 84%, The Empire Strikes Back 83%…) để so sánh trước/sau.
 
 ## 3. Các bước demo
@@ -79,7 +79,13 @@ Ghi chú:
 
 ## 5. Dọn sau demo (để demo lại được)
 
-Không có API xóa video, nên xóa bằng lệnh (chạy ở gốc repo, hệ thống đang bật):
+**Cách nhanh (từ 21/12/2026, quyết định J):** ở cửa sổ `kenh1`, mở **My videos** → bấm thùng rác ở dòng
+"Rebels of the Galaxy" → **Delete**. Video chuyển sang `DELETED` (xóa mềm): biến mất khỏi trang chủ, tìm kiếm, gợi ý,
+Related, thông báo, trang kênh; file HLS và thumbnail trên MinIO bị xóa. Có thể demo lại ngay.
+Bản ghi vẫn nằm trong bảng `video` (trạng thái DELETED) nhưng không ảnh hưởng gì.
+
+**Dọn hẳn khỏi CSDL (tùy chọn)**, ví dụ khi đã tập nhiều lần hoặc lỡ bỏ video khỏi danh sách My videos
+(video hiện "Inaccessible" thì nút thùng rác chỉ bỏ khỏi danh sách trong trình duyệt). Chạy ở gốc repo, hệ thống đang bật:
 
 ```bash
 VID=$(docker exec streaming-postgres psql -U do_an -d do_an -tAc \

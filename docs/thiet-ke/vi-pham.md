@@ -1,6 +1,7 @@
 # Module: Quản lý báo cáo vi phạm
 
 > Nguồn: `docs/baocao-full.md` – 3.1.1, 3.1.2 (Hình UC chi tiết `image13.jpg`), 3.1.3 (1), 3.2.3 (1); hình `image25.png` (lớp), `image26.png` (tuần tự).
+> **Bổ sung khi code:** chống báo cáo sai, cảnh báo cho admin, xếp hạng người báo cáo sai, trang thống kê: xem `quyet-dinh.md` mục C9.
 > Giao diện minh họa: `image22.png` (AdminHome), `image23.png` (ReportManagement), `image24.png` (WatchVideo).
 
 ## 1. Use case

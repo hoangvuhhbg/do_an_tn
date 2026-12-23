@@ -57,7 +57,7 @@ test.describe('tìm kiếm video', () => {
 
     const { username } = await newTestUser();
     await loginUI(page, username);
-    await box(page).click();
+    await box(page).fill('bat');   // gõ đầu chữ, không phụ thuộc số từ khóa đang có trong Redis
     await expect(dropdown(page).getByRole('button', { name: 'batman', exact: true })).toBeVisible();   // gợi ý chung
     await expect(history(page)).toHaveCount(0);
   });

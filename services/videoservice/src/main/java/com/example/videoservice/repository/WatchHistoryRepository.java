@@ -26,7 +26,7 @@ public interface WatchHistoryRepository extends JpaRepository<WatchHistory, Long
             ORDER BY last_at DESC, w.video_id
             LIMIT :limit OFFSET :offset
             """, nativeQuery = true)
-    List<Object[]> findHistoryRows(@Param("userId") Long userId, @Param("limit") int limit, @Param("offset") int offset);
+    List<Object[]> findHistoryRows(@Param("userId") Long userId, @Param("limit") int limit, @Param("offset") long offset);
 
     /** Xóa video khỏi lịch sử xem của user (mọi lượt xem của video đó). */
     @Modifying

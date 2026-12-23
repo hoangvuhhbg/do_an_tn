@@ -102,12 +102,12 @@ export default function CommentSection({ videoId, requireLogin }) {
     }
 
     const canDelete = (c) =>
-        isAuthenticated && (user?.role === 'ADMIN' || String(user?.id) === String(c.userId));
+        isAuthenticated && String(user?.userId) === String(c.userId);   // server chỉ cho người viết xóa
 
     const renderBranch = (parentKey = 'root', depth = 0) => {
         const list = childrenMap.get(parentKey) || [];
         return list.map((c) => {
-            const label = c.username || `User #${c.userId}`;
+            const label = c.authorName || c.username || `User #${c.userId}`;
             return (
                 <div key={c.id} className={depth > 0 ? 'ml-10 mt-3 pl-3 border-l border-line' : 'mt-4'}>
                     <div className="flex gap-3 items-start">
