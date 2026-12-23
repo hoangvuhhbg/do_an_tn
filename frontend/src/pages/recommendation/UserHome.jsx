@@ -1,9 +1,10 @@
 import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getPopular, getRecommendations } from '../../api/recommendations';
 import { getSubscriptionVideos } from '../../api/subscriptions';
+import { getHistory } from '../../api/me';
 import { errorMessage } from '../../api/client';
 import VideoGrid from '../../components/VideoGrid.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
@@ -11,7 +12,7 @@ import Button from '../../components/Button.jsx';
 import HeroBanner from '../../components/home/HeroBanner.jsx';
 import GenreChips from '../../components/home/GenreChips.jsx';
 import VideoRow from '../../components/home/VideoRow.jsx';
-import { IconAlert, IconFire, IconLogin, IconSparkles, IconUsers } from '../../components/icons.jsx';
+import { IconAlert, IconClock, IconFire, IconLogin, IconSparkles, IconUsers } from '../../components/icons.jsx';
 import { HOME_GENRES, HOME_GENRE_ROWS, genreLabel, splitGenres } from '../../utils/genres';
 
 const HERO_COUNT = 5; // số phim trong băng chuyền đầu trang
@@ -24,12 +25,14 @@ const HERO_COUNT = 5; // số phim trong băng chuyền đầu trang
 export default function UserHome() {
   usePageTitle('Home');
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const genre = params.get('genre') || '';
   const [data, setData] = useState(null);          // { source, videos } từ /recommendations
   const [genrePopular, setGenrePopular] = useState(null);
   const [rows, setRows] = useState({});             // key -> VideoCard[]
   const [subVideos, setSubVideos] = useState(null); // "Từ các kênh bạn đăng ký"
+  const [historyVideos, setHistoryVideos] = useState(null); // "Lịch sử xem"
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
 
@@ -71,6 +74,25 @@ export default function UserHome() {
     if (!user) { setSubVideos(null); return undefined; }
     let alive = true;
     getSubscriptionVideos(20).then((v) => alive && setSubVideos(v)).catch(() => alive && setSubVideos([]));
+    return () => { alive = false; };
+  }, [user?.userId]);
+
+  // Lịch sử xem gần đây (chỉ khi đăng nhập)
+  useEffect(() => {
+    if (!user) { setHistoryVideos(null); return undefined; }
+    let alive = true;
+    getHistory(0, 12)
+      .then((res) => {
+        if (!alive) return;
+        const list = (res?.items || []).map((it) => {
+          const dur = it.video?.durationSeconds;
+          const pos = it.positionSeconds || 0;
+          const progress = dur > 0 ? Math.min(1, pos / dur) : (it.completed ? 1 : 0);
+          return { ...it.video, _progress: progress };
+        });
+        setHistoryVideos(list);
+      })
+      .catch(() => alive && setHistoryVideos([]));
     return () => { alive = false; };
   }, [user?.userId]);
 
@@ -151,6 +173,11 @@ export default function UserHome() {
       {/* Hàng cuộn ngang */}
       {!genre && (
         <div className="pb-6">
+          {user && historyVideos?.length > 0 && (
+            <VideoRow title="Watch history" icon={IconClock}
+              subtitle="Pick up where you left off" videos={historyVideos}
+              onSeeAll={() => navigate('/history')} />
+          )}
           {user && subVideos?.length > 0 && (
             <VideoRow title="From your subscriptions" icon={IconUsers}
               subtitle="Latest videos from channels you subscribe to" videos={subVideos} />

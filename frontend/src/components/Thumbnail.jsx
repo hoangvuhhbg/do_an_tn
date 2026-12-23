@@ -10,7 +10,7 @@ const GRADIENTS = [
  * Ảnh thu nhỏ 16:9. Ảnh ngang thì tràn khung; ảnh dọc (poster) thì đặt lên nền chính nó làm mờ;
  * không có ảnh thì hiện chữ cái đầu của tiêu đề.
  */
-export default function Thumbnail({ src, title = '', duration, className = '', rounded = 'rounded-xl' }) {
+export default function Thumbnail({ src, title = '', duration, progress, className = '', rounded = 'rounded-xl' }) {
   const [failed, setFailed] = useState(false);
   const [portrait, setPortrait] = useState(false);
   const hasImg = src && !failed;
@@ -38,6 +38,11 @@ export default function Thumbnail({ src, title = '', duration, className = '', r
         <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white text-[11px] font-semibold tracking-wide">
           {formatDuration(duration)}
         </span>
+      )}
+      {progress > 0 && (
+        <div className="absolute bottom-0 inset-x-0 h-1 bg-white/30">
+          <div className="h-full bg-brand" style={{ width: `${Math.min(100, Math.round(progress * 100))}%` }} />
+        </div>
       )}
     </div>
   );

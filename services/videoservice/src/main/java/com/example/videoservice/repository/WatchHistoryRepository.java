@@ -19,7 +19,10 @@ public interface WatchHistoryRepository extends JpaRepository<WatchHistory, Long
      * Mới nhất trước, chỉ video COMPLETED. Trả: video_id, last_watched_at, total_seconds, completed.
      */
     @Query(value = """
-            SELECT w.video_id, max(w.watched_at) AS last_at, sum(w.watch_duration_seconds) AS total, bool_or(w.completed)
+            SELECT w.video_id, max(w.watched_at) AS last_at, sum(w.watch_duration_seconds) AS total, bool_or(w.completed),
+                   (SELECT w2.last_position_seconds FROM watch_history w2
+                    WHERE w2.user_id = :userId AND w2.video_id = w.video_id
+                    ORDER BY w2.watched_at DESC, w2.id DESC LIMIT 1) AS last_pos
             FROM watch_history w JOIN video v ON v.id = w.video_id AND v.status = 'COMPLETED'
             WHERE w.user_id = :userId
             GROUP BY w.video_id

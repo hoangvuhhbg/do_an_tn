@@ -27,6 +27,7 @@ const HlsPlayer = forwardRef(function HlsPlayer(
         const video = videoRef.current;
         const t = startTimeRef.current;
         if (!video || !readyRef.current || appliedStartRef.current || !t || t <= 0) return;
+        if (video.readyState < 1) return;
         appliedStartRef.current = true;
         if (video.currentTime < 3) {
             video.currentTime = t;
@@ -44,9 +45,17 @@ const HlsPlayer = forwardRef(function HlsPlayer(
         setCurrentLevel(-1);
         setActiveLevel(-1);
 
+        const onLoadedMetadata = () => {
+            readyRef.current = true;
+            tryApplyStartTime();
+        };
+        video.addEventListener('loadedmetadata', onLoadedMetadata);
+        video.addEventListener('canplay', onLoadedMetadata);
+
         let hls;
         if (Hls.isSupported()) {
-            hls = new Hls({ enableWorker: true });
+            const initialStart = startTimeRef.current > 0 ? startTimeRef.current : -1;
+            hls = new Hls({ enableWorker: true, startPosition: initialStart });
             hlsRef.current = hls;
 
             hls.loadSource(src);
@@ -73,11 +82,6 @@ const HlsPlayer = forwardRef(function HlsPlayer(
                 }
             });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            const onLoadedMeta = () => {
-                readyRef.current = true;
-                tryApplyStartTime();
-            };
-            video.addEventListener('loadedmetadata', onLoadedMeta, { once: true });
             video.src = src;
             if (autoPlay) video.play().catch(() => {});
         } else {
@@ -85,6 +89,8 @@ const HlsPlayer = forwardRef(function HlsPlayer(
         }
 
         return () => {
+            video.removeEventListener('loadedmetadata', onLoadedMetadata);
+            video.removeEventListener('canplay', onLoadedMetadata);
             hls?.destroy();
             hlsRef.current = null;
         };

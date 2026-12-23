@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useVideoProgress } from '../utils/watchProgress.js';
 import Avatar from './Avatar.jsx';
 import ChannelLink from './ChannelLink.jsx';
 import Thumbnail from './Thumbnail.jsx';
@@ -15,6 +17,9 @@ import { IconPlay, IconSparkles } from './icons.jsx';
  * nên link tiêu đề được kéo phủ cả thẻ (after:inset-0) và link kênh đặt nổi lên trên (z-10).
  */
 export default function VideoCard({ video, horizontal = false }) {
+  const { user } = useAuth();
+  const cachedProgress = useVideoProgress(video.id, video._progress != null ? null : user?.userId);
+  const progress = video._progress ?? cachedProgress;
   const to = `/watch?v=${encodeURIComponent(video.id)}`;
   const channel = video.channelName || 'Unknown channel';
   const meta = [formatViews(video.viewCount), timeAgo(video.createdAt)].filter(Boolean).join(' • ');
@@ -50,7 +55,7 @@ export default function VideoCard({ video, horizontal = false }) {
     return (
       <div className="group relative flex gap-3 rounded-lg p-1 -m-1 hover:bg-surface transition-colors">
         <div className="relative w-40 shrink-0 rounded-lg transition-all duration-300 group-hover:ring-2 group-hover:ring-brand">
-          <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds} rounded="rounded-lg" />
+          <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds} progress={progress} rounded="rounded-lg" />
         </div>
         <div className="min-w-0 py-0.5">
           <h4 className="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-accent">{titleLink('after:rounded-lg')}</h4>
@@ -69,7 +74,7 @@ export default function VideoCard({ video, horizontal = false }) {
     <div className="group relative">
       <div className="relative rounded-xl transition-all duration-300 ease-out
         group-hover:-translate-y-1 group-hover:shadow-lift">
-        <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds}
+        <Thumbnail src={video.thumbnailUrl} title={video.title} duration={video.durationSeconds} progress={progress}
           className="ring-1 ring-black/5 transition-all duration-300 group-hover:ring-2 group-hover:ring-brand" />
         {badge}
         <span className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">

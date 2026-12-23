@@ -1,14 +1,16 @@
 import usePageTitle from '../../hooks/usePageTitle.js';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { getHistory, removeFromHistory } from '../../api/me';
+import { updateLocalVideoProgress } from '../../utils/watchProgress.js';
 import { errorMessage } from '../../api/client';
 import ActivityRow, { ActivityRowSkeleton } from '../../components/ActivityRow.jsx';
 import ActivityNote from '../../components/ActivityNote.jsx';
 import Button from '../../components/Button.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import { IconAlert, IconClock, IconX } from '../../components/icons.jsx';
-import { formatDuration, timeAgo } from '../../utils/format';
+import { timeAgo } from '../../utils/format';
 
 /** Nhóm theo ngày xem: Hôm nay, Hôm qua, 7 ngày qua, Cũ hơn. */
 function groupOf(value) {
@@ -29,6 +31,7 @@ function groupOf(value) {
 export default function WatchHistory() {
   usePageTitle('Watch history');
   const toast = useToast();
+  const { user } = useAuth();
   const [items, setItems] = useState(null);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -53,6 +56,7 @@ export default function WatchHistory() {
     setRemoving(item.video.id);
     try {
       await removeFromHistory(item.video.id);
+      updateLocalVideoProgress(user?.userId, item.video.id, 0);
       setItems((list) => list.filter((x) => x.video.id !== item.video.id));
       toast.success(`Removed “${item.video.title}” from watch history. Recommendations will be updated.`);
     } catch (e) {
@@ -95,10 +99,11 @@ export default function WatchHistory() {
                 <h2 className="text-base font-semibold text-muted mb-2">{g.title}</h2>
                 {g.items.map((it) => {
                   const dur = it.video.durationSeconds;
-                  const progress = dur ? Math.min(it.watchDurationSeconds / dur, 1) : null;
+                  const pos = it.positionSeconds || 0;
+                  const progress = dur && pos > 0 ? Math.min(pos / dur, 1) : null;
                   return (
                     <ActivityRow key={it.video.id} video={it.video} progress={progress}
-                      meta={`Watched ${timeAgo(it.watchedAt)} · ${it.completed ? 'Finished' : `Progress ${formatDuration(it.watchDurationSeconds)}${dur ? ` / ${formatDuration(dur)}` : ''}`}`}
+                      meta={`Watched ${timeAgo(it.watchedAt)}${it.completed ? ' · Finished' : ''}`}
                       action={(
                         <Button size="sm" variant="ghost" icon={IconX} loading={removing === it.video.id}
                           onClick={() => onRemove(it)} title="Remove from watch history">Remove from history</Button>

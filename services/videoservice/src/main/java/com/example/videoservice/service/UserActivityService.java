@@ -46,7 +46,9 @@ public class UserActivityService {
             if (card == null) continue;
             int total = r[2] == null ? 0 : ((Number) r[2]).intValue();
             int watched = card.durationSeconds() == null ? total : Math.min(total, card.durationSeconds());
-            items.add(new HistoryItemDTO(card, toLocalDateTime(r[1]), watched, Boolean.TRUE.equals(r[3])));
+            int rawPos = r[4] == null ? 0 : ((Number) r[4]).intValue();
+            int pos = card.durationSeconds() == null ? Math.max(0, rawPos) : Math.min(Math.max(0, rawPos), card.durationSeconds());
+            items.add(new HistoryItemDTO(card, toLocalDateTime(r[1]), watched, Boolean.TRUE.equals(r[3]), pos));
         }
         return new PageDTO<>(items, hasMore);
     }
