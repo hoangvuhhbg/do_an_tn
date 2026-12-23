@@ -83,7 +83,6 @@ export default function WatchVideo() {
         const seconds = Math.round(w.seconds * 10) / 10;
         if (!videoId || seconds < 1) return;
 
-        // Cả user và khách đều gọi chung 1 API tính view (1 lần khi xem thật >= 1s)
         if (!w.viewSent) {
             w.viewSent = true;
             if (useKeepalive) {

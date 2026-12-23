@@ -24,33 +24,31 @@ public class VideoInteractionController {
     private final WatchHistoryService watchHistoryService;
     private final ViewCountService viewCountService;
 
-    /** Thích / bỏ thích (cần đăng nhập). */
+
     @PostMapping("/like")
     public LikeStatusDTO toggleLike(@PathVariable String videoId) {
         return likeService.toggle(CurrentUser.requireId(), videoId);
     }
 
-    /** Trạng thái thích của user hiện tại (khách: liked = false) và tổng lượt thích. */
+
     @GetMapping("/like")
     public LikeStatusDTO likeStatus(@PathVariable String videoId) {
         return likeService.status(CurrentUser.get().map(AuthUser::userId).orElse(null), videoId);
     }
 
-    /** Lấy tiến độ và vị trí xem dở gần nhất của user hiện tại. */
+
     @GetMapping("/progress")
     public ProgressResponse getProgress(@PathVariable String videoId) {
         return watchHistoryService.getProgress(
                 CurrentUser.get().map(AuthUser::userId).orElse(null), videoId);
     }
 
-    /** Ghi tiến độ xem: { "watchedSeconds": số giây thật, "positionSeconds": vị trí hiện tại } (cần đăng nhập). */
     @PostMapping("/progress")
     public ProgressResponse progress(@PathVariable String videoId, @Valid @RequestBody ProgressRequest body) {
         return watchHistoryService.recordProgress(
                 CurrentUser.requireId(), videoId, body.watchedSeconds(), body.positionSeconds());
     }
 
-    /** Ghi nhận lượt xem chung cho cả user đã đăng nhập và khách (chỉ tính vào Redis, không lưu WatchHistory). */
     @PostMapping("/view")
     public ResponseEntity<Void> recordView(@PathVariable String videoId, HttpServletRequest request) {
         String viewerKey = CurrentUser.get()

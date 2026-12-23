@@ -20,15 +20,10 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Kết quả gồm video khớp tiêu đề rồi tới video gần nghĩa, bỏ trùng.
- * FastAPI lỗi thì chỉ còn phần khớp tiêu đề.
- */
 @Service
 @RequiredArgsConstructor
 public class SearchService {
 
-    /** Bằng giới hạn của tham số q bên FastAPI (GET /search/videos). */
     static final int MAX_QUERY_LENGTH = 200;
     private static final String KEYWORD_ZSET_KEY = "search:keywords";
 
@@ -91,7 +86,6 @@ public class SearchService {
                 .toList();
     }
 
-    /** Gộp khoảng trắng / ký tự điều khiển thành một dấu cách, bỏ ở hai đầu. Trống hoặc quá dài thì 400. */
     private static String normalize(String raw) {
         String q = raw == null ? "" : raw.replaceAll("[\\s\\p{Cntrl}]+", " ").trim();
         if (q.isEmpty()) {
